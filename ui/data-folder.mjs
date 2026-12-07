@@ -1,4 +1,5 @@
 import {assertDataset,assertReport} from './model.mjs';
+import {readExternalDirectory} from './external-local.mjs';
 const files={'kr-dataset.json':'KR','jp-dataset.json':'JP','kr-training.json':'training','jp-training.json':'jpTraining','training-extra.json':'extra','research-config.json':'config','research-report.json':'report'};
 function validate(key,x){
  if(key==='KR'||key==='JP'){const d=assertDataset(x);if(d.server!==key)throw Error('서버 불일치');return d}
@@ -18,7 +19,7 @@ async function readDirectory(dir,{request=false}={}){
   catch(e){if(e.name==='NotFoundError')missing.push(name);else errors.push(name+': '+e.message)}
  }
  if(!loaded.KR&&!loaded.JP)throw Error('유효한 kr-dataset.json 또는 jp-dataset.json 없음'+(errors.length?' · '+errors.join(' / '):''));
- return {loaded,missing,errors,folder:dir.name};
+ const ext=await readExternalDirectory(dir);errors.push(...ext.errors);return {loaded,missing,errors,folder:dir.name,external:ext};
 }
 async function chooseDirectory(){if(typeof showDirectoryPicker!=='function')throw Error('Chrome/Edge PC에서 폴더 연결을 지원함');return showDirectoryPicker({mode:'read',id:'umaking-private-data'})}
 export {readDirectory,chooseDirectory};

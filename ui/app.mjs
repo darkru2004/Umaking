@@ -7,6 +7,7 @@ import {analyze} from '../apps/trainer.mjs';
 import {joinReference} from '../apps/utools-public-reference.mjs';
 import {loadCatalogs} from './public-catalog.mjs';
 import {cachedReference} from './reference-cache.mjs';
+import {referenceRows,validateExternal} from './external-local.mjs';
 import {renderRaceWorkspace} from './race-workspace.mjs';
 import {renderStrategyWorkspace} from './strategy-workspace.mjs';
 import {skillCoverage} from '../apps/skill-coverage.mjs';
@@ -14,7 +15,7 @@ import {compareArchivedPrediction,compareResearchSession} from '../records/compa
 import {readDirectory,chooseDirectory} from './data-folder.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['기록','▣'],['데이터 설정','⚙']];
-let eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null;
+let eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
 const displayDataset=server=>datasets[server]??publicCatalogs[server]??null;
 let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value',plannerAction='P09.targets',plannerInput=null,plannerResult=null,plannerResultAction=null,plannerBusy=false,folderHandle=null,folderInfo=null,folderBusy=false,roomReport=null,roomResult=null;
 const names={character:'육성마',skill:'스킬',support:'서포트',course:'코스',event:'대회',scenario:'시나리오',inheritance:'계승',rule:'규칙'};
@@ -59,6 +60,7 @@ async function reloadFolder(request=false){
    else{trainerFiles[key]=x;cacheKey='training:'+key}
    if(!await persist(cacheKey,x))saved=false;
   }
+  if(info.external?.present){externalReports=info.external.reports;await persist('external-reports',externalReports)}
   folderInfo={name:info.folder,loaded:Object.keys(info.loaded),missing:info.missing,errors:info.errors};
   status(!saved?'메모리에 로드 · 캐시 저장 실패':info.errors.length?'일부 파일 오류 · 이전 데이터 유지':'폴더 데이터 갱신 완료',!saved||!!info.errors.length);
  }finally{folderBusy=false}
@@ -68,7 +70,7 @@ function folderPanel(){
  p.append(row(button('폴더 연결',async()=>{folderHandle=await chooseDirectory();await persist('data-folder',folderHandle);await reloadFolder(true);render()},'primary'),button('새로고침',async()=>{if(!folderHandle)throw Error('폴더 먼저 연결');await reloadFolder(true);render()}),button('연결 해제',async()=>{folderHandle=null;folderInfo=null;await Store.remove('data-folder');render()})));
  if(folderInfo?.missing?.length)p.append(note('없는 선택 파일: '+folderInfo.missing.join(', ')));
  if(folderInfo?.errors?.length)p.append(E('p',folderInfo.errors.join(' / '),'error'));
- p.append(note('로컬 저장 전용. 원천 수집·정규화는 tools/ingest/prepare_local.py 사용. 다른 브라우저에서는 JSON 가져오기.'));
+ p.append(note('PC에서 최초 실행: python tools/ingest/prepare_online.py C:/UmakingData · 이후 이 폴더 1회 연결. 한국 마신표 변환 JSON은 external 하위 폴더에 두면 자동 읽기. 원천 외부 전송 없음.'));
  return p;
 }
 
@@ -178,22 +180,34 @@ function renderDex(){
  for(const w of [q,k,a]){const input=w.querySelector('input,select');input.oninput=()=>{search[input.name]=input.value;search.offset=0;update()}}box.append(fgrid(q,k,a),results);update();main.append(box);
 }
 
+
 function externalReferencePanel(){
- const p=panel('U-tools 외부 참조 · 공개 JSON',note('일본 공개 미러의 2026-08-30 KST 스냅샷. 흰색 공통 스킬만, 금/고유/진화 전체표 아님. 한섭 패치·마신 산출 조건 미확인.'));
- const course=field('코스','refCourse','10105','text',[['10105','삿포로 2600m'],['10807','교토 2000m']]),style=field('각질','refStyle','runner','text',[['runner','도주'],['leader','선행'],['betweener','선입'],['chaser','추입']]),result=E('div');
- const q=field('스킬 검색','refQuery'),availability=field('표시','refAvail','all','text',[['all','전체'],['released','한섭 실장 후보만']]);let ref=null,offset=0;
- function draw(){
-  if(!ref)return;const query=q.querySelector('input').value.trim().toLowerCase(),only=availability.querySelector('select').value==='released';
-  const rows=joinReference(ref,displayDataset('KR'),report).filter(x=>(!only||x.availability==='released')&&(!query||(x.label+' '+x.name+' '+x.skillId).toLowerCase().includes(query))).sort((a,b)=>b.sourceEffect-a.sourceEffect);
-  result.replaceChildren(note('원표 순위 '+ref.rankedCount+'행 중 백색 공통 '+ref.rows.length+'행 / 표시 '+rows.length+'행 · '+ref.fetchedAt),note('외부 값과 자체 연구값은 나란히 조회만 한다. 단위/발동/패치 불일치로 차이·MAE 미계산.'),table(['스킬','외부 효과값','SP','한섭 실장 표기','자체 연구 마신'],rows.slice(offset,offset+40).map(x=>[x.label+' ('+x.skillId+')',fmt(x.sourceEffect),x.sp,(avail[x.availability]??'미확인')+(x.conditionConflict?' · 충돌':''),x.localValue==null?'—':fmt(x.localValue)])),row(button('이전',()=>{offset=Math.max(0,offset-40);draw()}),button('다음',()=>{if(offset+40<rows.length)offset+=40;draw()})));
+ const p=panel('마신표 통합 연구',note('일섭 U-tools 백색 공통 스킬 / 한섭 에뮬레이터 별도 표 / 자체 연구값. 출처와 단위가 다르므로 합산 또는 MAE 계산 금지.'));
+ const course=field('코스','refCourse','10105','text',[['10105','삿포로 2600m'],['10807','교토 2000m']]),style=field('각질','refStyle','runner','text',[['runner','도주'],['leader','선행'],['betweener','선입'],['chaser','추입']]),result=E('div'),krBox=E('div');
+ const q=field('스킬 검색','refQuery'),availability=field('실장 필터','refAvail','possible','text',[['possible','명시 미실장 제외'],['all','전체'],['released','실장 표기만']]),sort=field('정렬','refSort','jp','text',[['jp','일섭 효과값'],['sp','일섭 효과값 / 100SP'],['kr','한섭 외부값'],['own','자체 연구값']]);
+ let ref=null,offset=0,selected=null,seq=0;
+ const ctx=()=>({courseId:'course:'+course.querySelector('select').value,strategy:({runner:'front',leader:'pace',betweener:'late',chaser:'end'})[style.querySelector('select').value]});
+ function updateKr(){const c=ctx(),matches=externalReports.filter(x=>x.meta.context.server==='KR'&&x.meta.context.courseId===c.courseId&&x.meta.context.strategy===c.strategy);
+  if(!matches.some(x=>x.meta.sourceId===selected))selected=matches[0]?.meta.sourceId??null;
+  const choice=field('한섭 외부표 선택','krRef',selected??'','text',[['','미선택'],...matches.map(x=>[x.meta.sourceId,x.meta.sourceId+' · '+x.rows.length+'행'])]);
+  choice.querySelector('select').onchange=()=>{selected=choice.querySelector('select').value||null;offset=0;draw()};
+  krBox.replaceChildren(choice,note(matches.length?matches.length+'개 로컬 한섭 참조 · 동일 코스/각질만 선택':'해당 코스·각질의 한섭 TSV 변환 보고서 없음'));
  }
- let seq=0;
- async function refresh(force=false){const token=++seq;load.disabled=true;ref=null;result.replaceChildren(note('검증 캐시/원격 JSON 로딩 중'));try{const next=await cachedReference(course.querySelector('select').value,style.querySelector('select').value,{refresh:force});if(token!==seq)return;ref=next;offset=0;draw()}catch(e){if(token===seq)result.replaceChildren(E('p',e.message,'error'))}finally{if(token===seq)load.disabled=false}}
- const load=button('참조 다시 확인',()=>refresh(true),'primary');
+ function draw(){const c=ctx(),ext=externalReports.find(x=>x.meta.sourceId===selected),query=q.querySelector('input').value.trim().toLowerCase(),filter=availability.querySelector('select').value,order=sort.querySelector('select').value;
+  const rr=referenceRows(ref??{...c,rows:[]},ext,displayDataset('KR'),report);
+  const value=x=>order==='sp'?(x.sp>0&&x.jp!==null?x.jp*100/x.sp:-Infinity):order==='kr'?(x.kr.length===1?x.kr[0].value:-Infinity):x[order]??-Infinity;
+  const rows=rr.filter(x=>(filter==='all'||filter==='possible'&&x.availability!=='unreleased'||filter==='released'&&x.availability==='released')&&(!query||(x.name+' '+x.id).toLowerCase().includes(query))).sort((a,b)=>value(b)-value(a));
+  result.replaceChildren(note(ref?'일섭 '+ref.rows.length+'/'+ref.rankedCount+'행 · '+ref.cache+' · '+ref.fetchedAt:'일섭 참조 없음'),note('한섭 실장 미확인은 후보로 표시. 한섭 ID 후보 매칭은 검토 필요. 동일 ID 복수 효과값은 모두 유지. 비교 인증 0건.'),
+   ext?note('선택 한섭 표: '+ext.rows.length+'행 · '+(ext.meta.metricCandidate??'단위 미확정')+' · 출처 조건 별도'):null,
+   table(['스킬','일섭 효과값','SP','일섭 효과/100SP','한섭 외부값','자체 연구 마신','한섭 상태'],rows.slice(offset,offset+40).map(x=>[x.name+' ('+x.id+')',x.jp===null?'—':fmt(x.jp),x.sp??'—',x.sp>0&&x.jp!==null?fmt(x.jp*100/x.sp):'—',x.kr.map(v=>fmt(v.value)+(v.status==='candidate'?' 후보':'')).join(' / ')||'—',x.own===null?'—':fmt(x.own),(avail[x.availability]??'미확인')+(x.conditionConflict?' · 충돌':'')])),
+   note('표시 '+rows.length+'행'),row(button('이전',()=>{offset=Math.max(0,offset-40);draw()}),button('다음',()=>{if(offset+40<rows.length)offset+=40;draw()})));
+ }
+ async function refresh(force=false){const token=++seq;load.disabled=true;ref=null;offset=0;updateKr();result.replaceChildren(note('검증 캐시/원격 JSON 로딩 중'));try{const next=await cachedReference(course.querySelector('select').value,style.querySelector('select').value,{refresh:force});if(token!==seq)return;ref=next;draw()}catch(e){if(token===seq){draw();result.prepend(E('p','일섭 로딩 실패: '+e.message,'error'))}}finally{if(token===seq)load.disabled=false}}
+ const load=button('외부표 다시 확인',()=>refresh(true),'primary');
  for(const x of [course,style])x.querySelector('select').onchange=()=>refresh();
- for(const x of [q,availability])x.querySelector('input,select').onchange=()=>{offset=0;draw()};
- const a=E('a','공개 미러 출처');a.href='https://github.com/Tsuyuchan-jp/umamusume-data';a.target='_blank';a.rel='noopener noreferrer';
- p.append(fgrid(course,style),row(load,a),fgrid(q,availability),result);void refresh();return p;
+ for(const x of [q,availability,sort])x.querySelector('input,select').onchange=()=>{offset=0;draw()};
+ const a=E('a','일섭 공개 미러');a.href='https://github.com/Tsuyuchan-jp/umamusume-data';a.target='_blank';a.rel='noopener noreferrer';
+ p.append(fgrid(course,style),row(load,a),krBox,fgrid(q,availability,sort),result);void refresh();return p;
 }
 
 function renderResearch(){
@@ -271,6 +285,7 @@ function renderVisualTools(){
 }
 
 function renderTraining(){
+ main.append(panel('육성 준비',note('도감에서 육성마·서포트를 검색하고, 마신표에서 SP 효율 후보를 확인한 뒤 대회 전략 연구실에서 내 편성을 평가한다. 신규 추천 API 연동 대기.'),row(button('육성마·서포트 도감',()=>go('도감')),button('스킬 효율표',()=>go('계산실')),button('자동 편성 연구',()=>{eventWorkspace='strategy';go('대회')}))));
  renderVisualTools();
  const p=panel('계승·인자작 연구',note('P05/P10 공용 트레이너 코드 직접 호출. 한섭 공식 확정 아님.'));
  for(const [key,title] of [['training','kr-training.json'],['extra','training-extra.json'],['roster','roster / 계획 JSON']])p.append(upload(title,x=>{trainerFiles[key]=x}),note(trainerFiles[key]?'로드됨':'미로드'));
@@ -283,7 +298,7 @@ function renderTraining(){
 async function refreshCatalog(refresh=false){
  if(catalogBusy)return;catalogBusy=true;
  try{const next=await loadCatalogs({refresh});publicCatalogs={...publicCatalogs,...next.catalogs};catalogError=next.error}
- catch(e){catalogError=e.message}finally{catalogBusy=false;if(['홈','도감','계산실','육성'].includes(active))render()}
+ catch(e){catalogError=e.message}finally{catalogBusy=false;if(['홈','도감','계산실','육성','데이터 설정'].includes(active))render()}
 }
 function catalogPanel(){
  const local=['KR','JP'].filter(s=>datasets[s]).map(s=>s+' '+datasets[s].records.length+'건');
@@ -301,7 +316,7 @@ function renderEvents(){
 function render(){nav.replaceChildren();for(const [t,i] of tabs){const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');nav.append(b)}main.replaceChildren(E('h2',active));({홈:renderHome,대회:renderEvents,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords,'데이터 설정':()=>{main.append(catalogPanel(),folderPanel());main.append(panel('고급 데이터 가져오기',upload('P03 정규화 데이터',async x=>{const ds=M.assertDataset(x);datasets[ds.server]=ds;await persist('dataset:'+ds.server,ds)}),upload('J02 연구 설정',async x=>{if(x?.purpose!=='benchmark'||x.patchId!==null||x.server!=='KR')throw Error('연구 설정만 허용');researchFiles.config=x;await persist('research-config',x)})))}}[active])()}
 async function init(){
  try{const response=await fetch(new URL('../records/archive.schema.json',import.meta.url));if(!response.ok)throw Error('기록 스키마 로드 실패');schema=await response.json()}catch(e){status(e.message,true);return}
- try{const old=await Store.get('archive');archive=old?importArchive(JSON.stringify(old),schema):M.freshArchive();for(const server of ['KR','JP']){const d=await Store.get('dataset:'+server);if(d)datasets[server]=M.assertDataset(d)}const r=await Store.get('report');if(r)report=M.assertReport(r);for(const key of ['training','jpTraining','extra']){const v=await Store.get('training:'+key);if(v)trainerFiles[key]=v}researchFiles.config=await Store.get('research-config');folderHandle=await Store.get('data-folder');status('로컬 저장 준비 완료 · 연구용');if(folderHandle){try{await reloadFolder(false)}catch(e){status('기존 캐시 사용 · '+e.message,true)}}}catch(e){storageOK=false;archive=archive??M.freshArchive();status('저장소 확인 필요: '+e.message+' · 기존 데이터 자동 덮어쓰기 금지',true)}
+ try{const old=await Store.get('archive');archive=old?importArchive(JSON.stringify(old),schema):M.freshArchive();for(const server of ['KR','JP']){const d=await Store.get('dataset:'+server);if(d)datasets[server]=M.assertDataset(d)}const r=await Store.get('report');if(r)report=M.assertReport(r);for(const key of ['training','jpTraining','extra']){const v=await Store.get('training:'+key);if(v)trainerFiles[key]=v}researchFiles.config=await Store.get('research-config');folderHandle=await Store.get('data-folder');const ext=await Store.get('external-reports');if(Array.isArray(ext))externalReports=ext.map(validateExternal);status('로컬 저장 준비 완료 · 연구용');if(folderHandle){try{await reloadFolder(false)}catch(e){status('기존 캐시 사용 · '+e.message,true)}}}catch(e){storageOK=false;archive=archive??M.freshArchive();status('저장소 확인 필요: '+e.message+' · 기존 데이터 자동 덮어쓰기 금지',true)}
  render();
  void refreshCatalog();
 }
