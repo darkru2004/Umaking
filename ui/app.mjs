@@ -4,6 +4,7 @@ import {optimizeParents,planGrandparents} from '../optimizer/inheritance.mjs';
 import * as M from './model.mjs';
 import * as Store from './storage.mjs';
 import {analyze} from '../apps/trainer.mjs';
+import {loadReference,joinReference} from '../apps/utools-public-reference.mjs';
 import {renderRaceWorkspace} from './race-workspace.mjs';
 import {renderStrategyWorkspace} from './strategy-workspace.mjs';
 import {skillCoverage} from '../apps/skill-coverage.mjs';
@@ -173,7 +174,25 @@ function renderDex(){
  const results=E('div');function update(){const z=M.searchDataset(d,search);results.replaceChildren(note(z.total+'개 · '+(z.total?search.offset+1:0)+'~'+Math.min(z.total,search.offset+search.limit)),table(['이름','종류','실장 상태','상세'],z.rows.map(v=>[v.name+' ('+v.id+')',names[v.kind]??v.kind,avail[v.availability],button('보기',()=>{const detail=E('details');detail.open=true;detail.append(E('summary',v.name),E('pre',JSON.stringify({id:v.id,availability:v.availability,releasedAt:v.releasedAt,evidence:v.evidence,payload:v.payload},null,2)));results.prepend(detail)})])),row(button('이전',()=>{search.offset=Math.max(0,search.offset-search.limit);update()}),button('다음',()=>{if(search.offset+search.limit<z.total)search.offset+=search.limit;update()})))}
  for(const w of [q,k,a]){const input=w.querySelector('input,select');input.oninput=()=>{search[input.name]=input.value;search.offset=0;update()}}box.append(fgrid(q,k,a),results);update();main.append(box);
 }
+
+function externalReferencePanel(){
+ const p=panel('U-tools 외부 참조 · 공개 JSON',note('일본 공개 미러의 2026-08-30 KST 스냅샷. 흰색 공통 스킬만, 금/고유/진화 전체표 아님. 한섭 패치·마신 산출 조건 미확인.'));
+ const course=field('코스','refCourse','10105','text',[['10105','삿포로 2600m'],['10807','교토 2000m']]),style=field('각질','refStyle','runner','text',[['runner','도주'],['leader','선행'],['betweener','선입'],['chaser','추입']]),result=E('div');
+ const q=field('스킬 검색','refQuery'),availability=field('표시','refAvail','all','text',[['all','전체'],['released','한섭 실장 후보만']]);let ref=null,offset=0;
+ function draw(){
+  if(!ref)return;const query=q.querySelector('input').value.trim().toLowerCase(),only=availability.querySelector('select').value==='released';
+  const rows=joinReference(ref,datasets.KR,report).filter(x=>(!only||x.availability==='released')&&(!query||(x.label+' '+x.name+' '+x.skillId).toLowerCase().includes(query))).sort((a,b)=>b.sourceEffect-a.sourceEffect);
+  result.replaceChildren(note('원표 순위 '+ref.rankedCount+'행 중 백색 공통 '+ref.rows.length+'행 / 표시 '+rows.length+'행 · '+ref.fetchedAt),note('외부 값과 자체 연구값은 나란히 조회만 한다. 단위/발동/패치 불일치로 차이·MAE 미계산.'),table(['스킬','외부 효과값','SP','한섭 실장 표기','자체 연구 마신'],rows.slice(offset,offset+40).map(x=>[x.label+' ('+x.skillId+')',fmt(x.sourceEffect),x.sp,(avail[x.availability]??'미확인')+(x.conditionConflict?' · 충돌':''),x.localValue==null?'—':fmt(x.localValue)])),row(button('이전',()=>{offset=Math.max(0,offset-40);draw()}),button('다음',()=>{if(offset+40<rows.length)offset+=40;draw()})));
+ }
+ const load=button('공개 JSON 직접 불러오기',async()=>{load.disabled=true;result.replaceChildren(note('원격 JSON 로딩 중'));try{ref=await loadReference(course.querySelector('select').value,style.querySelector('select').value);offset=0;draw()}catch(e){ref=null;result.replaceChildren(E('p',e.message,'error'));throw e}finally{load.disabled=false}},'primary');
+ for(const x of [course,style])x.querySelector('select').onchange=()=>{ref=null;result.replaceChildren(note('새 조건의 JSON을 불러와야 함'))};
+ for(const x of [q,availability])x.querySelector('input,select').onchange=()=>{offset=0;draw()};
+ const a=E('a','공개 미러 출처');a.href='https://github.com/Tsuyuchan-jp/umamusume-data';a.target='_blank';a.rel='noopener noreferrer';
+ p.append(fgrid(course,style),row(load,a),fgrid(q,availability),result);return p;
+}
+
 function renderResearch(){
+ main.append(externalReferencePanel());
  main.append(panel('연구용 단독 마신표',upload('J02 v0.2 연구 결과 JSON',async x=>{report=M.assertReport(x);await persist('report',report)}),note('한섭 패치 미확정. 예측 승률이 아니라 단독 비교 결과.')));if(report){const d=datasets.KR,find=id=>d?.records.find(r=>r.id===id)?.name??id;let rows=[...report.rows];if(reportRowSort==='value')rows.sort((a,b)=>(b.expectedLengths??-Infinity)-(a.expectedLengths??-Infinity));main.append(panel(report.courseId+' · '+report.trials+'쌍',note('마신 환산 '+(report.context?.metersPerLength??'미상')+'m · 외부 비교 0건 · 연구 전용'),row(button('결과 백업',()=>download(report,'umaking-research.json')),button('정렬 전환',()=>{reportRowSort=reportRowSort==='value'?'original':'value';render()})),table(['스킬','연구 마신','발동률','판정'],rows.map(r=>[find(r.skillId),fmt(r.expectedLengths),r.status==='research_calculated'?(100*r.activationRate).toFixed(1)+'%':'—',r.status==='blocked'?r.reason:'계산'])),note((report.limitations??[]).join(' · '))))}
  main.append(panel('공용 엔진 직접 연구 실행',upload('연구 config JSON',x=>{researchFiles.config=x}),note(researchFiles.config?'설정 로드됨':'J02 config 필요'),button(researchBusy?'계산 중…':'로컬 데이터로 계산',async()=>{if(researchBusy)return;if(!datasets.KR||!researchFiles.config)throw Error('한섭 dataset 및 config 필요');researchBusy=true;render();try{const [api,engine,tableModule]=await Promise.all([import('../contracts/v0.2/research.mjs'),import('../core/race-benchmark.mjs'),import('../tools/ingest/bashin_table.mjs').catch(()=>{throw Error('P07 마신표 모듈 main 병합 대기')})]);const config=researchFiles.config;if(config.engineRevision!=="8e619301de5ed3eef4cb285851455f00c789d226")throw Error('현재 UI의 엔진 연구 버전과 config 불일치');if(config.trials>64||config.cases?.length>16)throw Error('브라우저 연구 실행은 64쌍/16스킬 이하');report=M.assertReport(api.runResearch(datasets.KR,config,engine,config.engineRevision,tableModule));await persist('report',report);status('연구 계산 완료')}finally{researchBusy=false;render()}},'primary'),note('P07 모듈 및 연구 설정이 필요. 현재/미래 제품 계산, 다인 승률은 차단.')));
 }
