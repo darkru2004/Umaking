@@ -11,7 +11,7 @@ const button=(t,fn,cls='')=>{const b=E('button',t,cls);b.type='button';b.onclick
 const fmt=x=>Number.isFinite(x)?x.toFixed(3):'—';
 const table=(hs,rs)=>{const t=E('table'),h=E('tr'),b=E('tbody');hs.forEach(x=>h.append(E('th',x)));t.append(add(E('thead'),h));for(const rr of rs){const tr=E('tr');rr.forEach(x=>tr.append(add(E('td'),x instanceof Node?x:document.createTextNode(String(x??'—')))));b.append(tr)}t.append(b);return add(E('div',null,'scroll'),t)};
 const styles={front:'도주',pace:'선행',late:'선입',end:'추입'},remoteStyle={front:'runner',pace:'leader',late:'betweener',end:'chaser'};
-const state={course:'10105',style:'front',source:'mirror',allowForeign:false,allowUnknown:false,target:'',owned:[],deck:[],confirmed:[],learned:[],reviews:{},budget:'1800',sort:'efficiency',query:'',offset:0,result:null,plan:null,error:null,busy:false,version:0,environmentKey:null};
+const state={course:'10807',style:'front',source:'mirror',allowForeign:false,allowUnknown:false,target:'',owned:[],deck:[],confirmed:[],learned:[],reviews:{},budget:'1800',sort:'efficiency',query:'',offset:0,result:null,plan:null,error:null,busy:false,version:0,environmentKey:null};
 const strip=id=>String(id??'').replace(/^(character|support):/,'');
 function buildRequest(s,env,reference,plan=false){
  if(env.dataset?.type!=='dataset'||env.dataset.server!=='KR')throw Error('P03 한섭 정규화 데이터 필요. 공개 도감으로 추천을 확정하지 않음.');
@@ -24,11 +24,11 @@ function buildRequest(s,env,reference,plan=false){
  const purchaseOptions=rows.map(x=>{const v=s.reviews[x.skillId];if(!/^[1-9]\d*$/.test(String(v.cost))||!Number.isSafeInteger(Number(v.cost))||!v.evidence?.trim()||!v.prerequisiteChecked)throw Error(x.label+'의 실제 비용·습득·선행조건 검토 필요');base.costOverrides[x.skillId]={cost:Number(v.cost),evidence:v.evidence};const requires=(v.requires??'').split(',').map(x=>x.trim()).filter(Boolean);if(requires.some(x=>!/^skill:[1-9]\d*$/.test(x)))throw Error('선행 스킬 ID 형식: skill:숫자');return {skillId:x.skillId,requires,reviewEvidence:v.evidence,...(v.group?.trim()?{exclusiveGroup:v.group.trim()}:{})}});
  return {...base,budget:Number(s.budget),purchaseOptions,alreadyLearned:[...s.learned],allowPotentialSources:false,allowBaseCostPlanning:false};
 }
-function renderRecommendations(env,{sapporo=false}={}){
+function renderRecommendations(env,{courseId=null}={}){
  const root=E('div',null,'race-workspace');
  const envKey=[env.dataset?.datasetId??'',env.dataset?.asOf??'',env.training?.asOf??'',(env.externalReports??[]).map(x=>x.meta.sourceId).join('|')].join('\n');
  if(state.environmentKey!==envKey){state.environmentKey=envKey;state.result=null;state.plan=null;state.reviews={};state.confirmed=[];state.learned=[];state.target='';state.deck=[];state.owned=[];state.version++}
- if(sapporo&&state.course!=='10105'){state.course='10105';state.result=null;state.plan=null;state.source='mirror';state.version++}
+ if(courseId&&state.course!==courseId){state.course=courseId;state.result=null;state.plan=null;state.reviews={};state.confirmed=[];state.learned=[];state.source='mirror';state.version++}
  let ref=null;
  function draw(){root.replaceChildren();render()}
  function clearPlan(){state.plan=null;root.querySelector('.rec-plan-result')?.remove()}
@@ -56,7 +56,7 @@ function renderRecommendations(env,{sapporo=false}={}){
   const src=[['mirror','일섭 U-tools 공개 미러'],...reports().map(x=>[x.meta.sourceId,x.meta.context.server+' '+x.meta.sourceId+' · '+x.rows.length+'행'])];
   if(!src.some(x=>x[0]===state.source))state.source='mirror';
   const p=panel('외부 마신표 기반 육성 연구',note('마신표의 상대적 우선순위. 자체 레이스 결과나 실제 승률이 아니다. 일섭/한섭 미확인 후보는 연구 허용 여부를 직접 선택.'));
-  const g=E('div',null,'race-config-grid');g.append(field('코스',choice(sapporo?[['10105','삿포로 2600m']]:[['10105','삿포로 2600m'],['10807','교토 2000m']],state.course,v=>{state.course=v;state.source='mirror';rerank()})),field('각질',choice(Object.entries(styles),state.style,v=>{state.style=v;state.source='mirror';rerank()})),field('출처',choice(src,state.source,v=>{state.source=v;rerank()})));p.append(g);
+  const g=E('div',null,'race-config-grid');g.append(field('코스',choice(courseId?[[courseId,courseId==='10807'?'교토 2000m':'삿포로 2600m']]:[['10807','교토 2000m'],['10105','삿포로 2600m']],state.course,v=>{state.course=v;state.source='mirror';rerank()})),field('각질',choice(Object.entries(styles),state.style,v=>{state.style=v;state.source='mirror';rerank()})),field('출처',choice(src,state.source,v=>{state.source=v;rerank()})));p.append(g);
   p.append(row(add(E('label'),check(state.allowForeign,v=>{state.allowForeign=v;rerank()}),document.createTextNode(' 일섭 참조 허용')),add(E('label'),check(state.allowUnknown,v=>{state.allowUnknown=v;rerank()}),document.createTextNode(' 한섭 실장 미확인 후보 허용'))));
   if(!ds){p.append(note('전체 P03 데이터가 없어 실제 추천은 차단. 외부 마신표 조회는 계산실에서 가능.'),button('데이터 연결',env.openSettings,'primary'));root.append(p);return}
   if(training){

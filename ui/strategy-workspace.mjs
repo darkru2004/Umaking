@@ -11,7 +11,7 @@ const table=(hs,rs)=>{const t=E('table'),head=E('tr'),b=E('tbody');hs.forEach(h=
 const styles=['front','pace','late','end'],statKeys=['speed','stamina','power','guts','wisdom'],statNames=['스피드','스태미나','파워','근성','지능'];
 const styleNames={front:'도주',pace:'선행',late:'선입',end:'추입'};
 const defaultPatterns=[['front','front','pace','pace','late','late','end','end','pace'],['front','pace','late','late','late','end','end','late','end'],['front','front','front','front','pace','pace','late','end','pace']];
-const state={action:'T05.teams',source:'reviewed',mode:'LOH',target:'sapporo2600',mechanics:'legacy',candidates:[],baseline:[],runnerId:'',trials:'1',seed:'42',gates:'0,3',worst:'.5',maxRaces:'240',points:Array(12).fill(''),pointEvidence:'',ground:'firm',patterns:defaultPatterns.map(x=>[...x]),weights:['1','1','1'],oppStats:{speed:1200,stamina:1400,power:1100,guts:600,wisdom:800},stat:'stamina',statValues:'1000,1200,1400',maxLoss:'0',options:[{ids:'',cost:'',requires:'',evidence:''}],budget:'1800',result:null,busy:false,error:null,worker:null};
+const state={action:'T05.teams',source:'reviewed',mode:'CM',target:null,mechanics:'legacy',candidates:[],baseline:[],runnerId:'',trials:'1',seed:'42',gates:'0,3',worst:'.5',maxRaces:'240',points:Array(12).fill(''),pointEvidence:'',ground:'firm',patterns:defaultPatterns.map(x=>[...x]),weights:['1','1','1'],oppStats:{speed:1200,stamina:1400,power:1100,guts:600,wisdom:800},stat:'stamina',statValues:'1000,1200,1400',maxLoss:'0',options:[{ids:'',cost:'',requires:'',evidence:''}],budget:'1800',result:null,busy:false,error:null,worker:null};
 function profile(b){
  if(!b||b.server!=='KR'||!b.characterId||!b.skillsComplete||!Array.isArray(b.skillIds)||!statKeys.every(k=>Number.isFinite(b.stats?.[k])&&b.stats[k]>0)||!['surface','distance','strategy'].every(k=>['S','A','B','C','D','E','F','G'].includes(b.aptitudes?.[k]))||!styles.includes(b.strategy))throw Error('육성마 '+(b?.characterLabel??'')+'의 캐릭터 ID/스탯/적성/각질/전체 스킬 기록 필요');
  return {id:'own:'+b.id,buildId:b.id,characterId:b.characterId,name:b.characterLabel,strategy:b.strategy,displayed:{...b.stats},aptitudes:{...b.aptitudes},mood:'normal',skillIds:[...b.skillIds]};
@@ -19,7 +19,7 @@ function profile(b){
 function parseNums(t){if(!t.trim())throw Error('숫자 입력 필요');const a=t.split(',').map(x=>x.trim());if(a.some(x=>x===''||!Number.isFinite(Number(x))))throw Error('쉼표로 숫자 입력');return a.map(Number)}
 function buildStrategyInput(s,env){
  const n=s.mode==='CM'?9:12,builds=env.archive?.builds??[];
- if(s.target==='sapporo2600'&&(s.mode!=='LOH'||s.source!=='reviewed'||env.config?.courseId!=='course:10105'))throw Error('삿포로 course:10105 검토 설정 필요');
+ if(env.event&&(s.mode!==env.event.mode||s.source!=='reviewed'||env.config?.courseId!=='course:'+env.event.courseId))throw Error('선택 대회와 일치하는 검토 설정 필요');
  if(s.source==='reviewed'&&(!env.dataset||!env.config))throw Error('한섭 데이터 및 검토 config 필요');
  const base={purpose:'benchmark',patchId:null,source:s.source,mechanics:s.mechanics,trials:Number(s.trials),...(s.source==='reviewed'?{dataset:env.dataset,config:env.config}:{})};
  if(s.mode==='LOH'){if(s.points.some(x=>x==='')||!s.pointEvidence.trim())throw Error('12개 순위 점수와 근거 직접 입력');base.rankPoints=s.points.map(Number)}
@@ -41,8 +41,8 @@ function renderStrategyWorkspace(env){
  function stop(){state.worker?.terminate();state.worker=null;state.busy=false}
  function draw(){
   const action=change(select([['T05.teams','자동 3인 편성'],['T05.stats','스탯 적정선'],['T05.skills','SP 대비 효율']],state.action),'action');
-  const mode=change(select([['CM','챔미'],['LOH','말오스']],state.mode),'mode'),source=change(select([['fixture','가상 코스'],['reviewed','검토 후보 코스']],state.source),'source'),target=change(select([['','일반 연구'],['sapporo2600','삿포로 2600m 말오스']],state.target),'target');
-  const p=panel('전략 최적화 연구실',E('p','연구 가정 · 실제 상대 분포, 한섭 공식 점수·패치 미인증','error'),note('현재 설정 코스: '+(env.config?.courseId??'없음')+' · 합성 상대 세 편성, 사용자가 지정한 스탯·가중치·시드로 비교.'),add(E('div',null,'race-config-grid'),label('분석',action),label('대회',mode),label('코스',source),label('전용 대상',target),label('기믹',change(select([['legacy','기존'],['t05-candidate-v1','T05 후보']],state.mechanics),'mechanics')),label('반복 수',edit(input(state.trials,'number'),'trials')),label('시드 (쉼표)',edit(input(state.seed),'seed')),label('게이트 이동 (쉼표)',edit(input(state.gates),'gates')),label('최악 성적 가중치',edit(input(state.worst,'number'),'worst')),label('최대 연구 경기',edit(input(state.maxRaces,'number'),'maxRaces'))));
+  const mode=change(select([['CM','챔미'],['LOH','말오스']],state.mode),'mode'),source=change(select([['fixture','가상 코스'],['reviewed','검토 후보 코스']],state.source),'source');if(env.event){mode.disabled=true;source.disabled=true}
+  const p=panel('전략 최적화 연구실',E('p','연구 가정 · 실제 상대 분포, 한섭 공식 점수·패치 미인증','error'),note('현재 설정 코스: '+(env.config?.courseId??'없음')+' · 합성 상대 세 편성, 사용자가 지정한 스탯·가중치·시드로 비교.'),add(E('div',null,'race-config-grid'),label('분석',action),label('대회',mode),label('코스',source),label('기믹',change(select([['legacy','기존'],['t05-candidate-v1','T05 후보']],state.mechanics),'mechanics')),label('반복 수',edit(input(state.trials,'number'),'trials')),label('시드 (쉼표)',edit(input(state.seed),'seed')),label('게이트 이동 (쉼표)',edit(input(state.gates),'gates')),label('최악 성적 가중치',edit(input(state.worst,'number'),'worst')),label('최대 연구 경기',edit(input(state.maxRaces,'number'),'maxRaces'))));
   root.append(p);
   const builds=env.archive?.builds?.filter(b=>b.server==='KR')??[];
   const pool=state.action==='T05.teams'?state.candidates:state.baseline,box=panel(state.action==='T05.teams'?'후보 육성마 3~7명':'기준 육성마 3명');
@@ -72,5 +72,5 @@ function renderStrategyWorkspace(env){
  }
  draw();return root;
 }
-function configureSapporoStrategy(){if(state.busy)throw Error('진행 중인 전략 연구 먼저 종료');if(state.target==='sapporo2600'&&state.mode==='LOH'&&state.source==='reviewed')return;state.mode='LOH';state.source='reviewed';state.target='sapporo2600';state.result=null;state.error=null}
-export {renderStrategyWorkspace,buildStrategyInput,configureSapporoStrategy};
+function configureEventStrategy(e){if(state.busy)throw Error('진행 중인 전략 연구 먼저 종료');if(state.target===e.id&&state.mode===e.mode&&state.source==='reviewed')return;state.mode=e.mode;state.source='reviewed';state.target=e.id;state.result=null;state.error=null}
+export {renderStrategyWorkspace,buildStrategyInput,configureEventStrategy};
