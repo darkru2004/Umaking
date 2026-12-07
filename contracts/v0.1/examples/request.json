@@ -1,0 +1,56 @@
+{
+  "type": "simulationRequest",
+  "schemaVersion": "0.1.0",
+  "requestId": "fixture:req",
+  "server": "KR",
+  "patchId": "fixture:v1",
+  "datasetId": "fixture:kr-v1",
+  "purpose": "benchmark",
+  "courseId": "fixture:course",
+  "mode": "comparison",
+  "eventMode": "CUSTOM",
+  "runners": [
+    {
+      "runnerId": "fixture:a",
+      "characterId": "fixture:character",
+      "stats": {
+        "speed": 1000,
+        "stamina": 1000,
+        "power": 1000,
+        "guts": 1000,
+        "wisdom": 1000
+      },
+      "aptitudes": {
+        "surface": "A",
+        "distance": "A",
+        "strategy": "A"
+      },
+      "strategy": "pace",
+      "condition": "normal",
+      "skillIds": []
+    },
+    {
+      "runnerId": "fixture:b",
+      "characterId": "fixture:character",
+      "stats": {
+        "speed": 1000,
+        "stamina": 1000,
+        "power": 1000,
+        "guts": 1000,
+        "wisdom": 1000
+      },
+      "aptitudes": {
+        "surface": "A",
+        "distance": "A",
+        "strategy": "A"
+      },
+      "strategy": "pace",
+      "condition": "normal",
+      "skillIds": []
+    }
+  ],
+  "baselineRunnerId": "fixture:a",
+  "seed": 1,
+  "trials": 1,
+  "settings": {}
+}

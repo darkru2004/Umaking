@@ -1,0 +1,11 @@
+# Local-only raw data and private records
+.env
+.env.*
+!.env.example
+local/
+private/
+raw-private/
+node_modules/
+__pycache__/
+.venv/
+.DS_Store

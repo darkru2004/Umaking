@@ -1,0 +1,41 @@
+{
+  "type": "simulationResult",
+  "schemaVersion": "0.1.0",
+  "requestId": "fixture:req",
+  "server": "KR",
+  "patchId": "fixture:v1",
+  "datasetId": "fixture:kr-v1",
+  "engineVersion": "fixture-only",
+  "mode": "comparison",
+  "seed": 1,
+  "trialsCompleted": 1,
+  "assumptions": [
+    "synthetic fixture; no calculation performed"
+  ],
+  "warnings": [
+    "not a real simulation"
+  ],
+  "uncertainty": {
+    "method": "none; synthetic",
+    "limitations": [
+      "not measured"
+    ]
+  },
+  "comparison": [
+    {
+      "runnerId": "fixture:a",
+      "meanMarginLengths": 0,
+      "sampleCount": 1
+    },
+    {
+      "runnerId": "fixture:b",
+      "meanMarginLengths": 0,
+      "sampleCount": 1
+    }
+  ],
+  "replay": {
+    "requestHash": "fixture-only",
+    "rngVersion": "fixture-only",
+    "configurationHash": "fixture-only"
+  }
+}

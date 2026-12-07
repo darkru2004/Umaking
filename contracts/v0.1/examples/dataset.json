@@ -1,0 +1,61 @@
+{
+  "type": "dataset",
+  "schemaVersion": "0.1.0",
+  "datasetId": "fixture:kr-v1",
+  "server": "KR",
+  "patchId": "fixture:v1",
+  "gameVersion": null,
+  "asOf": "2026-12-07T00:00:00Z",
+  "sources": [
+    {
+      "id": "fixture:source",
+      "title": "Synthetic fixture, not game data",
+      "url": null,
+      "retrievedAt": "2026-12-07T00:00:00Z",
+      "license": null,
+      "redistribution": "allowed"
+    }
+  ],
+  "records": [
+    {
+      "id": "fixture:character",
+      "kind": "character",
+      "name": "Synthetic character",
+      "sourceIds": [
+        "fixture:source"
+      ],
+      "sourceRecordIds": {},
+      "availability": "released",
+      "releasedAt": null,
+      "evidence": {
+        "sourceIds": [
+          "fixture:source"
+        ],
+        "status": "estimated",
+        "notes": "Synthetic fixture only",
+        "confidence": "unknown"
+      },
+      "payload": {}
+    },
+    {
+      "id": "fixture:course",
+      "kind": "course",
+      "name": "Synthetic course",
+      "sourceIds": [
+        "fixture:source"
+      ],
+      "sourceRecordIds": {},
+      "availability": "released",
+      "releasedAt": null,
+      "evidence": {
+        "sourceIds": [
+          "fixture:source"
+        ],
+        "status": "estimated",
+        "notes": "Synthetic fixture only",
+        "confidence": "unknown"
+      },
+      "payload": {}
+    }
+  ]
+}
