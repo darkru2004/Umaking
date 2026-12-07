@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "status": "priority-game-payloads-acquired; external-bashin-partial",
+  "status": "P02 research acquisition and reproducibility ready; missing source bytes and external context outstanding",
   "policy": "URLs and metadata only; raw payloads and external tables remain local pending redistribution review",
   "sources": [
     {
@@ -8,7 +8,7 @@
       "kind": "game-data",
       "url": "https://gametora.com/data/manifests/umamusume.json",
       "documentTemplate": "https://gametora.com/data/umamusume/{key}.{hash}.json",
-      "status": "Manifest and all 12 priority payloads parsed; SHA-256 prefixes match manifest; patch coverage and data anomalies pending",
+      "status": "23 uploaded payloads hash-verified and locally imported using pinned 294-key manifest; patch not certified",
       "license": "redistribution unverified",
       "server": "mixed",
       "snapshot": {
@@ -104,6 +104,83 @@
             "records": 17,
             "courses": 138,
             "uniqueCourseIds": 138
+          },
+          {
+            "key": "scenarios",
+            "hash": "e2336325",
+            "sha256": "e2336325ffaca157a93000e36e46d6fe43b506b2a4fbfe15f92b8e9cd41e6aa5",
+            "entries": 15,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "db-files/succession_relation",
+            "hash": "17a271af",
+            "sha256": "17a271afceed7a847f6c9bcc1a85397329f8b91ce62204fbb5a540f314e20eb1",
+            "entries": 3505,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "support_effects",
+            "hash": "ca447e53",
+            "sha256": "ca447e53c376c3d61258daef90f196d4ceba6e946647f2ca86b11d4b5aee91f7",
+            "entries": 35,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "ko/foresight/timeline",
+            "hash": "ef3cda98",
+            "sha256": "ef3cda989b5c1b75e010d5219699a8efa63be5e8d7f055f6075d503dcecfa6b1",
+            "entries": 121,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "db-files/succession_relation_member",
+            "hash": "15e82547",
+            "sha256": "15e82547a72c7a9b1bbb98501ae0bba4ddc65b9300905a32a60ccc323701cf17",
+            "entries": 7816,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "ko/foresight/predicted_releases",
+            "hash": "67e1748c",
+            "sha256": "67e1748cb68ef61e491f0f7258ff8cfc779e9a590bab78c4dd7fbc1aee0935fe",
+            "entries": 156,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "evolutions",
+            "hash": "1108d2a2",
+            "sha256": "1108d2a24d1fd9ae70879aa625c2c44145e20a35debd9eafe2ce9269f2bf35ab",
+            "entries": 700,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "ko/db-files/succession_relation",
+            "hash": "7d6b6677",
+            "sha256": "7d6b66777fd28cec9a5505408c319de5f516ca6933ed4aeb15bf8b2cb414ad63",
+            "entries": 3037,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "static/scenario_factors",
+            "hash": "fec87df1",
+            "sha256": "fec87df12f8a8ba73bef9f7708585ea4dd5bfc6bd9350c85500e98dd3e89606a",
+            "entries": 11,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "ko/db-files/succession_relation_member",
+            "hash": "30dbe52e",
+            "sha256": "30dbe52e9dabc07539eb14b7236352415de4aa087d207234fcb79740b40cd15d",
+            "entries": 6883,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
+          },
+          {
+            "key": "factors",
+            "hash": "b4fe5002",
+            "sha256": "b4fe5002eeecea17cd3a7aa391fce5a1da534bb418993faa51381dd4623119de",
+            "entries": 899,
+            "entryCountNote": "semantic count, not necessarily top-level rows"
           }
         ],
         "analysis": {
@@ -163,26 +240,213 @@
             ],
             "policy": "Preserve raw values, do not silently correct; reconcile patch and source semantics in B."
           }
-        }
+        },
+        "verifiedPayloadCount": 23,
+        "reproduction": {
+          "collectorBlob": "4584fb72489b3ec3e558870cf44ba6286591fca0",
+          "command": "python tools/ingest/gametora.py --manifest-file RAW/umamusume.json --import-dir RAW --cache PRIVATE_CACHE",
+          "test": "23 imported actual files; P03 reads PRIVATE_CACHE/snapshots/<manifestSha256>/raw"
+        },
+        "remoteManifestReview": {
+          "status": "stale web response not substituted",
+          "observedEntries": 205,
+          "exampleCharacterHash": "74d1e6ee",
+          "pinnedCharacterHash": "d03a4582",
+          "note": "web response dated four months earlier; no fresh online verification possible"
+        },
+        "missingPriorityPayloads": [
+          {
+            "key": "history/pre_hanshin_rebalance/racetracks",
+            "hash": "4c75ef15",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/history/pre_hanshin_rebalance/racetracks.4c75ef15.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "history/pre_breeders/racetracks",
+            "hash": "0db388f1",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/history/pre_breeders/racetracks.0db388f1.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "history/pre_gff/racetracks",
+            "hash": "c478b7fb",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/history/pre_gff/racetracks.c478b7fb.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "history/pre_2_5th_anni/racetracks",
+            "hash": "b6eac814",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/history/pre_2_5th_anni/racetracks.b6eac814.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "history/pre_2nd_anni/racetracks",
+            "hash": "b0425e67",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/history/pre_2nd_anni/racetracks.b0425e67.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "history/pre_first_anni/racetracks",
+            "hash": "1c8f684e",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/history/pre_first_anni/racetracks.1c8f684e.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "history/pre_santa_anita/racetracks",
+            "hash": "952c7d90",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/history/pre_santa_anita/racetracks.952c7d90.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "events/champions-meeting",
+            "hash": "50c067a2",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/events/champions-meeting.50c067a2.json",
+            "status": "access failed again; bytes not obtained"
+          },
+          {
+            "key": "events/league-of-heroes",
+            "hash": "68a09f47",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/events/league-of-heroes.68a09f47.json",
+            "status": "access failed again; bytes not obtained"
+          },
+          {
+            "key": "ko/gacha/char-standard",
+            "hash": "f7c0beb1",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/ko/gacha/char-standard.f7c0beb1.json",
+            "status": "access failed again; bytes not obtained"
+          },
+          {
+            "key": "ko/gacha/support-standard",
+            "hash": "568137d0",
+            "priority": "P1",
+            "url": "https://gametora.com/data/umamusume/ko/gacha/support-standard.568137d0.json",
+            "status": "access failed again; bytes not obtained"
+          },
+          {
+            "key": "races",
+            "hash": "51478888",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/races.51478888.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "race_instances",
+            "hash": "8993fc1b",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/race_instances.8993fc1b.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "characters",
+            "hash": "45660fb9",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/characters.45660fb9.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "ko/foresight/model",
+            "hash": "3b8e420b",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/ko/foresight/model.3b8e420b.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/char",
+            "hash": "dbcd13cc",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/char.dbcd13cc.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/char_card",
+            "hash": "55fd3438",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/char_card.55fd3438.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/friend",
+            "hash": "0399fd4e",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/friend.0399fd4e.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/group",
+            "hash": "957e36f0",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/group.957e36f0.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/race_hints",
+            "hash": "fe24ee2e",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/race_hints.fe24ee2e.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/scenario",
+            "hash": "f10784a1",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/scenario.f10784a1.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/shared",
+            "hash": "91326a3d",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/shared.91326a3d.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/sr",
+            "hash": "74378236",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/sr.74378236.json",
+            "status": "not obtained"
+          },
+          {
+            "key": "training_events/ssr",
+            "hash": "db697b52",
+            "priority": "P2",
+            "url": "https://gametora.com/data/umamusume/training_events/ssr.db697b52.json",
+            "status": "not obtained"
+          }
+        ]
       }
     },
     {
       "id": "kr-cm-2027-01-sashi",
       "kind": "external-bashin",
       "url": "https://docs.google.com/spreadsheets/d/1vvCcVrpD8z4m83KV0rie74CQCc4aVQI4k4GcPtrQ4C0/edit?usp=sharing",
-      "context": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6209369",
+      "context": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6274279",
       "server": "KR",
       "event": "2027-01 CM",
       "course": "Kyoto 2000m",
       "style": "late-surger",
-      "status": "All 238 numeric data rows read through Sheets connector; raw records not persisted, calculation metadata unverified",
+      "status": "238 numeric rows re-read; original post unavailable, source context and redistribution unknown",
       "license": "unverified",
       "sheet": {
         "gid": 1359498161,
         "tab": "선입",
         "dataRows": 238,
-        "modified": "2026-11-27T01:29:54.972Z"
-      }
+        "modified": "2026-11-27T01:29:54.972Z",
+        "uniqueNames": 238,
+        "notesRows": 43,
+        "lastChecked": "2026-12-07"
+      },
+      "comparisonMetric": null
     },
     {
       "id": "kr-loh-2026-12-front-runner",
@@ -225,7 +489,9 @@
       "kind": "generator-reference",
       "url": "https://github.com/Ravenclaw5874/Auto-Bashin-Table-Generator",
       "license": "MIT for code",
-      "status": "README confirmed; current compatibility unverified"
+      "status": "script verified; generated TSV first line contains course/stats/aptitudes/trials/baseline skills; not proof that Kyoto sheet used same script",
+      "scriptBlob": "406111ff2c347acfaf47f442e0df8e782eb78f2b",
+      "metric": "time_gain_seconds_times_10"
     },
     {
       "id": "kr-uma-emu",
@@ -264,6 +530,26 @@
       "kind": "release-verification",
       "url": "https://umamusume.kakaogames.com/",
       "status": "candidate; release notices not yet reconciled"
+    },
+    {
+      "id": "kr-2026-dec-release",
+      "kind": "release-verification",
+      "server": "KR",
+      "url": "https://m.inven.co.kr/webzine/wznews.php?idx=324162",
+      "publishedAt": "2026-12-03",
+      "status": "publisher press-release report corroborates campaign and new Vivlos pickup; does not certify skill balance or client build",
+      "otherSources": [
+        "https://www.gamemeca.com/view.php?gid=1784753",
+        "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-december-calendar-20261126"
+      ]
+    },
+    {
+      "id": "kr-2026-fourth-anniversary",
+      "kind": "release-verification",
+      "server": "KR",
+      "url": "https://www.kakaogamescorp.com/news/press/detail/2350",
+      "publishedAt": "2026-06-15",
+      "status": "publisher confirms content release; race rule patch not identified"
     }
   ]
 }
