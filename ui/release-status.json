@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "stage": "T07-5 UI and local automatic data preparation",
+  "stage": "T08 recommendation UI integrated",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -25,7 +25,8 @@
     "Actual browser E2E and full local dataset T06 not executed",
     "No actual official LoH scoring or calibrated prediction",
     "GameTora browser CORS not verified; JP mirror fallback is catalog only; full P03 local data still required",
-    "Full local preparation and browser E2E unverified; external KR TSV actual generation not completed; draft PRs retained; new engine and trainer recommendations pending"
+    "Full local preparation and browser E2E unverified; external KR TSV actual generation not completed; draft PRs retained; new engine and trainer recommendations pending",
+    "T08 UI requires full P03; actual browser and real data end-to-end not yet verified"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -94,5 +95,19 @@
     13,
     14,
     15
-  ]
+  ],
+  "integratedT07PRs": [
+    18,
+    19
+  ],
+  "exploratoryComparison": {
+    "pairedComparisons": 8400,
+    "rows": 28,
+    "uniqueSkills": 4,
+    "mae": 0.055571817,
+    "sapporoRows": 12,
+    "sapporoMAE": 0.018047,
+    "officialCompared": 0,
+    "officialMAE": null
+  }
 }

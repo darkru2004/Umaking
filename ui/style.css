@@ -27,3 +27,5 @@
 
 @media(min-width:900px){nav{overflow-y:auto}main>.panel:first-of-type{margin-top:0}.scroll td:first-child{min-width:150px}.panel .grid .panel{margin-bottom:0}}
 @media(max-width:899px){nav{overflow-x:auto;justify-content:flex-start}nav button{min-width:58px;flex:1 0 auto}}
+
+.rec-results td:first-child{min-width:200px}.rec-results .row input{flex:1;min-width:130px}.race-workspace label input[type=checkbox]{width:auto;min-width:0;margin-right:5px}.race-workspace details>summary{cursor:pointer}
