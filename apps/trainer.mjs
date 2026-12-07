@@ -5,6 +5,7 @@ import {optimizeSupports,optimizeSkills,buildTrainingPlan,estimateAttempts,build
 // Private local data in, plain JSON out. UI calls these functions; no engine formulas here.
 export async function analyze(action,input,{engine}={}){
  switch(action){
+  case 'P12.research': case 'P13.research': {const {runTeamResearch}=await import('./multi-research.mjs');return runTeamResearch(input,action==='P12.research'?'CM':'LOH');}
   case 'P09.evaluate': return evaluateRunner({...input,engine});
   case 'P09.targets': return assessTargets(input);
   case 'P09.research': return reviewResearchReport(input.report);

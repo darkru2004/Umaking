@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "stage": "T01–T03 research integration",
+  "stage": "T04 research integration",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -19,12 +19,11 @@
     "live report rejected"
   ],
   "limitations": [
-    "KR patch unknown; external compared 0",
-    "Browser E2E and PWA installation not tested",
-    "Private local folder and conversion required; automatic remote update not installed",
-    "P08-to-trainer product integration pending",
-    "Advanced workflows still use JSON",
-    "128px generated icon thumbnail in SVG; high-res PNG pending"
+    "Current KR patch and external accuracy not certified",
+    "Actual data reviews required; only J02 approved skill cases",
+    "T04 browser E2E not yet run",
+    "No official LoH points table or bonus model",
+    "Research worker only; product trainer actions remain blocked"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -51,5 +50,21 @@
     8,
     11
   ],
-  "engineRevision": "cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf"
+  "engineRevision": "cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf",
+  "multiResearchPR": 12,
+  "multiResearchRevision": "d34bb8c3acda33de3d68ea85c256f76304f84124",
+  "t04Checks": [
+    "CM complete",
+    "CM probability sum",
+    "CM team metric",
+    "LOH complete",
+    "LOH probability sum",
+    "LOH team metric",
+    "current blocked",
+    "unreviewed blocked",
+    "team count blocked",
+    "trials blocked",
+    "missing actual config blocked",
+    "all negative cases"
+  ]
 }
