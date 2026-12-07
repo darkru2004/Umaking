@@ -54,5 +54,22 @@
     "actualESM": "not run",
     "realData": "not run"
   },
-  "api": "apps/trainer.mjs"
+  "api": "apps/trainer.mjs",
+  "T05": {
+    "status": "research-implemented",
+    "api": [
+      "T05.teams",
+      "T05.stats",
+      "T05.skills"
+    ],
+    "pilot": "optimizer/t05-pilot-status.json",
+    "productReady": false,
+    "blockers": [
+      "full reviewed local P03/J02 T04 input execution",
+      "larger seed/gate/field validation",
+      "KR certification",
+      "official LoH event scoring",
+      "external comparison"
+    ]
+  }
 }
