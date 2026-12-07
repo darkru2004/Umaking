@@ -46,7 +46,7 @@ function tickMechanics(m,{t,h,d,x,v,hp,b,stats,r,strategy,dash,sprint,plan,posit
  if(!inMiddle){if(m.conserving){m.conserving=false;emit("staminaConserveEnd",{reason:"windowEnd"});}m.competitionUntil=0;m.competitionKind=null;}
  if(inMiddle&&pack){
   const needed=(Math.max(0,end-x)*E.drain(E.target(b,stats.speed,1,r),b,stats.guts,1,r)/E.target(b,stats.speed,1,r)+Math.max(0,d-Math.max(x,end)-r.spurtReserveM)*E.drain(max,b,stats.guts,2,r)/max)*p.reserveFactor;
-  if(p.conserve&&!m.conserving&&t>=m.nextConserve){m.nextConserve=t+2;if(hp<needed&&m.reserveDraw()<clamp(.3*(stats.wisdom/1000+stats.wisdom**.03)*p.conserveChanceScale,0,1)){m.conserving=true;m.conserveCount++;emit("staminaConserveStart",{estimatedRequiredHp:needed});}}
+  if(p.conserve&&!m.conserving&&t>=m.nextConserve){m.nextConserve=t+2;if(hp<needed&&m.reserveDraw()<clamp(.3*(stats.wisdom/1000+stats.wisdom**.03)*p.conserveChanceScale,0,1)){m.conserving=true;m.competitionKind=null;m.competitionUntil=0;m.conserveCount++;emit("staminaConserveStart",{estimatedRequiredHp:needed});}}
   if(m.conserving)m.conserveSeconds+=h;
   if(t>=m.competitionUntil)m.competitionKind=null;
   if(!m.conserving&&!m.competitionKind&&t>=m.nextCompetition){
