@@ -1,0 +1,182 @@
+{
+  "type": "umakingArchive",
+  "schemaVersion": "0.1.0",
+  "archiveId": "fixture:archive",
+  "updatedAt": "2026-12-07T00:00:00Z",
+  "events": [
+    {
+      "id": "fixture:cm",
+      "gameEventId": null,
+      "mode": "CM",
+      "title": "가상 챔미 (실제 기록 아님)",
+      "startsOn": null,
+      "endsOn": null,
+      "context": {
+        "server": "KR",
+        "patchId": null,
+        "datasetId": null,
+        "courseId": null,
+        "courseLabel": "가상 코스",
+        "distanceM": null,
+        "surface": null,
+        "direction": null,
+        "weather": null,
+        "ground": null,
+        "season": null,
+        "fieldSize": 9
+      },
+      "status": "completed",
+      "notes": "합성 예시"
+    },
+    {
+      "id": "fixture:loh",
+      "gameEventId": null,
+      "mode": "LOH",
+      "title": "가상 말오스 (실제 기록 아님)",
+      "startsOn": null,
+      "endsOn": null,
+      "context": {
+        "server": "KR",
+        "patchId": null,
+        "datasetId": null,
+        "courseId": null,
+        "courseLabel": "가상 코스",
+        "distanceM": null,
+        "surface": null,
+        "direction": null,
+        "weather": null,
+        "ground": null,
+        "season": null,
+        "fieldSize": 9
+      },
+      "status": "completed",
+      "notes": "합성 예시"
+    }
+  ],
+  "builds": [
+    {
+      "id": "fixture:build",
+      "characterId": null,
+      "characterLabel": "가상 육성마",
+      "server": "KR",
+      "patchId": null,
+      "datasetId": null,
+      "trainedOn": null,
+      "scenarioId": null,
+      "stats": null,
+      "aptitudes": null,
+      "strategy": null,
+      "skillIds": null,
+      "skillLabels": null,
+      "skillsComplete": false,
+      "evaluation": null,
+      "supportIds": null,
+      "parentBuildIds": null,
+      "notes": "정보가 부족한 과거 기록"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "fixture:room",
+      "eventId": "fixture:cm",
+      "kind": "ROOM",
+      "title": "가상 룸매치",
+      "startedAt": null,
+      "context": {
+        "server": "KR",
+        "patchId": null,
+        "datasetId": null,
+        "courseId": null,
+        "courseLabel": "가상 코스",
+        "distanceM": null,
+        "surface": null,
+        "direction": null,
+        "weather": null,
+        "ground": null,
+        "season": null,
+        "fieldSize": 9
+      },
+      "sampling": "historical",
+      "split": "none",
+      "plan": null,
+      "notes": "합성 예시"
+    }
+  ],
+  "races": [
+    {
+      "id": "fixture:race",
+      "sessionId": "fixture:room",
+      "observedAt": null,
+      "round": null,
+      "context": {
+        "server": "KR",
+        "patchId": null,
+        "datasetId": null,
+        "courseId": null,
+        "courseLabel": "가상 코스",
+        "distanceM": null,
+        "surface": null,
+        "direction": null,
+        "weather": null,
+        "ground": null,
+        "season": null,
+        "fieldSize": 9
+      },
+      "rosterComplete": false,
+      "resultComplete": false,
+      "outcome": "completed",
+      "entries": [
+        {
+          "slotId": "fixture:slot",
+          "buildId": "fixture:build",
+          "characterId": null,
+          "characterLabel": "가상 육성마",
+          "own": true,
+          "teamId": null,
+          "strategy": null,
+          "condition": null,
+          "rank": 2,
+          "finishTimeS": null,
+          "marginFromWinnerLengths": null,
+          "points": null
+        }
+      ],
+      "notes": "내 말 착순만 기록"
+    }
+  ],
+  "competitions": [
+    {
+      "id": "fixture:result-cm",
+      "eventId": "fixture:cm",
+      "recordedAt": null,
+      "buildIds": [
+        "fixture:build"
+      ],
+      "division": null,
+      "stage": null,
+      "placement": null,
+      "titleAwarded": null,
+      "points": null,
+      "racesPlayed": null,
+      "racesWon": null,
+      "notes": "합성 예시"
+    },
+    {
+      "id": "fixture:result-loh",
+      "eventId": "fixture:loh",
+      "recordedAt": null,
+      "buildIds": [
+        "fixture:build"
+      ],
+      "division": null,
+      "stage": null,
+      "placement": null,
+      "titleAwarded": null,
+      "points": null,
+      "racesPlayed": null,
+      "racesWon": null,
+      "notes": "합성 예시"
+    }
+  ],
+  "predictions": []
+}
