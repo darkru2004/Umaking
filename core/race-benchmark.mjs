@@ -39,11 +39,11 @@ function validateCondition(n,depth=0){if(!n||typeof n!=="object"||depth>32)throw
 
 function matchCondition(n,s){switch(n.op){case "true":return true;case "all":return n.args.every(a=>matchCondition(a,s));case "any":return n.args.some(a=>matchCondition(a,s));case "not":return !matchCondition(n.arg,s);case "eq":return s[n.field]===n.value;case "ne":return s[n.field]!==n.value;case "lt":return s[n.field]<n.value;case "lte":return s[n.field]<=n.value;case "gt":return s[n.field]>n.value;case "gte":return s[n.field]>=n.value;default:throw Error("unknown condition")}}
 
-function prepareSkills(skills,d,seed,w){
+function prepareSkills(skills,d,seed,w,options={}){
  const ids=new Set();return [...skills].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(k=>{
- if(typeof k.id!=="string"||!k.id||ids.has(k.id))throw Error("duplicate/invalid skill");ids.add(k.id);validateCondition(k.condition);
+ if(typeof k.id!=="string"||!k.id||ids.has(k.id))throw Error("duplicate/invalid skill");ids.add(k.id);(options.validateCondition??validateCondition)(k.condition);
  if(!Array.isArray(k.effects)||!k.effects.length)throw Error("empty effects");
- for(const e of k.effects){if(!["targetSpeed","acceleration","instantSpeed","recovery"].includes(e.kind))throw Error("unsupported effect "+e.kind);number(e.amount,"amount",-100,100);if(e.kind==="recovery")number(e.amount,"recovery",0,1);else number(e.durationS,"durationS",.000001,600);if(e.group!==undefined&&(typeof e.group!=="string"||!e.group||e.kind==="recovery"))throw Error("invalid group")}
+ for(const e of k.effects){if(options.validateEffect){options.validateEffect(e);continue}if(e.target!==undefined&&e.target!=="self")throw Error("opponent effect unsupported in solo");if(!["targetSpeed","acceleration","instantSpeed","recovery"].includes(e.kind))throw Error("unsupported effect "+e.kind);number(e.amount,"amount",-100,100);if(e.kind==="recovery")number(e.amount,"recovery",0,1);else number(e.durationS,"durationS",.000001,600);if(e.group!==undefined&&(typeof e.group!=="string"||!e.group||e.kind==="recovery"))throw Error("invalid group")}
  const draw=random(seed,"skill:"+k.id),prob=number(k.activationProbability??Math.max(.2,Math.min(1,1-90/w)),"prob",0,1);let window=null;
  if(k.window){const start=number(k.window.startM,"window start",0,d),end=number(k.window.endM,"window end",0,d);if(start>=end)throw Error("invalid window");window={trigger:start+draw()*(end-start),end}}
  const max=number(k.maxActivations??1,"max activations",1,100),cooldown=number(k.cooldownS??0,"cooldown",0,10000);if(!Number.isInteger(max)||max>1&&(cooldown<=0||window))throw Error("repeat requires positive cooldown and no window");
@@ -51,6 +51,19 @@ function prepareSkills(skills,d,seed,w){
  })}
 
 function combineEffects(active){const out={targetSpeed:0,acceleration:0,instantSpeed:0},groups=new Map();for(const e of active){if(e.group===undefined)out[e.kind]+=e.amount;else {const key=e.kind+"\0"+e.group,old=groups.get(key);if(!old||Math.abs(e.amount)>Math.abs(old.amount))groups.set(key,e)}}for(const e of groups.values())out[e.kind]+=e.amount;return out}
+
+function motionIntent({v,hp,dash,sprint,plan,noise,grade,down,active,b,stats,r,ph,targetDelta=0,speedCap=Infinity}){
+ const depleted=hp<=0,fx=combineEffects(active),gradeDelta=grade>0?-r.uphillPenalty*grade/stats.power:down?r.downhillBase+Math.abs(grade)*r.downhillGradeFactor:0;
+ const goal=Math.max(.1,Math.min(speedCap,depleted?r.starvedTarget:dash?r.dashEndSpeed:(sprint?plan.targetMps:target(b,stats.speed,ph,r))+noise+gradeDelta+fx.targetSpeed+targetDelta));
+ const a=depleted?r.starvedDecel:v<=goal?Math.max(0,.0006*Math.sqrt(500*stats.power)*r.accel[ph]*r.distanceAccel*r.surfaceAccel*(grade>0?r.uphillAccelFactor:1)+fx.acceleration+(dash?r.dashAccel:0)):r.decel[ph];
+ return {goal,a,instantSpeed:fx.instantSpeed};
+}
+function advanceMotion({v,hp,x,d,h,b,guts,ph,r,down,intent}){
+ const {goal,a,instantSpeed}=intent;
+ const nv=v<=goal?Math.min(goal,v+a*h):Math.max(goal,v-a*h),actual=Math.max(.1,v+instantSpeed),nextActual=Math.max(.1,nv+instantSpeed),dx=(actual+nextActual)*.5*h;
+ const fraction=Math.min(1,(d-x)/dx),step=h*fraction,nx=Math.min(d,x+dx*fraction),avg=actual+(nextActual-actual)*fraction/2;
+ return {step,x:nx,v:v+(nv-v)*fraction,hp:Math.max(0,hp-drain(avg,b,guts,ph,r,down)*step),actualSpeed:avg};
+}
 
 function runRace(input){
  if(input.mode!=="benchmark")throw Error("current/future not certified");const c=input.course,d=number(c.distanceM,"distance",1,10000),r=validateRules(input.rules),stats=input.stats;
@@ -71,14 +84,11 @@ function runRace(input){
  a.count++;a.next=t+a.cooldown;let recovered=0;for(const e of a.k.effects){if(e.kind==="recovery"){const before=hp;hp=Math.min(initialHp,hp+e.amount*initialHp);recovered+=hp-before}else active.push({...e,until:t+e.durationS})}record({type:"skill",id:a.k.id,recovered,count:a.count})}
  const depleted=hp<=0;if(depleted&&starvedAt===null)starvedAt=t;if(dash&&(v>=r.dashEndSpeed||depleted))dash=false;
  const sprint=!!(plan&&x>=plan.startM&&!depleted);if(sprint&&spurtTime===null)spurtTime=t;
- const fx=combineEffects(active),gradeDelta=env.grade>0?-r.uphillPenalty*env.grade/stats.power:down?r.downhillBase+Math.abs(env.grade)*r.downhillGradeFactor:0;
- const goal=Math.max(.1,depleted?r.starvedTarget:dash?r.dashEndSpeed:(sprint?plan.targetMps:target(b,stats.speed,ph,r))+noise+gradeDelta+fx.targetSpeed);
- const a=depleted?r.starvedDecel:v<=goal?Math.max(0,.0006*Math.sqrt(500*stats.power)*r.accel[ph]*r.distanceAccel*r.surfaceAccel*(env.grade>0?r.uphillAccelFactor:1)+fx.acceleration+(dash?r.dashAccel:0)):r.decel[ph];
+ const intent=motionIntent({v,hp,dash,sprint,plan,noise,grade:env.grade,down,active,b,stats,r,ph});
  let h=Math.min(dt,r.maxTimeS-t);for(const e of active)if(e.until>t+1e-9)h=Math.min(h,e.until-t);
- const nv=v<=goal?Math.min(goal,v+a*h):Math.max(goal,v-a*h),actual=Math.max(.1,v+fx.instantSpeed),nextActual=Math.max(.1,nv+fx.instantSpeed),dx=(actual+nextActual)*.5*h;
- const fraction=Math.min(1,(d-x)/dx),step=h*fraction,nx=Math.min(d,x+dx*fraction),avg=actual+(nextActual-actual)*fraction/2;hp=Math.max(0,hp-drain(avg,b,stats.guts,ph,r,down)*step);
+ const next=advanceMotion({v,hp,x,d,h,b,guts:stats.guts,ph,r,down,intent}),step=next.step,nx=next.x;hp=next.hp;
  for(let j=1;j<=2;j++){const boundary=j===1?d/6:2*d/3;if(phaseTimes[j]===null&&nx>=boundary)phaseTimes[j]=t+step*(boundary-x)/(nx-x)}
- t+=step;x=nx;v+=(nv-v)*fraction;if(input.trace)trace.push({t,x,v,hp});
+ t+=step;x=nx;v=next.v;if(input.trace)trace.push({t,x,v,hp});
  }
  if(x<d)throw Error("did not finish");
  return {mode:"benchmark",rulesId:r.id,seed,finishTimeS:t,initialHp,remainingHp:hp,phaseTimes,spurtTime,starvedAt,plan,events,trace:input.trace?trace:undefined,simulationReady:false,assumptions:["candidate course, explicit grade decoder, caller-supplied coefficients","spurt HP envelope and heuristic wisdom delay","fixed-step approximate integration, no opponents or exact client ordering","no KR certification"]}
@@ -131,4 +141,4 @@ function tests(){
  return {checks:count,baseTime:r.finishTimeS,skillTime:s.finishTimeS,baseRemainingHp:r.remainingHp,spurt:r.plan,convergenceS:Math.abs(finer.finishTimeS-r.finishTimeS),paired:comp}
 }
 
-export {compileCourse,courseAt,planSpurt,validateCondition,matchCondition,runRace,compareTrials,fixture,tests};
+export {compileCourse,courseAt,planSpurt,validateCondition,matchCondition,runRace,compareTrials,fixture,tests,number,random,validateRules,target,drain,prepareSkills,combineEffects,motionIntent,advanceMotion};
