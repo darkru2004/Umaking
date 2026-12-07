@@ -1,0 +1,178 @@
+{
+  "asOf": "2026-12-07",
+  "status": "J02 full actual-file P07 pipeline executed; independent numeric comparison still blocked",
+  "engine": {
+    "branch": "main",
+    "pr": 4,
+    "file": "core/race-benchmark.mjs",
+    "blobSha": "3537d460a0dbb922c8fbf04c0747f99a129d06b7",
+    "previousEngineChecks": 21,
+    "independentReproductionOfPR9": true
+  },
+  "reference": {
+    "sourceId": "kr-cm-2027-01-sashi",
+    "url": "https://docs.google.com/spreadsheets/d/1vvCcVrpD8z4m83KV0rie74CQCc4aVQI4k4GcPtrQ4C0/edit#gid=1359498161",
+    "tab": "선입",
+    "range": "A1:D1000",
+    "modifiedAt": "2026-11-27T01:29:54.972Z",
+    "rows": 238,
+    "uniqueNames": 238,
+    "notes": 43,
+    "rejectedRows": 0,
+    "match": {
+      "uniqueCandidate": 203,
+      "ambiguous": 35,
+      "unmatched": 0,
+      "rankDependentAmongUniqueAtLeast": 64
+    },
+    "context": {
+      "server": "KR",
+      "patchId": null,
+      "courseId": "course:10807",
+      "strategy": "late",
+      "groundCondition": null,
+      "weather": null,
+      "season": null,
+      "stats": null,
+      "aptitudes": null,
+      "mood": null,
+      "baselineSkillIds": null,
+      "opponentModel": null,
+      "activationModel": null,
+      "marginMetric": null,
+      "metersPerLength": null
+    },
+    "contextCaveat": "Event/course/style are candidates; source author's calculation inputs unverified. Full 238 rows saved locally, notes retained. Do not publish raw data.",
+    "localExportSHA256": "077fbb31500e9329c91fac639b2b29cd943eafa1e610625371581e0fa05799a4"
+  },
+  "synthetic": {
+    "seed": 42,
+    "trialsPerCase": 32,
+    "metersPerLength": 2.5,
+    "calculated": 3,
+    "blocked": 2,
+    "rows": [
+      {
+        "id": "synthetic:speed",
+        "mean": 0.61060555539176,
+        "approx95": [
+          0.43249089744978086,
+          0.7887202133337391
+        ]
+      },
+      {
+        "id": "synthetic:accel",
+        "mean": 1.6923944088382736,
+        "approx95": [
+          1.1264657059148953,
+          2.2583231117616522
+        ]
+      },
+      {
+        "id": "synthetic:recovery",
+        "mean": 0,
+        "approx95": [
+          0,
+          0
+        ]
+      }
+    ],
+    "caveat": "Synthetic engine fixture, not actual race or KR skill. Recovery zero in high-stamina fixture is not general skill value."
+  },
+  "comparison": {
+    "compared": 0,
+    "metrics": null,
+    "reason": "No certified KR patch or source calculation context/metric. Candidate identity is not official resolution."
+  },
+  "remaining": [
+    "KR patch and source roll/target/scaling verification",
+    "Sapporo numeric tables and original Kyoto TSV/settings",
+    "35 ambiguous name matches and independent ID resolution",
+    "Opponent-dependent activation and other engine limits",
+    "Independent P07/P17 numeric validation",
+    "Super merge"
+  ],
+  "runner": {
+    "command": "node tools/ingest/run_bashin.mjs CONFIG_JSON PRIVATE_OUT_DIR",
+    "config": {
+      "datasetPath": "/private/kr-dataset.json",
+      "referenceRowsPath": "/private/rows.json",
+      "referenceMeta": {
+        "sourceId": "...",
+        "sourceUrl": "...",
+        "retrievedAt": "ISO date",
+        "context": {}
+      },
+      "researchConfigPath": "optional canonical J02 CONFIG; no arbitrary plan",
+      "researchModulePath": "contracts/v0.2/research.mjs",
+      "enginePath": "core/race-benchmark.mjs",
+      "resolutionsPath": "optional reviewed row ID mapping",
+      "review": {
+        "contextVerified": false,
+        "evidence": ""
+      }
+    },
+    "note": "Actual Node CLI run succeeded with full P03 and full reference rows. Uses shared J02 runResearch and captures existing generateTable result. Legacy planPath rejected."
+  },
+  "externalMetricEvidence": {
+    "source": "https://github.com/Ravenclaw5874/Auto-Bashin-Table-Generator/blob/main/Auto-Bashin-Table-Generator.user.js",
+    "blob": "406111ff2c347acfaf47f442e0df8e782eb78f2b",
+    "metric": "time_gain_seconds_times_10",
+    "J02metric": "gap_m_at_first_finish divided by explicit metersPerLength",
+    "sameMetricAsKyoto": "unknown",
+    "originalTsvHeader": "course, surface, distance, category, ground, strategy, stats, aptitudes, mood, unique level, trial count, inner/outer, baseline skills",
+    "policy": "Obtain original TSV and author's settings before matching numeric metrics; never assert this generator was used by the source without evidence."
+  },
+  "actual": {
+    "datasetSHA256": "20e290ad0e370282d4538d5675815af9976bdf19e09e5d4aa3f3333c7fe01be9",
+    "datasetRows": 3022,
+    "bridgeBlob": "f182ecf071035341b5ad6e42e6eb4b1ff8fa5aaa",
+    "researchBlob": "4e9ede41efd2947427aba01c8074e345b623ef11",
+    "tableBlob": "d22725c3a901ba601a2dcd243a79577d9f15855e",
+    "runnerBlob": "a4f310082270af3208bf12829b7d27043ead5a7c",
+    "actualNodeCLI": true,
+    "pairedTrials": 192,
+    "seed": 42,
+    "repeatByteIdentical": true,
+    "calculatedSkills": 3,
+    "blockedConflict": 1,
+    "modeled": [
+      [
+        "202692",
+        0.4507595475799008,
+        0.9375
+      ],
+      [
+        "202792",
+        0.23299515846434246,
+        0.90625
+      ],
+      [
+        "210292",
+        0.2204762581868437,
+        0.78125
+      ]
+    ],
+    "forced": [
+      [
+        "202692",
+        0.48201295791089366
+      ],
+      [
+        "202792",
+        0.25693482473834306
+      ],
+      [
+        "210292",
+        0.2821814530510181
+      ]
+    ],
+    "referenceRows": 238,
+    "uniqueCandidate": 203,
+    "ambiguous": 35,
+    "unmatched": 0,
+    "externalCompared": 0,
+    "mae": null,
+    "simulationReady": false
+  }
+}
