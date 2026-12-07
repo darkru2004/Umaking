@@ -18,3 +18,5 @@
 @media(min-width:1500px){body{--rail:230px}.formgrid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.grid{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}}
 
 .picker-list{display:grid;gap:6px;max-height:240px;overflow:auto;margin-top:8px}.picker-list .row{justify-content:space-between;border-bottom:1px solid var(--line);padding:4px}.picker-list label{display:flex;align-items:center;gap:8px}.picker-list button{min-height:30px;padding:5px 9px}
+
+.brand-icon{width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid #e7c47d;flex:none}.brand{display:flex;gap:12px;align-items:center}@media(min-width:900px){.brand-icon{width:64px;height:64px}}

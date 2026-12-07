@@ -21,3 +21,5 @@
 - 로컬 명령: `python tools/ingest/prepare_local.py RAW_DIR PRIVATE_OUTPUT --as-of 2026-12-07`. 기존 3개 정규화 도구 실행 후 성공한 경우 출력 갱신. kr-dataset.json/jp-dataset.json/kr-training.json/jp-training.json/training-extra.json, 선택 research-config.json/research-report.json. RAW_DIR은 기존 수집기의 해시 검증 원천, PRIVATE_OUTPUT은 Git 밖. 개인 roster는 별도 입력. 로컬 명령 및 브라우저 E2E 미실행.
 
 - T03: 육성마 등록에서 캐릭터/스킬/서포트 이름 검색과 선택(서포트 picker 최대 6), 보유 육성마 최대 4마리 스탯 비교/목표 부족분, 인자작 시행수, SP 후보 편성 폼. 공용 trainer API 직접 호출. 고급 JSON 입력 유지. 브라우저 실검수 및 부모/조부모·서포트 최적화·대회/미래시 전용 폼 후속.
+
+- 생성 슈발그랑풍 아이콘 128px 압축 WebP 썸네일을 브랜드/파비콘/SVG PWA manifest에 적용. 원본 고해상도 PNG 교체·브라우저 설치 검증은 후속.

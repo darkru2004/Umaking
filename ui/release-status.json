@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "stage": "S01–S08 foundation",
+  "stage": "T01–T03 research integration",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -19,12 +19,12 @@
     "live report rejected"
   ],
   "limitations": [
-    "Browser end-to-end not run",
-    "Pages settings require user action if not enabled",
-    "Private local datasets required",
-    "P07 draft not merged; direct calculation awaits module",
-    "Actual room match validation not done",
-    "P09 evaluate/P12/P13 need certified product engine; P11/P14 JSON research tools, not polished product forms"
+    "KR patch unknown; external compared 0",
+    "Browser E2E and PWA installation not tested",
+    "Private local folder and conversion required; automatic remote update not installed",
+    "P08-to-trainer product integration pending",
+    "Advanced workflows still use JSON",
+    "128px generated icon thumbnail in SVG; high-res PNG pending"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -42,5 +42,14 @@
     "ui/model.mjs",
     "ui/storage.mjs",
     "sw.js"
-  ]
+  ],
+  "integratedResearchPRs": [
+    1,
+    3,
+    5,
+    6,
+    8,
+    11
+  ],
+  "engineRevision": "cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf"
 }
