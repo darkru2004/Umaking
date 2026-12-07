@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "stage": "T04 research integration",
+  "stage": "T04 research UI integrated",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -23,7 +23,8 @@
     "Actual data reviews required; only J02 approved skill cases",
     "T04 browser E2E not yet run",
     "No official LoH points table or bonus model",
-    "Research worker only; product trainer actions remain blocked"
+    "Research worker only; product trainer actions remain blocked",
+    "Full per-distance position/speed trace absent"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -66,5 +67,16 @@
     "trials blocked",
     "missing actual config blocked",
     "all negative cases"
+  ],
+  "workspaceFeatures": [
+    "CM9/LOH12",
+    "3 own runners",
+    "archive import",
+    "displayed stats and aptitude",
+    "reviewed skills",
+    "worker cancel",
+    "rank distributions",
+    "sample event log",
+    "user-defined LoH points"
   ]
 }

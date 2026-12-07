@@ -4,6 +4,7 @@ import {optimizeParents,planGrandparents} from '../optimizer/inheritance.mjs';
 import * as M from './model.mjs';
 import * as Store from './storage.mjs';
 import {analyze} from '../apps/trainer.mjs';
+import {renderRaceWorkspace} from './race-workspace.mjs';
 import {readDirectory,chooseDirectory} from './data-folder.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['기록','▣']];
@@ -216,13 +217,14 @@ function renderTraining(){
  p.append(row(button('부모 조합 평가',async()=>{const {training,extra,roster}=trainerFiles;if(!training||!extra||!roster)throw Error('세 파일 필요');trainerResult=optimizeParents({...roster,training,extra,mode:'research'});render()},'primary'),button('조부모 계획',()=>{const {training,extra,roster}=trainerFiles;if(!training||!extra||!roster)throw Error('세 파일 필요');trainerResult=planGrandparents({...roster,training,extra,mode:'research'});render()})));main.append(p);
  if(trainerResult){main.append(panel('연구 결과',note('실제 계승 보장 아님 · 평가 '+(trainerResult.evaluated??'미상')),button('결과 JSON 백업',()=>download(trainerResult,'umaking-inheritance.json')),table(['조합','상성','점수'],(trainerResult.results??[]).slice(0,30).map(x=>[(x.parents??x.grandparents??[]).map(v=>typeof v==='object'?v.instanceId??v.cardId??JSON.stringify(v):v).join(' / '),x.totalAffinityCandidate??x.targetTriple,fmt(x.score)])),note((trainerResult.warnings??[]).join(' · '))))}
  renderPlanner();
- main.append(panel('제품 레이스 분석','P09 완성마 레이스 평가, P12 챔미 팀 편성, P13 말오스 기대점수는 인증된 엔진 연결 전 차단.'));
+ main.append(panel('제품 레이스 분석','대회 탭에서 P12/P13 연구 편성 실행 가능. 인증 제품 레이스 평가는 계속 차단.'));
 }
 function renderHome(){
  main.append(folderPanel());const z=archive?M.archiveSummary(archive):null;main.append(panel('연구와 기록을 한곳에서',note('한섭 기준 · 공식 패치 미확정 · 실제 승률 예측 금지'),row(button('도감 열기',()=>go('도감'),'primary'),button('내 육성마 등록',()=>{sub='builds';go('기록');edit={kind:'builds',old:null};render()}))),grid(metric('챔미 1위 기록',z?.cmWins??'—'),metric('말오스 최고점',z&&z.lohMax>=0?z.lohMax:'—'),metric('육성마',z?.builds??'—'),metric('룸매치·실전 레이스',z?.races??'—')),panel('개발 현황',note('P06 연구용 실데이터 연결: 3종 × 2모델 × 32쌍. 외부 비교 0건. 계승·서포트·스킬·미래시 연구 API 통합. 실제 한섭 제품 모드 대기.'),row(button('계산실',()=>go('계산실')),button('육성 연구',()=>go('육성')))),panel('로컬 저장 및 백업',note(storageOK?'브라우저 IndexedDB 사용. 개인 기록은 외부 전송하지 않음.':'저장소 사용할 수 없음. 기록 백업 필수.'),button('기록 관리',()=>go('기록'))));
 }
 function renderEvents(){
- const e=archive?.events??[],d=datasets.KR;main.append(grid(panel('챔피언스 미팅',note('9인 경합 · P08/P12 연결 대기'),button('챔미 기록',()=>{sub='events';go('기록')})),panel('리그 오브 히어로즈',note('12인 경합 · P08/P13 연결 대기'),button('말오스 기록',()=>{sub='events';go('기록')}))),panel('내 대회 일정',e.length?table(['대회','모드','일정','상태'],e.map(x=>[x.title,modes[x.mode],x.startsOn??'미상',x.status])):note('개인 대회 기록 없음')),panel('데이터 후보 대회',d?table(['이름','ID','출처 상태'],d.records.filter(r=>r.kind==='event').map(r=>[r.name,r.id,avail[r.availability]])):note('한섭 dataset 가져오기 필요')));
+ main.append(renderRaceWorkspace({archive,dataset:datasets.KR,config:researchFiles.config,download}));
+ const e=archive?.events??[],d=datasets.KR;main.append(grid(panel('챔피언스 미팅',note('9인 연구 편성 · 실제 제품 인증 대기'),button('챔미 기록',()=>{sub='events';go('기록')})),panel('리그 오브 히어로즈',note('12인 연구 편성 · 실제 제품 인증 대기'),button('말오스 기록',()=>{sub='events';go('기록')}))),panel('내 대회 일정',e.length?table(['대회','모드','일정','상태'],e.map(x=>[x.title,modes[x.mode],x.startsOn??'미상',x.status])):note('개인 대회 기록 없음')),panel('데이터 후보 대회',d?table(['이름','ID','출처 상태'],d.records.filter(r=>r.kind==='event').map(r=>[r.name,r.id,avail[r.availability]])):note('한섭 dataset 가져오기 필요')));
 }
 function render(){nav.replaceChildren();for(const [t,i] of tabs){const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');nav.append(b)}main.replaceChildren(E('h2',active));({홈:renderHome,대회:renderEvents,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords}[active])()}
 async function init(){
