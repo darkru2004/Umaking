@@ -8,3 +8,8 @@ loc.ko 재귀 객체 병합/배열 교체는 잠정 후보 규칙. standalone KR
 2026-12 LoH 삿포로 2600 및 2027-01 CM 교토 2000은 공지 재게시와 일치: https://m.ruliweb.com/news/board/320108/read/2296372 ; 공식 고객센터 https://kakaogames.oqupie.com/portals/1576 에서 12/4 LoH 일정 교차확인. 전체 스킬 및 카드 공식 패치 대조 미완료.
 마신표: 교토2000 선입 238개 값 열람, https://docs.google.com/spreadsheets/d/1vvCcVrpD8z4m83KV0rie74CQCc4aVQI4k4GcPtrQ4C0/edit#gid=1359498161 ; 스탯/패치/발동 가정 미확인, 원본 미보관, 독립 benchmark 확정 금지. 삿포로 마신표 미확보.
 실행 확인: 실제 12종 입력, KR/JP 생성, ID 중복 없음, 이벤트 연결, KR 오버라이드 분리, 명시 미실장 수, 소스 참조 일관성 및 미확정 실행 플래그 확인. 완전한 JSON Schema 검증 및 엔진 연결 테스트 미수행. 슈퍼에게 payload 세부 계약 승인, 엔진에게 원시 단위/조건 해석 및 패치 매핑 공동 확정 요청.
+
+## J02 재검증
+- 실제 원천 12종, P02 23종 스냅샷으로 재실행. normalize.py blob af972fee4c9b9e26cc2f014e7232f6f6de123d54. KR 3022 SHA256 20e290ad0e370282d4538d5675815af9976bdf19e09e5d4aa3f3333c7fe01be9; JP 2965 SHA256 3b2b0885283c215e9b7fef5489efa97ceae9d70eb6dd530d76d05a8237332287. 이전 결과 및 #9 엔진 입력과 일치.
+- data/kr/release_verification.json에 12/3 비블로스 출시 근거 및 미래시 분리. 원본 불변, patchId=null. 전체 실장 공식 인증 아님.
+- J02 계약과 #9 실제 전체 파일 종단 실행의 동일 입력 확인. raw→SI/AST는 공용 bridge만 사용. 181 조건 충돌/2 코스/8 이벤트 격리. 외부 수치 비교 0/MAE null. 연구용 병합 ready.
