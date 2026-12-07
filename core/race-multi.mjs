@@ -3,7 +3,7 @@ import * as E from './race-benchmark.mjs';
 function makeMulti(E){
  const fail=m=>{throw Error("P08: "+m)};
  const need=(b,m)=>{if(!b)fail(m)};
- const {number,random,validateRules,courseAt,planSpurt,prepareSkills,motionIntent,advanceMotion,target,matchCondition,validateCondition}=E;
+ const {number,random,validateRules,courseAt,planSpurt,prepareSkills,motionIntent,advanceMotion,drain,matchCondition,validateCondition}=E;
  const relativeFields=new Set(["rank","rankRatio","gapAheadM","gapLeaderM","nearbyOpponents","blocked","overtakes","lane","fieldSize"]);
  const styles=["front","pace","late","end"];
  function validateMultiCondition(n,depth=0){
@@ -73,9 +73,9 @@ function makeMulti(E){
   const {c,d,p,sorted,dt,maxTime}=validateConfig(input),b=20-(d-2000)/1000,events=[],rows=[];
   const emit=(t,u,type,extra={})=>{if(input.recordEvents!==false)events.push({t,runnerId:u.id,type,...extra})};
   for(const u of sorted){const r=input.rulesByStrategy[u.strategy],s=sorted.length===1?input.seed:Math.floor(random(input.seed,"runner:"+u.gate)()*4294967296),initialHp=d+.8*r.hp*u.stats.stamina;
-   rows.push({...u,r,seed:s,x:0,v:r.initialSpeed,hp:initialHp,initialHp,lane:u.gate,finish:null,dash:true,section:-1,noise:0,down:false,nextDown:0,plan:null,spurtTime:null,starvedAt:null,active:[],skillState:prepareSkills(u.skills??[],d,s,number(u.stats.baseWisdom??u.stats.wisdom,"base wisdom",1),{validateCondition:validateMultiCondition,validateEffect}),downDraw:random(s,"downhill"),sectionDraw:random(s,"section"),spurtDraw:random(s,"spurt"),overtakes:0,laneChanges:0,blockedTimeS:0,contestTimeS:0,laneReady:0,lanePenaltyUntil:0,rank:u.gate,activationCounts:new Map(),debuffsReceived:0});
+   rows.push({...u,r,seed:s,x:0,v:r.initialSpeed,hp:initialHp,initialHp,lane:u.gate,finish:null,dash:true,section:-1,noise:0,down:false,nextDown:0,plan:null,spurtTime:null,starvedAt:null,active:[],skillState:prepareSkills(u.skills??[],d,s,number(u.stats.baseWisdom??u.stats.wisdom,"base wisdom",1),{validateCondition:validateMultiCondition,validateEffect}),downDraw:random(s,"downhill"),sectionDraw:random(s,"section"),spurtDraw:random(s,"spurt"),overtakes:0,rankGains:0,laneChanges:0,blockedTimeS:0,contestTimeS:0,laneReady:0,lanePenaltyUntil:0,rank:u.gate,activationCounts:new Map(),debuffsReceived:0});
   }
-  let t=0;
+  const pairOrder=new Map();let t=0;
   while(rows.some(u=>u.finish===null)&&t<maxTime){
    const live=rows.filter(u=>u.finish===null),snap=snapshot(rows,p,d),st=new Map(),pending=[];
    for(const u of live){const {r,stats}=u,ph=u.x<d/6?0:u.x<2*d/3?1:2,sec=Math.min(23,Math.floor(u.x/d*24)),env=courseAt(c,u.x);
@@ -115,7 +115,7 @@ function makeMulti(E){
     if(u.dash||u.hp<=0||t+1e-9<u.laneReady)continue;
     const front=live.find(v=>v.id===state.frontId),pass=state.blocked&&front&&i.goal>front.v+p.passAdvantageMps;
     const choices=pass?[u.lane-1,u.lane+1]:state.blocked?[]:[u.lane-1];
-    const lane=choices.find(l=>l>=1&&l<=p.lanes&&reservations.every(v=>v.id===u.id||v.lane!==l||Math.abs(v.x-u.x)>=p.spacingM*1.5));
+    const lane=choices.find(l=>l>=1&&l<=p.lanes&&reservations.every(v=>v.id===u.id||v.lane!==l||Math.abs(v.x-u.x)>=p.spacingM*1.5)&&!live.some(v=>v.id!==u.id&&v.lane===l&&v.x>u.x&&v.x-u.x<p.lookAheadM&&v.v<i.goal-p.passAdvantageMps));
     if(lane!==undefined){const from=u.lane;u.lane=lane;reservations.find(v=>v.id===u.id).lane=lane;u.laneReady=t+p.laneCooldownS;u.lanePenaltyUntil=t+p.lanePenaltyS;u.laneChanges++;emit(t,u,"laneChange",{from,to:lane,reason:pass?"pass":"inside"})}
    }
    const proposed=new Map();
@@ -129,23 +129,30 @@ function makeMulti(E){
    }
    // Clamp same-lane longitudinal overlap using already resolved leader positions.
    for(const u of [...live].sort(rankOrder)){const {next,front}=proposed.get(u.id);
-    if(front){const ahead=proposed.get(front.id)?.next;const maxX=Math.max(u.x,(ahead?.x??front.x)-p.spacingM);if(next.x>maxX&&maxX<d){next.x=maxX;next.step=h;next.v=Math.min(next.v,Math.max(.1,(next.x-u.x)/h));}}
+    if(front){const ahead=proposed.get(front.id)?.next;const maxX=Math.max(u.x,(ahead?.x??front.x)-p.spacingM);if(next.x>maxX&&maxX<d){next.x=maxX;next.step=h;const actual=Math.max(0,(next.x-u.x)/h),i=intents.get(u.id);next.v=Math.min(next.v,Math.max(.1,actual));next.hp=Math.max(0,u.hp-drain(actual,b,u.stats.guts,i.args.ph,u.r,u.down)*h-(i.contest?p.contestHpPerS*h:0));}}
     u.x=next.x;u.v=next.v;u.hp=next.hp;if(u.x>=d){u.finish=t+next.step;emit(u.finish,u,"finish")}
    }
+   for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+    const a=live[i],b=live[j];if(a.finish!==null||b.finish!==null)continue;
+    const gap=a.x-b.x;if(Math.abs(gap)<.0001)continue;
+    const key=a.gate+":"+b.gate,sign=Math.sign(gap),previous=pairOrder.get(key);
+    if(previous!==undefined&&previous!==sign){const passer=sign>0?a:b,passed=sign>0?b:a;passer.overtakes++;emit(t+h,passer,"overtake",{passed:passed.id});}
+    pairOrder.set(key,sign);
+   }
    const post=[...rows].sort(rankOrder);
-   for(let i=0;i<post.length;i++){const u=post[i],old=snap.byId.get(u.id).rank,newRank=i+1;if(newRank<old){u.overtakes+=old-newRank;emit(t+h,u,"rankGain",{from:old,to:newRank})}u.rank=newRank}
+   for(let i=0;i<post.length;i++){const u=post[i],old=snap.byId.get(u.id).rank,newRank=i+1;if(newRank<old){u.rankGains+=old-newRank;emit(t+h,u,"rankGain",{from:old,to:newRank})}u.rank=newRank}
    t+=h;
   }
   need(rows.every(u=>u.finish!==null),"race exceeded max time");
   const ordered=[...rows].sort(rankOrder);
-  return {type:"multiResearchRace",mode:"multi-benchmark",eventMode:input.eventMode,seed:input.seed,simulationReady:false,patchId:null,courseId:c.id,interactionId:p.id,runners:ordered.map((u,i)=>({id:u.id,gate:u.gate,strategy:u.strategy,rank:i+1,finishTimeS:u.finish,remainingHp:u.hp,initialHp:u.initialHp,overtakes:u.overtakes,laneChanges:u.laneChanges,blockedTimeS:u.blockedTimeS,contestTimeS:u.contestTimeS,debuffsReceived:u.debuffsReceived,spurtTime:u.spurtTime,starvedAt:u.starvedAt,activationCounts:Object.fromEntries(u.activationCounts)})),events,assumptions:["Research-only synchronized snapshot; same-lane spacing and deterministic gate tie-break","Position/lane/contest heuristics are not verified game formulas","Rank ratio = rank / field size, not verified raw order_rate mapping","Opponent selection uses explicit SI range and excludes same team when teamId given","Uses shared P06 motion, HP, spurt and skill timing; no KR patch or external validation"]};
+  return {type:"multiResearchRace",mode:"multi-benchmark",eventMode:input.eventMode,seed:input.seed,simulationReady:false,patchId:null,courseId:c.id,interactionId:p.id,runners:ordered.map((u,i)=>({id:u.id,gate:u.gate,strategy:u.strategy,rank:i+1,finishTimeS:u.finish,remainingHp:u.hp,initialHp:u.initialHp,overtakes:u.overtakes,rankGains:u.rankGains,laneChanges:u.laneChanges,blockedTimeS:u.blockedTimeS,contestTimeS:u.contestTimeS,debuffsReceived:u.debuffsReceived,spurtTime:u.spurtTime,starvedAt:u.starvedAt,activationCounts:Object.fromEntries(u.activationCounts)})),events,assumptions:["Research-only synchronized snapshot; same-lane spacing and deterministic gate tie-break","Position/lane/contest heuristics are not verified game formulas","Rank ratio = rank / field size, not verified raw order_rate mapping","Opponent selection uses explicit SI range and excludes same team when teamId given","Uses shared P06 motion, HP, spurt and skill timing; no KR patch or external validation"]};
  }
  function wilson(k,n){const z=1.96,q=k/n,den=1+z*z/n,center=(q+z*z/(2*n))/den,half=z*Math.sqrt(q*(1-q)/n+z*z/(4*n*n))/den;return {low:Math.max(0,center-half),high:Math.min(1,center+half)}}
  function simulateMulti(input,{trials,seed=input.seed}={}){
   need(Number.isInteger(trials)&&trials>=1&&trials<=1000,"trials");need(Number.isInteger(seed),"seed");number(seed,"seed",0,4294967295);
   const draw=random(seed,"multi-trials"),ids=[...input.runners].sort((a,b)=>a.gate-b.gate).map(u=>u.id),n=ids.length,counts=new Map(ids.map(id=>[id,{ranks:Array(n).fill(0),time:0,pass:0,debuff:0}]));
   for(let i=0;i<trials;i++){const result=runMulti({...input,seed:Math.floor(draw()*4294967296),recordEvents:false});for(const u of result.runners){const a=counts.get(u.id);a.ranks[u.rank-1]++;a.time+=u.finishTimeS;a.pass+=u.overtakes;a.debuff+=u.debuffsReceived}}
-  return {type:"multiResearchDistribution",mode:"multi-benchmark",eventMode:input.eventMode,patchId:null,simulationReady:false,seed,trials,rng:"fnv-keyed-mulberry32-v1",courseId:input.course.id,interactionId:input.interaction.id,runners:ids.map(id=>{const a=counts.get(id);return {id,winRate:a.ranks[0]/trials,winRateInterval:wilson(a.ranks[0],trials),rankProbabilities:a.ranks.map((k,i)=>({rank:i+1,probability:k/trials})),meanRank:a.ranks.reduce((s,k,i)=>s+k*(i+1),0)/trials,meanFinishTimeS:a.time/trials,meanRankGains:a.pass/trials,meanDebuffsReceived:a.debuff/trials,sampleCount:trials}}),warnings:["Synthetic research distributions, not actual CM/LoH predictions or approved J02 product results","Wilson intervals quantify sampling noise only, not model error"]};
+  return {type:"multiResearchDistribution",mode:"multi-benchmark",eventMode:input.eventMode,patchId:null,simulationReady:false,seed,trials,rng:"fnv-keyed-mulberry32-v1",courseId:input.course.id,interactionId:input.interaction.id,runners:ids.map(id=>{const a=counts.get(id);return {id,winRate:a.ranks[0]/trials,winRateInterval:wilson(a.ranks[0],trials),rankProbabilities:a.ranks.map((k,i)=>({rank:i+1,probability:k/trials})),meanRank:a.ranks.reduce((s,k,i)=>s+k*(i+1),0)/trials,meanFinishTimeS:a.time/trials,meanOvertakes:a.pass/trials,meanDebuffsReceived:a.debuff/trials,sampleCount:trials}}),warnings:["Synthetic research distributions, not actual CM/LoH predictions or approved J02 product results","Wilson intervals quantify sampling noise only, not model error"]};
  }
  function fixture(n=9){
   const a=E.fixture(),rulesByStrategy={front:{...a.rules,id:"front-research",target:[1,.98,.962],accel:[1,1,.996],hp:.95},pace:{...a.rules,id:"pace-research"},late:{...a.rules,id:"late-research",target:[.93,.998,.994],accel:[.975,1,1],hp:1},end:{...a.rules,id:"end-research",target:[.931,1,1],accel:[.945,1,.967],hp:.995}};
@@ -159,7 +166,7 @@ function makeMulti(E){
   check(a.runners.length===9&&a.runners.every((u,i)=>u.rank===i+1),"CM ranks");check(loh.runners.length===12&&loh.runners.every((u,i)=>u.rank===i+1),"LoH ranks");
   check(a.runners.every(u=>Number.isFinite(u.finishTimeS)&&u.remainingHp>=0&&u.remainingHp<=u.initialHp),"physical bounds");
   check(JSON.stringify(a)===JSON.stringify(runMulti(cm)),"seed determinism");check(JSON.stringify(a)===JSON.stringify(runMulti({...cm,runners:[...cm.runners].reverse()})),"array order independence");
-  check(a.runners.some(u=>u.laneChanges>0)&&a.runners.some(u=>u.blockedTimeS>0),"lane and blocking");check(a.runners.some(u=>u.overtakes>0),"rank changes");
+  check(a.runners.some(u=>u.laneChanges>0)&&a.runners.some(u=>u.blockedTimeS>0),"lane and blocking");check(a.runners.some(u=>u.overtakes>0),"actual pair overtakes");check(a.events.filter(e=>e.type==="overtake").length===a.runners.reduce((n,u)=>n+u.overtakes,0),"overtake event accounting");
   const debuff={id:"fixture:debuff",relativeResearch:true,evidence:"synthetic only",condition:{op:"all",args:[{op:"gte",field:"elapsedS",value:1},{op:"lte",field:"rank",value:9},{op:"gte",field:"nearbyOpponents",value:1}]},effects:[{kind:"hpDamage",amount:.05,target:"opponents",rangeM:20,maxTargets:2},{kind:"targetSpeed",amount:-.4,durationS:3,target:"opponents",rangeM:20,maxTargets:2}],activationProbability:1};
   const runners=cm.runners.map((u,i)=>i===0?{...u,teamId:"same",skills:[debuff]}:i===1?{...u,teamId:"same"}:u),b=runMulti({...cm,runners});
   const hit=b.events.filter(e=>e.type==="debuff");
@@ -173,7 +180,7 @@ function makeMulti(E){
   const dist=simulateMulti(cm,{trials:6,seed:7});check(Math.abs(dist.runners.reduce((s,u)=>s+u.winRate,0)-1)<1e-9,"win sum");
   check(dist.runners.every(u=>Math.abs(u.rankProbabilities.reduce((s,k)=>s+k.probability,0)-1)<1e-9&&u.winRateInterval.low<=u.winRate&&u.winRateInterval.high>=u.winRate),"probability/interval");
   check(JSON.stringify(dist)===JSON.stringify(simulateMulti(cm,{trials:6,seed:7})),"distribution replay");
-  return {checks,cm:a.runners,loh:loh.runners,interactionEvents:{cmLaneChanges:a.runners.reduce((s,u)=>s+u.laneChanges,0),cmRankGains:a.runners.reduce((s,u)=>s+u.overtakes,0),debuffEffects:hit.length},distribution:dist.runners.map(u=>({id:u.id,winRate:u.winRate,meanRank:u.meanRank}))};
+  return {checks,cm:a.runners,loh:loh.runners,interactionEvents:{cmLaneChanges:a.runners.reduce((s,u)=>s+u.laneChanges,0),cmOvertakes:a.runners.reduce((s,u)=>s+u.overtakes,0),debuffEffects:hit.length},distribution:dist.runners.map(u=>({id:u.id,winRate:u.winRate,meanRank:u.meanRank}))};
  }
  return {runMulti,simulateMulti,validateMultiCondition,fixture,tests};
 }
