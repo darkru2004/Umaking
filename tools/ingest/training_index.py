@@ -9,7 +9,8 @@ EXTRA=('factors','evolutions','support_effects','scenarios','static/scenarios','
 def read(root,manifest,key):
     h=manifest.get(key,''); stem=key.rsplit('/',1)[-1]+'.'+h
     if not re.fullmatch(r'[0-9a-f]{8}',h): return None
-    for p in root.glob(stem+'*.json'):
+    for p in list(root.glob(stem+'*.json'))+[root/(key+'.'+h+'.json'),root/'payloads'/(key+'.'+h+'.json')]:
+        if not p.is_file(): continue
         if not re.fullmatch(re.escape(stem)+r'( \(\d+\))?\.json',p.name): continue
         raw=p.read_bytes()
         if hashlib.sha256(raw).hexdigest().startswith(h): return json.loads(raw),hashlib.sha256(raw).hexdigest()
