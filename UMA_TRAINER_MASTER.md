@@ -146,3 +146,7 @@ P02~P05 연구는 병렬 가능하나 데이터 분리는 확보된 원천에 �
 ### U-tools 공개 JSON 대체 경로
 - Tsuyuchan-jp/umamusume-data 공개 데이터 미러 commit 8f6f60d94ff9e803ad1ef70643c946257d7499ea, manifest v0.1.16: 140코스/37 효과 코스/149파일. 실제 10105/10807 × 4각질 JSON 8개 읽기 확인. 원표 rankedCount 합 3490, 실제 공개 skills 배열 939행(백색 공통), fetchedAt 2026-08-29 UTC. 원표 전체나 현재 한섭으로 간주 금지.
 - apps/utools-public-reference.mjs: 고정 commit raw URL 직접 fetch, Git blob SHA1 및 식별/행수 검증, 숫자 스킬 ID로 로컬 KR 연결, 외부 원값/자체 값 별도 표기. 원천 파일 저장소 복제 없음. 계산실 수동 버튼. 원격 브라우저 CORS/실행 확인 미완. 자체 연구 비교 인증0/MAE null. #16 전체 HTML 캡처/검증 경로 유지, 데이터마스터 소유 파일 미변경.
+
+### T07-5A/B
+- 브라우저 시작 시 GameTora 3종 고정 원천 SHA256 검증 및 IndexedDB 캐시로 KR/JP 검색 도감 자동 로딩. 실패 시 일본 공개 미러의 3종 파일 SHA256 검증, JP만 표시(서포트 일부). 공개 도감 type=publicCatalog, 엔진 P03 데이터/패치로 사용 금지. 기존 로컬 데이터 우선. 원천 복제 없음. 실제 CORS 브라우저 검수 미실시.
+- U-tools 계산실 진입/코스·각질 변경 자동 로드, 기존 8개 blob 검증 유지, raw bytes 캐시 검증/오프라인 fallback, 경쟁 요청 방지. 데이터 설정 탭 추가. 합성 KR/JP 상태/격리 테스트 및 문법 검사.
