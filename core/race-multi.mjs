@@ -147,6 +147,17 @@ function makeMulti(E){
   const ordered=[...rows].sort(rankOrder);
   return {type:"multiResearchRace",mode:"multi-benchmark",eventMode:input.eventMode,seed:input.seed,simulationReady:false,patchId:null,courseId:c.id,interactionId:p.id,runners:ordered.map((u,i)=>({id:u.id,gate:u.gate,strategy:u.strategy,rank:i+1,finishTimeS:u.finish,remainingHp:u.hp,initialHp:u.initialHp,overtakes:u.overtakes,rankGains:u.rankGains,laneChanges:u.laneChanges,blockedTimeS:u.blockedTimeS,contestTimeS:u.contestTimeS,debuffsReceived:u.debuffsReceived,spurtTime:u.spurtTime,starvedAt:u.starvedAt,activationCounts:Object.fromEntries(u.activationCounts)})),events,assumptions:["Research-only synchronized snapshot; same-lane spacing and deterministic gate tie-break","Position/lane/contest heuristics are not verified game formulas","Rank ratio = rank / field size, not verified raw order_rate mapping","Opponent selection uses explicit SI range and excludes same team when teamId given","Uses shared P06 motion, HP, spurt and skill timing; no KR patch or external validation"]};
  }
+ function attachReviewedPlan(input,runnerId,plan,skillIds){
+  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  need(input.mode==="multi-benchmark"&&input.purpose==="benchmark"&&input.patchId===null,"research input only");
+  const u=input.runners.find(r=>r.id===runnerId);need(u&&plan?.context?.server==="KR"&&plan.context.patchId===null&&plan.base?.mode==="benchmark"&&plan.base.rules?.certified===false,"J02 research plan required");
+  need(typeof plan.datasetId==="string"&&/^[a-f0-9]{40}$/.test(plan.engineRevision??""),"J02 provenance required");
+  need(same(input.course,plan.base.course)&&same(u.stats,plan.base.stats)&&u.strategy===plan.base.strategy&&same(input.rulesByStrategy[u.strategy],plan.base.rules)&&(input.dt??1/60)===(plan.base.dt??1/60),"runner/course/rules must match reviewed context");
+  need(Array.isArray(skillIds)&&new Set(skillIds).size===skillIds.length,"skill IDs required");
+  const skills=skillIds.map(id=>{const c=plan.cases.filter(c=>c.skillId===id);need(c.length===1&&c[0].skill?.id===id&&c[0].normalizationEvidence?.researchOnly===true,"unreviewed/blocked J02 skill "+id);return c[0].skill;});
+  return {...input,runners:input.runners.map(r=>r.id===runnerId?{...r,skills:[...(r.skills??[]),...skills]}:r),sourceDatasetId:plan.datasetId,sourceEngineRevision:plan.engineRevision};
+ }
  function wilson(k,n){const z=1.96,q=k/n,den=1+z*z/n,center=(q+z*z/(2*n))/den,half=z*Math.sqrt(q*(1-q)/n+z*z/(4*n*n))/den;return {low:Math.max(0,center-half),high:Math.min(1,center+half)}}
  function simulateMulti(input,{trials,seed=input.seed}={}){
   need(Number.isInteger(trials)&&trials>=1&&trials<=1000,"trials");need(Number.isInteger(seed),"seed");number(seed,"seed",0,4294967295);
@@ -177,12 +188,16 @@ function makeMulti(E){
   check(!runMulti({...cm,runners:cm.runners.map((u,i)=>i===0?{...u,skills:[impossible]}:u)}).events.some(e=>e.skillId===impossible.id),"false rank condition");
   reject(()=>runMulti({...cm,purpose:"current"}),"live blocked");reject(()=>runMulti({...cm,eventMode:"LOH"}),"field count");reject(()=>runMulti({...cm,runners:cm.runners.map((u,i)=>i===0?{...u,skills:[{...debuff,relativeResearch:false}]}:u)}),"relative review");reject(()=>runMulti({...cm,runners:cm.runners.map((u,i)=>i===0?{...u,skills:[{...debuff,condition:{op:"eq",field:"unknown",value:1}}]}:u)}),"unknown condition");
   reject(()=>E.runRace({...E.fixture(),skills:[{id:"x",condition:{op:"true"},effects:[{kind:"targetSpeed",target:"ahead",amount:-.2,durationS:1}]}]}),"solo opponent effect blocked");
+  const reviewed={id:"fixture:reviewed",condition:{op:"true"},effects:[{kind:"targetSpeed",amount:.1,durationS:1}],activationProbability:1};
+  const plan={datasetId:"fixture:dataset",engineRevision:"a".repeat(40),context:{server:"KR",patchId:null},base:{mode:"benchmark",course:cm.course,stats:cm.runners[0].stats,strategy:cm.runners[0].strategy,rules:cm.rulesByStrategy[cm.runners[0].strategy],dt:cm.dt},cases:[{skillId:reviewed.id,skill:reviewed,normalizationEvidence:{researchOnly:true}},{skillId:"fixture:blocked",reason:"unsupported"}]};
+  const attached=attachReviewedPlan(cm,cm.runners[0].id,plan,[reviewed.id]);
+  check(runMulti(attached).events.some(e=>e.skillId===reviewed.id),"J02 plan attachment");reject(()=>attachReviewedPlan(cm,cm.runners[0].id,plan,["fixture:blocked"]),"J02 blocked");reject(()=>attachReviewedPlan(cm,cm.runners[1].id,plan,[reviewed.id]),"J02 context mismatch");
   const dist=simulateMulti(cm,{trials:6,seed:7});check(Math.abs(dist.runners.reduce((s,u)=>s+u.winRate,0)-1)<1e-9,"win sum");
   check(dist.runners.every(u=>Math.abs(u.rankProbabilities.reduce((s,k)=>s+k.probability,0)-1)<1e-9&&u.winRateInterval.low<=u.winRate&&u.winRateInterval.high>=u.winRate),"probability/interval");
   check(JSON.stringify(dist)===JSON.stringify(simulateMulti(cm,{trials:6,seed:7})),"distribution replay");
   return {checks,cm:a.runners,loh:loh.runners,interactionEvents:{cmLaneChanges:a.runners.reduce((s,u)=>s+u.laneChanges,0),cmOvertakes:a.runners.reduce((s,u)=>s+u.overtakes,0),debuffEffects:hit.length},distribution:dist.runners.map(u=>({id:u.id,winRate:u.winRate,meanRank:u.meanRank}))};
  }
- return {runMulti,simulateMulti,validateMultiCondition,fixture,tests};
+ return {runMulti,simulateMulti,validateMultiCondition,attachReviewedPlan,fixture,tests};
 }
-const {runMulti,simulateMulti,validateMultiCondition,fixture,tests}=makeMulti(E);
-export {runMulti,simulateMulti,validateMultiCondition,fixture,tests};
+const {runMulti,simulateMulti,validateMultiCondition,attachReviewedPlan,fixture,tests}=makeMulti(E);
+export {runMulti,simulateMulti,validateMultiCondition,attachReviewedPlan,fixture,tests};
