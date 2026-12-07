@@ -72,4 +72,5 @@ function renderStrategyWorkspace(env){
  }
  draw();return root;
 }
-export {renderStrategyWorkspace,buildStrategyInput};
+function configureSapporoStrategy(){if(state.busy)throw Error('진행 중인 전략 연구 먼저 종료');if(state.target==='sapporo2600'&&state.mode==='LOH'&&state.source==='reviewed')return;state.mode='LOH';state.source='reviewed';state.target='sapporo2600';state.result=null;state.error=null}
+export {renderStrategyWorkspace,buildStrategyInput,configureSapporoStrategy};

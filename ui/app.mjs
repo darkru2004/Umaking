@@ -8,15 +8,15 @@ import {joinReference} from '../apps/utools-public-reference.mjs';
 import {loadCatalogs} from './public-catalog.mjs';
 import {cachedReference} from './reference-cache.mjs';
 import {referenceRows,validateExternal} from './external-local.mjs';
-import {renderRaceWorkspace} from './race-workspace.mjs';
-import {renderStrategyWorkspace} from './strategy-workspace.mjs';
+import {renderRaceWorkspace,configureSapporoRace} from './race-workspace.mjs';
+import {renderStrategyWorkspace,configureSapporoStrategy} from './strategy-workspace.mjs';
 import {renderRecommendations} from './recommend-workspace.mjs';
 import {skillCoverage} from '../apps/skill-coverage.mjs';
 import {compareArchivedPrediction,compareResearchSession} from '../records/compare.mjs';
 import {readDirectory,chooseDirectory} from './data-folder.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['삿포로','◎'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['기록','▣'],['데이터 설정','⚙']];
-let eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
+let sapporoSection='reference',eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
 const displayDataset=server=>datasets[server]??publicCatalogs[server]??null;
 let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value',plannerAction='P09.targets',plannerInput=null,plannerResult=null,plannerResultAction=null,plannerBusy=false,folderHandle=null,folderInfo=null,folderBusy=false,roomReport=null,roomResult=null;
 const names={character:'육성마',skill:'스킬',support:'서포트',course:'코스',event:'대회',scenario:'시나리오',inheritance:'계승',rule:'규칙'};
@@ -182,9 +182,9 @@ function renderDex(){
 }
 
 
-function externalReferencePanel(){
+function externalReferencePanel({sapporo=false}={}){
  const p=panel('마신표 통합 연구',note('일섭 U-tools 백색 공통 스킬 / 한섭 에뮬레이터 별도 표 / 자체 연구값. 출처와 단위가 다르므로 합산 또는 MAE 계산 금지.'));
- const course=field('코스','refCourse','10105','text',[['10105','삿포로 2600m'],['10807','교토 2000m']]),style=field('각질','refStyle','runner','text',[['runner','도주'],['leader','선행'],['betweener','선입'],['chaser','추입']]),result=E('div'),krBox=E('div');
+ const course=field('코스','refCourse','10105','text',sapporo?[['10105','삿포로 2600m']]:[['10105','삿포로 2600m'],['10807','교토 2000m']]),style=field('각질','refStyle','runner','text',[['runner','도주'],['leader','선행'],['betweener','선입'],['chaser','추입']]),result=E('div'),krBox=E('div');
  const q=field('스킬 검색','refQuery'),availability=field('실장 필터','refAvail','possible','text',[['possible','명시 미실장 제외'],['all','전체'],['released','실장 표기만']]),sort=field('정렬','refSort','jp','text',[['jp','일섭 효과값'],['sp','일섭 효과값 / 100SP'],['kr','한섭 외부값'],['own','자체 연구값']]);
  let ref=null,offset=0,selected=null,seq=0;
  const ctx=()=>({courseId:'course:'+course.querySelector('select').value,strategy:({runner:'front',leader:'pace',betweener:'late',chaser:'end'})[style.querySelector('select').value]});
@@ -311,7 +311,9 @@ function catalogPanel(){
 const recommendEnv=()=>({dataset:datasets.KR,training:trainerFiles.training,externalReports,download,openSettings:()=>go('데이터 설정')});
 function renderSapporo(){
  main.append(panel('삿포로 잔디 2600m · 말오스 연구',note('우선 분석 대상. 실제 대회 일정·점수·승률 미인증.'),grid(metric('공개 미러 4각질',423),metric('선별 12행 탐색 MAE','0.018'),metric('정식 외부 검증','0건')),note('자체 엔진 연구 가정으로 4스킬·2코스 28행을 300회씩 대조. 삿포로 12행에 한정된 수치, 전체 스킬 정확도 아님.'),row(button('전체 외부 마신표',()=>go('계산실')),button('3인 자동 편성',()=>{eventWorkspace='strategy';go('대회')}),button('내 육성마',()=>{sub='builds';go('기록')}))));
- main.append(renderRecommendations(recommendEnv(),{sapporo:true}));
+ main.append(toggle([['reference','외부·자체 마신표'],['recommend','스킬·SP·서포트'],['race','12인 레이스'],['strategy','자동 편성·스탯']],sapporoSection,v=>{if(v==='race')configureSapporoRace();if(v==='strategy')configureSapporoStrategy();sapporoSection=v;render()}));
+ const env={archive,dataset:datasets.KR,config:researchFiles.config,download};
+ main.append(sapporoSection==='reference'?externalReferencePanel({sapporo:true}):sapporoSection==='recommend'?renderRecommendations(recommendEnv(),{sapporo:true}):sapporoSection==='race'?renderRaceWorkspace(env):renderStrategyWorkspace(env));
 }
 function renderHome(){
  main.append(panel('삿포로 2600m 말오스',note('코스·각질별 스킬 연구, SP 계획, 보유 서포트 경로 및 다인 편성.'),button('삿포로 종합 분석',()=>go('삿포로'),'primary')),catalogPanel());const z=archive?M.archiveSummary(archive):null;main.append(panel('연구와 기록을 한곳에서',note('한섭 기준 · 공식 패치 미확정 · 실제 승률 예측 금지'),row(button('도감 열기',()=>go('도감'),'primary'),button('내 육성마 등록',()=>{sub='builds';go('기록');edit={kind:'builds',old:null};render()}))),grid(metric('챔미 1위 기록',z?.cmWins??'—'),metric('말오스 최고점',z&&z.lohMax>=0?z.lohMax:'—'),metric('육성마',z?.builds??'—'),metric('룸매치·실전 레이스',z?.races??'—')),panel('개발 현황',note('P06 연구용 실데이터 연결: 3종 × 2모델 × 32쌍. 외부 비교 0건. 계승·서포트·스킬·미래시 연구 API 통합. 실제 한섭 제품 모드 대기.'),row(button('계산실',()=>go('계산실')),button('육성 연구',()=>go('육성')))),panel('로컬 저장 및 백업',note(storageOK?'브라우저 IndexedDB 사용. 개인 기록은 외부 전송하지 않음.':'저장소 사용할 수 없음. 기록 백업 필수.'),button('기록 관리',()=>go('기록'))));

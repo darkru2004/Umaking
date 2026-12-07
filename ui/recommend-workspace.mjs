@@ -11,7 +11,7 @@ const button=(t,fn,cls='')=>{const b=E('button',t,cls);b.type='button';b.onclick
 const fmt=x=>Number.isFinite(x)?x.toFixed(3):'—';
 const table=(hs,rs)=>{const t=E('table'),h=E('tr'),b=E('tbody');hs.forEach(x=>h.append(E('th',x)));t.append(add(E('thead'),h));for(const rr of rs){const tr=E('tr');rr.forEach(x=>tr.append(add(E('td'),x instanceof Node?x:document.createTextNode(String(x??'—')))));b.append(tr)}t.append(b);return add(E('div',null,'scroll'),t)};
 const styles={front:'도주',pace:'선행',late:'선입',end:'추입'},remoteStyle={front:'runner',pace:'leader',late:'betweener',end:'chaser'};
-const state={course:'10105',style:'front',source:'mirror',allowForeign:true,allowUnknown:true,target:'',owned:[],deck:[],confirmed:[],learned:[],reviews:{},budget:'1800',sort:'efficiency',query:'',offset:0,result:null,plan:null,error:null,busy:false,version:0};
+const state={course:'10105',style:'front',source:'mirror',allowForeign:false,allowUnknown:false,target:'',owned:[],deck:[],confirmed:[],learned:[],reviews:{},budget:'1800',sort:'efficiency',query:'',offset:0,result:null,plan:null,error:null,busy:false,version:0,environmentKey:null};
 const strip=id=>String(id??'').replace(/^(character|support):/,'');
 function buildRequest(s,env,reference,plan=false){
  if(env.dataset?.type!=='dataset'||env.dataset.server!=='KR')throw Error('P03 한섭 정규화 데이터 필요. 공개 도감으로 추천을 확정하지 않음.');
@@ -26,10 +26,13 @@ function buildRequest(s,env,reference,plan=false){
 }
 function renderRecommendations(env,{sapporo=false}={}){
  const root=E('div',null,'race-workspace');
+ const envKey=[env.dataset?.datasetId??'',env.dataset?.asOf??'',env.training?.asOf??'',(env.externalReports??[]).map(x=>x.meta.sourceId).join('|')].join('\n');
+ if(state.environmentKey!==envKey){state.environmentKey=envKey;state.result=null;state.plan=null;state.reviews={};state.confirmed=[];state.learned=[];state.target='';state.deck=[];state.owned=[];state.version++}
  if(sapporo&&state.course!=='10105'){state.course='10105';state.result=null;state.plan=null;state.source='mirror';state.version++}
  let ref=null;
  function draw(){root.replaceChildren();render()}
- function reset(){state.version++;state.result=null;state.plan=null;state.error=null;ref=null}
+ function clearPlan(){state.plan=null;root.querySelector('.rec-plan-result')?.remove()}
+ function reset(){state.version++;state.result=null;clearPlan();state.error=null;ref=null}
  function rerank(){reset();draw();void run(false)}
  function choice(opts,v,fn){const x=select(opts,v);x.onchange=()=>fn(x.value);return x}
  function edit(v,fn,type='text'){const x=input(v,type);x.oninput=()=>fn(x.value);return x}
@@ -60,7 +63,7 @@ function renderRecommendations(env,{sapporo=false}={}){
    const records=new Map(ds.records.map(r=>[r.id,r]));
    const cards=Object.entries(training.characters).filter(([id,c])=>c.availability==='source_released').map(([id,c])=>[id,records.get('character:'+id)?.name??c.name??id]);
    const supports=Object.entries(training.supports).filter(([id,c])=>c.availability==='source_released').map(([id,c])=>[id,records.get('support:'+id)?.name??c.name??id]);
-   p.append(field('육성 대상',choice([['','미선택'],...cards],state.target,v=>{state.target=v;rerank()})),picker('보유 서포트',supports,state.owned,300,()=>{state.result=null;state.plan=null;root.querySelector('.rec-results')?.remove()}),picker('현재 덱 (최대 6장)',supports,state.deck,6,()=>{state.result=null;state.plan=null;root.querySelector('.rec-results')?.remove()}));
+   p.append(field('육성 대상',choice([['','미선택'],...cards],state.target,v=>{state.target=v;state.reviews={};state.confirmed=[];state.learned=[];rerank()})),picker('보유 서포트',supports,state.owned,300,()=>{state.result=null;state.plan=null;root.querySelector('.rec-results')?.remove()}),picker('현재 덱 (최대 6장)',supports,state.deck,6,()=>{state.result=null;state.plan=null;root.querySelector('.rec-results')?.remove()}));
   }else p.append(note('육성 인덱스 없음/기준일 불일치: 스킬 후보 순위만 제공. 서포트·습득 경로는 차단.'));
   p.append(button(state.busy?'분석 중…':'스킬·서포트 후보 분석',()=>run(false),'primary'));root.append(p);
   if(state.error)root.append(E('p',state.error,'error'));
@@ -75,14 +78,14 @@ function renderRecommendations(env,{sapporo=false}={}){
    if(o.supportPriorities.length)result.append(E('h3','보유 서포트 스킬 경로 우선순위'),table(['서포트','관련 스킬','커버리지 점수'],o.supportPriorities.map(x=>[x.cardId,x.skills.map(y=>y.label).join(' / '),fmt(x.coverageProxy)])));
    const blocked=E('details');blocked.append(E('summary','차단 사유'),table(['사유','행수'],Object.entries(o.coverage.blockerCounts)));result.append(blocked);root.append(result);
    const buy=panel('SP 구매 조합 연구',note('실제 습득 가능 여부, 할인 적용 비용, 선행/상위 스킬 관계를 확인한 후보만 계산.'));
-   buy.append(field('보유 SP',edit(state.budget,v=>{state.budget=v;state.plan=null},'number')));
+   buy.append(field('보유 SP',edit(state.budget,v=>{state.budget=v;clearPlan()},'number')));
    for(const x of o.shortlist.filter(x=>state.reviews[x.skillId]?.selected)){
     const v=state.reviews[x.skillId],id=x.skillId;const g=E('div',null,'race-config-grid');
-    g.append(field('실제 구매 SP',edit(v.cost,w=>{v.cost=w;state.plan=null},'number')),field('구매 비용·습득 확인 근거',edit(v.evidence,w=>{v.evidence=w;state.plan=null})),field('선행 스킬 ID (쉼표)',edit(v.requires,w=>{v.requires=w;state.plan=null})),field('상호 배타 그룹 (선택)',edit(v.group,w=>{v.group=w;state.plan=null})));
-    buy.append(panel(x.label,g,row(add(E('label'),check(state.confirmed.includes(id),w=>{if(w&&!state.confirmed.includes(id))state.confirmed.push(id);if(!w)state.confirmed=state.confirmed.filter(x=>x!==id);state.plan=null}),document.createTextNode(' 습득 가능 확인')),add(E('label'),check(v.prerequisiteChecked,w=>{v.prerequisiteChecked=w;state.plan=null}),document.createTextNode(' 선행·상위 조건 확인')),add(E('label'),check(state.learned.includes(id),w=>{if(w&&!state.learned.includes(id))state.learned.push(id);if(!w)state.learned=state.learned.filter(x=>x!==id);state.plan=null}),document.createTextNode(' 이미 습득')),button('제거',()=>{v.selected=false;state.plan=null;draw()}))));
+    g.append(field('실제 구매 SP',edit(v.cost,w=>{v.cost=w;clearPlan()},'number')),field('구매 비용·습득 확인 근거',edit(v.evidence,w=>{v.evidence=w;clearPlan()})),field('선행 스킬 ID (쉼표)',edit(v.requires,w=>{v.requires=w;clearPlan()})),field('상호 배타 그룹 (선택)',edit(v.group,w=>{v.group=w;clearPlan()})));
+    buy.append(panel(x.label,g,row(add(E('label'),check(state.confirmed.includes(id),w=>{if(w&&!state.confirmed.includes(id))state.confirmed.push(id);if(!w)state.confirmed=state.confirmed.filter(x=>x!==id);clearPlan()}),document.createTextNode(' 습득 가능 확인')),add(E('label'),check(v.prerequisiteChecked,w=>{v.prerequisiteChecked=w;clearPlan()}),document.createTextNode(' 선행·상위 조건 확인')),add(E('label'),check(state.learned.includes(id),w=>{if(w&&!state.learned.includes(id))state.learned.push(id);if(!w)state.learned=state.learned.filter(x=>x!==id);clearPlan()}),document.createTextNode(' 이미 습득')),button('제거',()=>{v.selected=false;state.plan=null;draw()}))));
    }
    buy.append(button('SP 조합 계산',()=>run(true),'primary'));root.append(buy);
-   if(state.plan){const p=state.plan;root.append(panel('구매 조합 결과',note(p.status+' · '+(p.reason??'정규화 우선순위 점수 합, 마신 합 아님')),table(['구매 스킬','사용 SP','남은 SP','우선순위 점수'],p.results.map(x=>[x.details.map(y=>y.label).join(' / '),x.cost,x.remaining,fmt(x.priorityProxySum)])),table(['제외 스킬','사유'],(p.excluded??[]).map(x=>[x.skillId,x.reason]))))}
+   if(state.plan){const p=state.plan;const planResult=panel('구매 조합 결과',note(p.status+' · '+(p.reason??'정규화 우선순위 점수 합, 마신 합 아님')),table(['구매 스킬','사용 SP','남은 SP','우선순위 점수'],p.results.map(x=>[x.details.map(y=>y.label).join(' / '),x.cost,x.remaining,fmt(x.priorityProxySum)])),table(['제외 스킬','사유'],(p.excluded??[]).map(x=>[x.skillId,x.reason])));planResult.classList.add('rec-plan-result');root.append(planResult)}
    root.append(button('연구 결과 백업',()=>env.download({...o,plan:state.plan},'umaking-external-recommendation.json')));
   }
   if(state.busy)root.querySelectorAll('input,select,button').forEach(x=>x.disabled=true);

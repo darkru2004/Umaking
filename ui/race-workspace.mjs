@@ -113,4 +113,5 @@ function renderRaceWorkspace(env){
  }
  draw();return root;
 }
-export {renderRaceWorkspace};
+function configureSapporoRace(){if(state.busy)throw Error('진행 중인 연구 먼저 종료');if(state.target==='sapporo2600'&&state.mode==='LOH'&&state.source==='reviewed')return;state.mode='LOH';state.source='reviewed';state.target='sapporo2600';invalidate()}
+export {renderRaceWorkspace,configureSapporoRace};

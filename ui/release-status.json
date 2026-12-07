@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "stage": "T08 recommendation UI integrated",
+  "stage": "T08 Sapporo integrated research dashboard",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -109,5 +109,12 @@
     "sapporoMAE": 0.018047,
     "officialCompared": 0,
     "officialMAE": null
+  },
+  "t08Checks": {
+    "recommendRegression": 14,
+    "probeRegression": 8,
+    "uiToOptimizer": 1,
+    "syntax": "pass",
+    "browserE2E": false
   }
 }
