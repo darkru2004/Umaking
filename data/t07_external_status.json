@@ -1,0 +1,108 @@
+{
+  "asOf": "2026-12-07",
+  "scope": "T07-1/T07-2",
+  "base": "e41b3c32a8874202b01050b8bca4e344b947ed47",
+  "mirror": {
+    "repository": "Tsuyuchan-jp/umamusume-data",
+    "revision": "8f6f60d94ff9e803ad1ef70643c946257d7499ea",
+    "datasetVersion": "0.1.16",
+    "manifestGeneratedAt": "2026-10-29T02:14:37.807Z",
+    "catalogCourses": 140,
+    "effectCourses": 37,
+    "effectFiles": 148,
+    "verifiedPriorityFiles": 8,
+    "verifiedPriorityRows": 939,
+    "priorityRankedCount": 3490,
+    "missingFromPriorityMirror": 2551,
+    "scope": "white-common",
+    "priorityFetchedAt": "2026-08-29",
+    "perPage": [
+      [
+        "10105",
+        "runner",
+        98,
+        366
+      ],
+      [
+        "10105",
+        "leader",
+        114,
+        440
+      ],
+      [
+        "10105",
+        "betweener",
+        109,
+        419
+      ],
+      [
+        "10105",
+        "chaser",
+        102,
+        397
+      ],
+      [
+        "10807",
+        "runner",
+        117,
+        412
+      ],
+      [
+        "10807",
+        "leader",
+        138,
+        507
+      ],
+      [
+        "10807",
+        "betweener",
+        135,
+        487
+      ],
+      [
+        "10807",
+        "chaser",
+        126,
+        462
+      ]
+    ],
+    "fullMirrorPayloadsRead": 8,
+    "refreshImplemented": true,
+    "liveRefreshExecuted": false,
+    "reason": "Container DNS failure; connector read of 8 files succeeded. Full remaining 140 payloads not read. No claim that old data is current."
+  },
+  "original": {
+    "priorityPages": 8,
+    "fullSnapshotsAcquired": 0,
+    "apiConfirmed": false,
+    "refreshImplemented": true,
+    "liveRefreshExecuted": false,
+    "existingBrowserFallbackPR": 16,
+    "reason": "Original web open failed; direct HTML refresh must be tried locally, JS-rendered pages require browser."
+  },
+  "krEmulator": {
+    "url": "https://ravenclaw5874.github.io/uma-emu/#/champions-meeting",
+    "repository": "Ravenclaw5874/uma-emu",
+    "treeSha": "3c41e7a760a621e70fab4cf06779552d4b2a7e51",
+    "generator": "Ravenclaw5874/Auto-Bashin-Table-Generator",
+    "generatorBlob": "406111ff2c347acfaf47f442e0df8e782eb78f2b",
+    "generatorVersion": "3.0.1",
+    "metadataColumns": 16,
+    "metricCandidate": "time_gain_seconds_times_10",
+    "generatedTSVFilesAcquired": 0,
+    "previousCommunityRows": 238,
+    "importImplemented": true,
+    "actualTSVImported": false,
+    "reason": "Browser JS execution required; Korean public source posts unavailable; new TSV not generated. Existing generator potentially old patch; no patch certification."
+  },
+  "validation": {
+    "mirrorFixtureChecks": 3,
+    "tsvFixtureChecks": 5,
+    "fullCLIExecuted": false,
+    "scheduledTaskInstalled": false,
+    "externalCompared": 0,
+    "mae": null,
+    "simulationReady": false
+  },
+  "policy": "Private cache outside repository. No third-party rows published. No changes to engine/contracts/apps."
+}
