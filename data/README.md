@@ -9,3 +9,10 @@
 - D07 육성 및 미래시 데이터 전달: 상성/인자/서포트/시나리오/실장 이력.
 - D08 갱신 운영: 일 1회 제안, 변경 감지 후 로컬 저장/검증, 승인된 산출물만 게시. 자동 스케줄 미설치.
 현재 J02: 원천 23종을 294-key manifest 고정 스냅샷으로 실제 가져오기 완료. P03 한/일 파일 재실행 SHA 일치. `python tools/ingest/gametora.py --manifest-file RAW/umamusume.json --import-dir RAW --cache PRIVATE_CACHE`로 복원하고 출력 rawDirectory를 normalize.py에 전달. `--key KEY --download`는 검토된 manifest 지정 필수. 결측은 개별 보고, 이전 스냅샷 보존. 교토 238행 확보; 삿포로 원본 미확보, 계산 조건과 마신 단위 미확정. 기존 한국 제작기 시간차×10과 J02 거리차/2.5m 구분. 원천과 파생 데이터 공개 금지. 연구 기반 ready, 제품 patchId 미확정.
+
+## T09-D 인벤 교차 검증
+- [조사 상태](t09_inven_status.json): 공개 렌더링 페이지 및 실제 상세 URL을 확인. GameTora 원본 5종 SHA256 확인, 스킬 6/캐릭터 1/서포트 2 ID 일치 표본. 전체 일치율 또는 최신 한섭 패치 인증 아님. 호선의 프로페서·코너 달인○의 현행 후보/과거 KR 차이 보존. 명시 쿨타임 없는 원천은 unknown.
+- 서포트 0~4돌 값과 GameTora sparse level anchor는 별도 보존. 특수 고유 보너스, 레벨 해금, 보간, 성공/실패 이벤트 분기와 범위, 확률 미확인값을 임의 합산하지 않는다. 경기 인스턴스와 course ID는 별도 매핑.
+- 수동 증거 JSON (`schema: inven-manual-evidence/1`, records: kind/sourceId/sourceUrl/observedAt/name/fields, optional aggregates) → `node tools/ingest/inven_reference.mjs KR_DATASET EVIDENCE_JSON PRIVATE_OUT`. GameTora 레코드를 수정하지 않고 로컬 비교 overlay만 신규 생성. 스킬 branch/effect 매핑은 명시 리뷰 필요. 정식 계약 변환은 J01 소유.
+- 팀 레이스는 2026-08-10 캐시 화면 확인, 현재 통계 미확보. 익명 집계만 받아 거리/각질/날짜/표본/분모 구분. 개인 식별자와 개인 상세 내역은 수집하지 않는다. n>=20, 작은 셀과 보완 셀 <5 비공개. 팀레 채용률을 챔미/말오스 승률로 해석 금지.
+- 인벤 약관 및 robots 확인 전 자동 수집 비활성. 공개 API/JSON 미발견, 원시 HTML 직접 요청 DNS 실패. 향후 허용 범위에 한해 단일 요청/간격·캐시·조건부 갱신, 401/403/429 즉시 중단, 무인 갱신 별도 승인. 현행 CLI는 네트워크 호출 없음. 원문/전체 데이터 재게시 금지.
