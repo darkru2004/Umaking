@@ -1,0 +1,72 @@
+{
+  "asOf": "2026-12-07",
+  "server": "KR",
+  "patchId": null,
+  "gameVersion": null,
+  "patchStatus": "unknown",
+  "patchReason": "Content release and campaign dates are independently corroborated, but neither exact KR master-data build nor all race-rule and skill balance effective dates found. Do not substitute anniversary number for patch.",
+  "rawSnapshot": {
+    "manifestSha256": "058f728ccdf2f2054cdbbbb18432f705f105cbe8e6bb108a76596e644a3f9d34",
+    "latestCharacterRelease": "2026-11-19",
+    "latestSupportRelease": "2026-11-19",
+    "preserveRaw": true
+  },
+  "releaseEvidence": [
+    {
+      "id": "character:109102",
+      "rawKrDate": null,
+      "releaseDate": "2026-12-03",
+      "status": "publisher-release-corroborated",
+      "confidence": "high",
+      "sources": [
+        "https://m.inven.co.kr/webzine/wznews.php?idx=324162",
+        "https://www.gamemeca.com/view.php?gid=1784753",
+        "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-20261203-character"
+      ],
+      "scope": "release only; skill values not certified"
+    }
+  ],
+  "futureSchedule": [
+    {
+      "id": "character:109701",
+      "date": "2026-12-13",
+      "status": "scheduled-not-applied",
+      "source": "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-december-calendar-20261126",
+      "idMapping": "candidate card title/JP order; exact official costume not verified except current Vivlos"
+    },
+    {
+      "id": "character:109302",
+      "date": "2026-12-18",
+      "status": "scheduled-not-applied",
+      "source": "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-december-calendar-20261126",
+      "idMapping": "candidate card title/JP order; exact official costume not verified except current Vivlos"
+    },
+    {
+      "id": "character:110602",
+      "date": "2026-12-18",
+      "status": "scheduled-not-applied",
+      "source": "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-december-calendar-20261126",
+      "idMapping": "candidate card title/JP order; exact official costume not verified except current Vivlos"
+    },
+    {
+      "id": "character:108101",
+      "date": "2026-12-29",
+      "status": "scheduled-not-applied",
+      "source": "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-december-calendar-20261126",
+      "idMapping": "candidate card title/JP order; exact official costume not verified except current Vivlos"
+    }
+  ],
+  "contentMilestones": [
+    {
+      "date": "2026-06-15",
+      "source": "https://www.kakaogamescorp.com/news/press/detail/2350",
+      "scope": "publisher: Twinkle Legends scenario and new cards"
+    },
+    {
+      "date": "2026-12-03",
+      "source": "https://www.gamemeca.com/view.php?gid=1784753",
+      "scope": "4.5 anniversary campaign phase 1 and Vivlos pickup"
+    }
+  ],
+  "policy": "Separate evidence ledger; never silently mutate P03 source-derived releaseDate or infer current skill availability/patch. Future records are not current. All other cards retain source-derived/unknown status."
+}
