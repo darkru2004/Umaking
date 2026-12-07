@@ -1,0 +1,119 @@
+{
+  "asOf": "2026-12-07",
+  "mainBaseline": "41c682dd54b6c0a0b0bd8c45031607420e68a933",
+  "bridgeBlob": "ac80fb254c124c319e07a95b90242a83c64dfeb1",
+  "source": {
+    "name": "U-tools",
+    "region": "JP",
+    "official": false,
+    "about": "https://xn--gck1f423k.xn--1bvt37a.tools/about",
+    "license": null,
+    "redistribution": "unknown",
+    "access": "Indexed HTML text confirmed, direct live download DNS failure in execution environment. Public API/JSON and server calculation code not verified.",
+    "pages": [
+      {
+        "courseId": 10105,
+        "style": "runner",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/runner",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      },
+      {
+        "courseId": 10105,
+        "style": "leader",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/leader",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      },
+      {
+        "courseId": 10105,
+        "style": "betweener",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/betweener",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      },
+      {
+        "courseId": 10105,
+        "style": "chaser",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/chaser",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      },
+      {
+        "courseId": 10807,
+        "style": "runner",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10807/effects/runner",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      },
+      {
+        "courseId": 10807,
+        "style": "leader",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10807/effects/leader",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      },
+      {
+        "courseId": 10807,
+        "style": "betweener",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10807/effects/betweener",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      },
+      {
+        "courseId": 10807,
+        "style": "chaser",
+        "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10807/effects/chaser",
+        "indexedPageAccessible": true,
+        "fullSnapshotAcquired": false
+      }
+    ]
+  },
+  "context": {
+    "patchId": null,
+    "stats": null,
+    "aptitudes": null,
+    "mood": null,
+    "activationModel": null,
+    "opponentModel": null,
+    "fieldSize": null,
+    "trials": null,
+    "marginMetric": null,
+    "metersPerLength": null,
+    "percentMeaning": null,
+    "efficiencyScale": "displayed numbers are consistent with expectedLengths / cost * 100 for some rows; heuristic only"
+  },
+  "krReference": {
+    "url": "https://docs.google.com/spreadsheets/d/1vvCcVrpD8z4m83KV0rie74CQCc4aVQI4k4GcPtrQ4C0/edit#gid=1359498161",
+    "tab": "선입",
+    "rowsReconfirmed": 238,
+    "modifiedAt": "2026-11-27T01:29:54.972Z",
+    "possibleSharedOrigin": true,
+    "independentSource": false
+  },
+  "identity": {
+    "rawCommonSource": "skills.f2ab2c39.json",
+    "rawCommonCount": 1976,
+    "manualSampleNames": 12,
+    "namesFound": 12,
+    "inheritedParentNameAmbiguity": "Preserve parent and gene IDs; never auto-resolve by display name or efficiency.",
+    "fullRowsLinked": 0
+  },
+  "work": {
+    "U01": "partial: eight indexed pages and text format confirmed; API/raw HTML pending",
+    "U02": "blocked on live capture; browser export tool authored, not live-tested",
+    "U03": "partial: source disclaimer and visible fields confirmed; exact inputs unknown",
+    "U04": "candidate linker implemented; synthetic two-row fixture passed; manual raw ID spot check; full snapshot integration pending",
+    "U05": "P07-shaped private output only; comparison remains blocked",
+    "latestBridgeCoverage": "pending actual normalized dataset plus current approved per-skill review config; previous structural ceiling is not coverage"
+  },
+  "validation": {
+    "fixtureRows": 2,
+    "fixturePassed": true,
+    "liveBrowserTested": false,
+    "fullNodeCLITest": false,
+    "officialCompared": 0,
+    "mae": null,
+    "simulationReady": false
+  }
+}
