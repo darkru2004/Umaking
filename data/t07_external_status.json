@@ -1,0 +1,166 @@
+{
+  "asOf": "2026-12-07",
+  "scope": "T07-1/T07-2",
+  "base": "e41b3c32a8874202b01050b8bca4e344b947ed47",
+  "mirror": {
+    "repository": "Tsuyuchan-jp/umamusume-data",
+    "revision": "8f6f60d94ff9e803ad1ef70643c946257d7499ea",
+    "datasetVersion": "0.1.16",
+    "manifestGeneratedAt": "2026-10-29T02:14:37.807Z",
+    "catalogCourses": 140,
+    "effectCourses": 37,
+    "effectFiles": 148,
+    "verifiedPriorityFiles": 8,
+    "verifiedPriorityRows": 939,
+    "priorityRankedCount": 3490,
+    "missingFromPriorityMirror": 2551,
+    "scope": "white-common",
+    "priorityFetchedAt": "2026-08-29",
+    "perPage": [
+      [
+        "10105",
+        "runner",
+        98,
+        366
+      ],
+      [
+        "10105",
+        "leader",
+        114,
+        440
+      ],
+      [
+        "10105",
+        "betweener",
+        109,
+        419
+      ],
+      [
+        "10105",
+        "chaser",
+        102,
+        397
+      ],
+      [
+        "10807",
+        "runner",
+        117,
+        412
+      ],
+      [
+        "10807",
+        "leader",
+        138,
+        507
+      ],
+      [
+        "10807",
+        "betweener",
+        135,
+        487
+      ],
+      [
+        "10807",
+        "chaser",
+        126,
+        462
+      ]
+    ],
+    "fullMirrorPayloadsRead": 8,
+    "refreshImplemented": true,
+    "liveRefreshExecuted": false,
+    "reason": "Container DNS failure; connector read of 8 files succeeded. Full remaining 140 payloads not read. No claim that old data is current."
+  },
+  "original": {
+    "priorityPages": 8,
+    "fullSnapshotsAcquired": 1,
+    "apiConfirmed": false,
+    "refreshImplemented": true,
+    "liveRefreshExecuted": false,
+    "existingBrowserFallbackPR": 16,
+    "reason": "User-provided original HTML verified by SHA256. 10105 runner structured Flight payload: 388 ranked rows, 386 effect IDs; source modified 2026-11-30. Live remote capture still untested. User deferred remaining original acquisition; not a blocker for research."
+  },
+  "krEmulator": {
+    "url": "https://ravenclaw5874.github.io/uma-emu/#/champions-meeting",
+    "repository": "Ravenclaw5874/uma-emu",
+    "treeSha": "3c41e7a760a621e70fab4cf06779552d4b2a7e51",
+    "generator": "Ravenclaw5874/Auto-Bashin-Table-Generator",
+    "generatorBlob": "406111ff2c347acfaf47f442e0df8e782eb78f2b",
+    "generatorVersion": "3.0.1",
+    "metadataColumns": 16,
+    "metricCandidate": "time_gain_seconds_times_10",
+    "generatedTSVFilesAcquired": 0,
+    "previousCommunityRows": 238,
+    "importImplemented": true,
+    "actualTSVImported": false,
+    "reason": "Browser JS execution required; Korean public source posts unavailable; new TSV not generated. Existing generator potentially old patch; no patch certification."
+  },
+  "validation": {
+    "mirrorFixtureChecks": 3,
+    "tsvFixtureChecks": 5,
+    "fullCLIExecuted": false,
+    "scheduledTaskInstalled": false,
+    "externalCompared": 0,
+    "mae": null,
+    "simulationReady": false
+  },
+  "policy": "Private cache outside repository. No third-party rows published. No changes to engine/contracts/apps.",
+  "relatedSourceProbe": {
+    "provenance": "User says acquaintance extracted U-tools data; archive README identifies Champmi Skill Planner standalone simplified engine. Same-source relationship, not independent validation; exact extraction date and official engine identity unknown.",
+    "zipSHA256": "870b62d32ae899dcd67c7970ad13a743c60bcfb3877c6ae27b738ef64ad1ca05",
+    "engineSHA256": "055b3ec2780c2a29ccaa9f0dc6b2a042ff1afb21403835fd827ba4f02c78fb94",
+    "sourceHTMLSHA256": "ef5e6cd2df4c3735410e6ccf6d9590d81251e5392cd9ec8b659d7faaa56e89f1",
+    "sourceJSONSHA256": "497fc40452db495bf8330a6d7494bbd0c68ebef7099b5c1a4b564aa89804ee74",
+    "simdataSHA256": "c39879044180c8759d5fb6ba25a919d082eeb8748645662564aa54ce37816a52",
+    "catalogSHA256": "969b17795fc84d50a6c8ccdefb33ed5a6b04b55b6f862d4a6e96bdf26de9b52c",
+    "gameToraSHA256": "f2ab2c3918773f64cc943e5a62328560b38f6102947195f490a28314f5b54b9b",
+    "courseId": 10105,
+    "style": "runner",
+    "config": {
+      "sp": 1800,
+      "st": 1200,
+      "pw": 1500,
+      "gu": 1200,
+      "wi": 1200,
+      "mood": "절호조",
+      "da": "S",
+      "ga": "A",
+      "gc": "양호",
+      "se": "겨울",
+      "we": "맑음",
+      "field": 12,
+      "trials": 100
+    },
+    "rows": 388,
+    "baseIdCandidates": 151,
+    "inheritedParentCandidates": 116,
+    "ambiguous": 15,
+    "unmatched": 106,
+    "computed": 252,
+    "notComputedAmongCandidates": 15,
+    "conditional": {
+      "n": 252,
+      "exploratoryMAE": 0.12555124130925932,
+      "within025": 228
+    },
+    "mc": {
+      "n": 252,
+      "exploratoryMAE": 0.1391980168216755,
+      "within025": 214
+    },
+    "baselineSeconds": 128.44196881302136,
+    "sourceBaselineSeconds": 128.023,
+    "limitations": [
+      "Unverified source conditions and metric equivalence",
+      "No actual opponent simulation or stamina depletion in supplied simplified engine",
+      "Unknown conditions may be approximated as situational",
+      "No KR patch certification",
+      "No UMAKING core result in this probe"
+    ],
+    "officialCompared": 0,
+    "officialMAE": null,
+    "simulationReady": false,
+    "runner": "tools/ingest/compare_related_utools.cjs",
+    "execution": "Local benchmark logic executed successfully on supplied files; repository copy adds output location guard. Raw data and external engine remain private."
+  }
+}
