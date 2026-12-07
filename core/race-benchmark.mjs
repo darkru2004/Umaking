@@ -46,7 +46,7 @@ function prepareSkills(skills,d,seed,w){
  for(const e of k.effects){if(!["targetSpeed","acceleration","instantSpeed","recovery"].includes(e.kind))throw Error("unsupported effect "+e.kind);number(e.amount,"amount",-100,100);if(e.kind==="recovery")number(e.amount,"recovery",0,1);else number(e.durationS,"durationS",.000001,600);if(e.group!==undefined&&(typeof e.group!=="string"||!e.group||e.kind==="recovery"))throw Error("invalid group")}
  const draw=random(seed,"skill:"+k.id),prob=number(k.activationProbability??Math.max(.2,Math.min(1,1-90/w)),"prob",0,1);let window=null;
  if(k.window){const start=number(k.window.startM,"window start",0,d),end=number(k.window.endM,"window end",0,d);if(start>=end)throw Error("invalid window");window={trigger:start+draw()*(end-start),end}}
- const max=number(k.maxActivations??1,"max activations",1,100),cooldown=number(k.cooldownS??0,"cooldown",0,600);if(!Number.isInteger(max)||max>1&&(cooldown<=0||window))throw Error("repeat requires positive cooldown and no window");
+ const max=number(k.maxActivations??1,"max activations",1,100),cooldown=number(k.cooldownS??0,"cooldown",0,10000);if(!Number.isInteger(max)||max>1&&(cooldown<=0||window))throw Error("repeat requires positive cooldown and no window");
  return {k,window,max,cooldown,count:0,next:0,eligible:draw()<prob,expired:false}
  })}
 
