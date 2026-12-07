@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "status": "P03 actual-file normalization rerun against approved J01 research bridge; current KR certification blocked",
+  "status": "J02 actual full P03 and P07 research CLI reproduced; data-side research handoff ready",
   "scope": {
     "server": "KR",
     "patchId": null,
@@ -268,12 +268,13 @@
         "status": "manifest-confirmed; payload not acquired"
       }
     ],
-    "priority": "deferred by user except KR patch verification"
+    "priority": "P0 exact KR patch & reference original TSV/context; P1 release history, JP events and historical courses; P2 training supplemental."
   },
   "limitations": [
     "Course stat threshold and raw stat adjustment omitted. Modeled and forced runs not equivalent to published table.",
     "Current execution remains blocked. No engine or contract change. Data owner proposes; engine/super must review. No original or derived source payloads published.",
-    "Old j01_adapter/run_j01 are deprecated, shared bridge is authoritative. Do not execute prior special-case adapter."
+    "Old j01_adapter/run_j01 are deprecated, shared bridge is authoritative. Do not execute prior special-case adapter.",
+    "J01 old preflight deleted. New data workflows use P03 candidates, local source-bound reviews, shared J01/J02 and P07 run_bashin.mjs only."
   ],
   "previousPilot": {
     "input": "Exact fields projected from local normalized dataset and checked against raw; complete file CLI not yet run",
@@ -356,8 +357,8 @@
     "researchOnly": true,
     "externalCompared": 0,
     "mae": null,
-    "command": "node tools/ingest/j01_normalize.mjs KR_DATASET MANIFEST COMMON_SKILLS COURSES BRIDGE PRIVATE_OUT",
-    "note": "Exact shared bridge hash verified and actual local Node CLI executed; geometry capture is not an engine. Four reviews cross-check public Korean DB, one activation and forced roll research assumption only. No public raw/derived records; engine owner to run runJ01 with local reviews."
+    "note": "Exact shared bridge hash verified and actual local Node CLI executed; geometry capture is not an engine. Four reviews cross-check public Korean DB, one activation and forced roll research assumption only. No public raw/derived records; engine owner to run runJ01 with local reviews. Historical pre-J02 audit only; old pinned preflight deleted, no current execution.",
+    "historical": true
   },
   "patchReview": {
     "asOf": "2026-12-07",
@@ -404,6 +405,36 @@
       "Exact KR master-data build/skill-by-skill balance effective dates not found",
       "JP future effects may exist in shared snapshot; loc.ko overlay is not certification",
       "Official release mapping and effect/target/wisdom scaling metadata incomplete"
-    ]
+    ],
+    "releaseEvidenceLedger": "P03 #3 data/kr/release_verification.json"
+  },
+  "currentJ02": {
+    "version": "0.2.0",
+    "contract": "contracts/v0.2/README.md",
+    "bridgeBlob": "f182ecf071035341b5ad6e42e6eb4b1ff8fa5aaa",
+    "researchBlob": "4e9ede41efd2947427aba01c8074e345b623ef11",
+    "engineBlob": "3537d460a0dbb922c8fbf04c0747f99a129d06b7",
+    "tableBlob": "d22725c3a901ba601a2dcd243a79577d9f15855e",
+    "datasetSHA256": "20e290ad0e370282d4538d5675815af9976bdf19e09e5d4aa3f3333c7fe01be9",
+    "verifiedRawPayloads": 23,
+    "actualFileCLI": true,
+    "seed": 42,
+    "trialsPerSkill": 32,
+    "pairedRuns": 192,
+    "calculated": [
+      "skill:202692",
+      "skill:202792",
+      "skill:210292"
+    ],
+    "blocked": [
+      "skill:201412"
+    ],
+    "repeatByteIdentical": true,
+    "externalRows": 238,
+    "externalCompared": 0,
+    "mae": null,
+    "simulationReady": false,
+    "patchId": null,
+    "reference": "P07 #6 data/bashin_status.json; independent exact-file run reproduces engine #9"
   }
 }
