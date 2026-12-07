@@ -1,0 +1,105 @@
+{
+  "asOf": "2026-12-07",
+  "status": "research-pipeline-implemented; external numerical comparison blocked",
+  "engine": {
+    "branch": "engine/p06-kernel",
+    "pr": 4,
+    "file": "core/race-benchmark.mjs",
+    "blobSha": "d7c90bb8f7463d5a488d91fd5859e8bb89341f63",
+    "engineChecks": 21
+  },
+  "reference": {
+    "sourceId": "kr-cm-2027-01-sashi",
+    "url": "https://docs.google.com/spreadsheets/d/1vvCcVrpD8z4m83KV0rie74CQCc4aVQI4k4GcPtrQ4C0/edit#gid=1359498161",
+    "tab": "선입",
+    "range": "A1:D1000",
+    "modifiedAt": "2026-11-27T01:29:54.972Z",
+    "rows": 238,
+    "uniqueNames": 238,
+    "notes": 43,
+    "rejectedRows": 0,
+    "match": {
+      "uniqueCandidate": 203,
+      "ambiguous": 35,
+      "unmatched": 0,
+      "rankDependentAmongUniqueAtLeast": 64
+    },
+    "context": {
+      "server": "KR",
+      "courseId": "course:10807",
+      "strategy": "late_surger",
+      "patchId": null
+    },
+    "contextCaveat": "Course and server candidate from source registry and event, not independent proof of calculation input; stats, activation, opponent assumptions, margin convention and patch missing. External values read live, not persisted or publicly redistributed."
+  },
+  "synthetic": {
+    "seed": 42,
+    "trialsPerCase": 32,
+    "metersPerLength": 2.5,
+    "calculated": 3,
+    "blocked": 2,
+    "rows": [
+      {
+        "id": "synthetic:speed",
+        "mean": 0.61060555539176,
+        "approx95": [
+          0.43249089744978086,
+          0.7887202133337391
+        ]
+      },
+      {
+        "id": "synthetic:accel",
+        "mean": 1.6923944088382736,
+        "approx95": [
+          1.1264657059148953,
+          2.2583231117616522
+        ]
+      },
+      {
+        "id": "synthetic:recovery",
+        "mean": 0,
+        "approx95": [
+          0,
+          0
+        ]
+      }
+    ],
+    "caveat": "Synthetic engine fixture, not actual race or KR skill. Recovery zero in high-stamina fixture is not general skill value."
+  },
+  "comparison": {
+    "compared": 0,
+    "metrics": null,
+    "reason": "No certified patch, source condition profile or verified skill normalization."
+  },
+  "remaining": [
+    "KR patch mapping and raw effect/condition/grade decoding approval",
+    "Verify original reference calculation conditions and margin metric; collect Sapporo source",
+    "Resolve ambiguous identities using evidence, not names alone",
+    "Opponent-dependent activation model (engine owner)",
+    "Independent P07/P17 validation (verification owner)",
+    "Main integration (super master)"
+  ],
+  "runner": {
+    "command": "node tools/ingest/run_bashin.mjs CONFIG_JSON PRIVATE_OUT_DIR",
+    "config": {
+      "datasetPath": "/private/kr-dataset.json",
+      "referenceRowsPath": "/private/rows.json",
+      "referenceMeta": {
+        "sourceId": "...",
+        "sourceUrl": "...",
+        "retrievedAt": "ISO date",
+        "context": {}
+      },
+      "planPath": "optional normalized plan JSON",
+      "enginePath": "optional path to core/race-benchmark.mjs",
+      "resolutionsPath": "optional reviewed rowId -> {skillId,evidence} JSON",
+      "review": {
+        "contextVerified": false,
+        "evidence": ""
+      }
+    },
+    "rowsFormat": "JSON array of row arrays, first row exact source header; numeric expected lengths retained",
+    "planFormat": "engineRevision (git blob SHA1), datasetId, base (engine benchmark request), context, cases [{skillId,skill,normalizationEvidence}], seed, trials",
+    "note": "Module tests via code-mode against actual fetched engine. CLI end-to-end not executed yet. Raw source/derived datasets local only. No contracts/core/benchmarks changes."
+  }
+}
