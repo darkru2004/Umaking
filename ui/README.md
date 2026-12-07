@@ -19,3 +19,5 @@
 - #1/#3/#5/#6/#8 및 #11 연구 기준선 main 통합. #11 문서 충돌은 기존 P06 실데이터 감사와 P08 섹션 모두 보존하여 merge commit. P07 모듈 main 포함. 최신 엔진 blob cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf. 제품 인증 및 외부 비교 미완료.
 - Chrome/Edge PC: 홈/도감에서 정규화 데이터 폴더 1회 연결, 읽기 권한이 유지되면 다음 접속 시 자동 로드. 권한 만료 시 새로고침 버튼에서 재승인. 기존 캐시 보존, 정상 파일만 갱신. 데이터 외부 전송 없음. 원격 자동 업데이트는 미설치.
 - 로컬 명령: `python tools/ingest/prepare_local.py RAW_DIR PRIVATE_OUTPUT --as-of 2026-12-07`. 기존 3개 정규화 도구 실행 후 성공한 경우 출력 갱신. kr-dataset.json/jp-dataset.json/kr-training.json/jp-training.json/training-extra.json, 선택 research-config.json/research-report.json. RAW_DIR은 기존 수집기의 해시 검증 원천, PRIVATE_OUTPUT은 Git 밖. 개인 roster는 별도 입력. 로컬 명령 및 브라우저 E2E 미실행.
+
+- T03: 육성마 등록에서 캐릭터/스킬/서포트 이름 검색과 선택(서포트 picker 최대 6), 보유 육성마 최대 4마리 스탯 비교/목표 부족분, 인자작 시행수, SP 후보 편성 폼. 공용 trainer API 직접 호출. 고급 JSON 입력 유지. 브라우저 실검수 및 부모/조부모·서포트 최적화·대회/미래시 전용 폼 후속.

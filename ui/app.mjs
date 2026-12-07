@@ -63,6 +63,31 @@ function folderPanel(){
  return p;
 }
 
+
+function datasetPicker(form,kind,fieldName,{single=false,labelField=null,max=null}={}){
+ const wrap=E('div',null,'panel'),input=E('input'),list=E('div',null,'picker-list');
+ input.placeholder=(names[kind]??kind)+' 이름 또는 ID 검색';input.setAttribute('aria-label',input.placeholder);
+ function update(){
+  const server=form.querySelector('[name=server]')?.value??'KR';
+  const found=M.searchDataset(datasets[server],{query:input.value,kind,limit:20});
+  list.replaceChildren(note(found.total+'개 · 상위 20개 표시'));
+  for(const x of found.rows){
+   const target=form.querySelector('[name='+fieldName+']');
+   const ids=(target?.value??'').split(/[,\n]/).map(v=>v.trim()).filter(Boolean);
+   const selected=single?target?.value===x.id:ids.includes(x.id);
+   const choose=button(selected?'선택 해제':'선택',()=>{
+    if(!target)return;
+    if(single){target.value=selected?'':x.id;if(labelField){const el=form.querySelector('[name='+labelField+']');if(el)el.value=selected?'':x.name}}
+    else{if(!selected&&max!==null&&ids.length>=max)throw Error('최대 '+max+'개');target.value=(selected?ids.filter(id=>id!==x.id):[...ids,x.id]).join(', ')}
+    update();
+   });
+   list.append(row(E('span',x.name+' · '+(avail[x.availability]??x.availability)),choose));
+  }
+ }
+ input.oninput=update;form.querySelector('[name=server]')?.addEventListener('change',update);
+ wrap.append(E('h3',(names[kind]??kind)+' 선택'),input,list);update();return wrap;
+}
+
 function contextFields(x={}){return fgrid(field('서버','server',x.server||'KR','text',opts({KR:'한섭',JP:'일섭'},false)),field('코스명','courseLabel',x.courseLabel),field('코스 ID','courseId',x.courseId),field('거리 m','distanceM',x.distanceM,'number'),field('마장','surface',x.surface,'text',opts({turf:'잔디',dirt:'더트'})),field('방향','direction',x.direction,'text',opts({left:'좌',right:'우',straight:'직선'})),field('날씨','weather',x.weather),field('마장 상태','ground',x.ground),field('계절','season',x.season),field('출전 수','fieldSize',x.fieldSize,'number'),field('패치 ID','patchId',x.patchId),field('데이터셋 ID','datasetId',x.datasetId))}
 function recordForm(kind,old=null){
  const x=old??{},form=fm(),notes=field('메모','notes',x.notes,'textarea');
@@ -79,6 +104,7 @@ function recordForm(kind,old=null){
   form.append(fgrid(field('대회','eventId',x.eventId,'text',[['','선택'],...archive.events.map(v=>[v.id,v.title])]),field('기록 시각','recordedAt',localDT(x.recordedAt),'datetime-local'),field('그룹','division',x.division),field('단계','stage',x.stage),field('최종 순위','placement',x.placement,'number'),field('칭호','titleAwarded',x.titleAwarded),field('점수','points',x.points,'number'),field('경기 수','racesPlayed',x.racesPlayed,'number'),field('승리 수','racesWon',x.racesWon,'number')));
   const list=E('div',null,'stack');for(const b of archive.builds){const label=E('label'),cb=E('input');cb.type='checkbox';cb.value=b.id;cb.checked=x.buildIds?.includes(b.id)??false;label.append(cb,document.createTextNode(' '+b.characterLabel));list.append(label)}form.append(E('h3','출전 육성마'),list);form._buildList=list;
  }
+ if(kind==='builds'){form.append(datasetPicker(form,'character','characterId',{single:true,labelField:'characterLabel'}),datasetPicker(form,'skill','skillIds'),datasetPicker(form,'support','supportIds',{max:6}));}
  form.append(notes,row(button(old?'수정 저장':'기록 추가',async()=>{
   const f=values(form);for(const k of ['startedAt','observedAt','recordedAt'])if(k in f)f[k]=iso(f[k]);
   if(kind==='races')f.entries=entries.map(q=>({...values(q.f.querySelectorAll?{elements:q.f.querySelectorAll('input,select,textarea')}:q.f),slotId:q.slotId}));
@@ -141,7 +167,50 @@ function renderPlanner(){
  main.append(p);
 }
 
+
+const statKeys=['speed','stamina','power','guts','wisdom'],statLabels=['스피드','스태미나','파워','근성','지능'];
+function renderVisualTools(){
+ const b=archive?.builds??[],p=panel('완성마 비교 · 목표 스탯',note('보유 육성마와 직접 입력한 목표 비교. 레이스 성능 기준이 아니다.'));
+ const form=fm(),selection=E('div',null,'picker-list'),chosen=new Set();
+ const result=E('div');
+ function draw(){const selected=b.filter(v=>chosen.has(v.id));result.replaceChildren(table(['항목',...selected.map(v=>v.characterLabel)],statKeys.map((k,i)=>[statLabels[i],...selected.map(v=>v.stats?.[k]??'미상')])));}
+ for(const v of b){
+  const lab=E('label'),cb=E('input');cb.type='checkbox';
+  cb.onchange=()=>{if(cb.checked&&chosen.size>=4){cb.checked=false;status('최대 4마리 비교',true);return}if(cb.checked)chosen.add(v.id);else chosen.delete(v.id);draw()};
+  lab.append(cb,document.createTextNode(' '+v.characterLabel));selection.append(lab);
+ }
+ const submit=button('목표 비교',async()=>{
+  const v=values(form),targets={stats:Object.fromEntries(statKeys.filter(k=>v[k]!=='').map(k=>[k,Number(v[k])])),skillIds:[]};
+  if(!Object.keys(targets.stats).length||!chosen.size)throw Error('육성마와 목표 스탯 선택');
+  const out=await Promise.all(b.filter(x=>chosen.has(x.id)).map(async x=>({name:x.characterLabel,result:await analyze('P09.targets',{runner:{stats:x.stats??{},skillIds:x.skillIds??[]},targets})})));
+  draw();result.append(table(['육성마','항목','목표','실제','부족분'],out.flatMap(x=>x.result.stats.map(v=>[x.name,statLabels[statKeys.indexOf(v.stat)],v.target,v.actual,v.shortfall]))));
+ },'primary');
+ form.append(selection,fgrid(...statKeys.map((k,i)=>field(statLabels[i]+' 목표',k,'','number'))),submit);p.append(form,result);main.append(p);
+ const attempt=fm(fgrid(field('1회 성공 확률 (%)','prob','10','number'),field('목표 신뢰도 (%)','confidence','95','number'),field('확률 근거','evidence','사용자 입력 가정')));
+ const ar=E('div');
+ const calculate=button('계산',async()=>{const v=values(attempt),out=await analyze('P10.attempts',{probability:Number(v.prob)/100,confidence:Number(v.confidence)/100,evidence:v.evidence});ar.replaceChildren(grid(metric('기대 횟수',fmt(out.expectedAttempts)),metric('목표 신뢰도 도달',out.attemptsForConfidence)))},'primary');
+ main.append(panel('인자작 예상 시행 횟수',note('독립 반복 시행 가정. 실제 확률을 자동 확정하지 않는다.'),attempt,calculate,ar));
+ const sp=panel('SP 예산 · 스킬 후보 선택',note('사용자가 입력한 비용과 가치로 최적화. 실제 마신이나 승률 합이 아님.'));
+ const spForm=fm(fgrid(field('보유 SP','budget','1800','number'))),rows=E('div',null,'stack'),items=[],sr=E('div');
+ function addSkill(){
+  if(items.length>=30)throw Error('최대 30개');
+  const item=fgrid(field('스킬 ID','skillId'),field('SP 비용','cost','','number'),field('검토 가치','value','','number'),field('가치 근거','evidence'),field('필수','required',false,'checkbox'),field('선행 ID (쉼표)','requires'),field('배타 그룹','exclusiveGroup'));
+  const picker=datasetPicker(item,'skill','skillId',{single:true}),card=panel('후보 '+(items.length+1),item,picker);
+  card.append(button('후보 제거',()=>{items.splice(items.indexOf(item),1);card.remove()},'danger'));items.push(item);rows.append(card);
+ }
+ addSkill();
+ const calculateSP=button('조합 계산',async()=>{
+  const budget=Number(values(spForm).budget),vs=items.map(item=>values({elements:item.querySelectorAll('input,select,textarea')}));
+  if(vs.some(v=>!v.skillId||v.cost===''||v.value===''))throw Error('스킬 ID·비용·가치 입력 필요');
+  const options=vs.map(v=>({skillId:v.skillId,cost:Number(v.cost),value:Number(v.value),evidence:v.evidence,requires:v.requires.split(',').map(s=>s.trim()).filter(Boolean),...(v.exclusiveGroup?{exclusiveGroup:v.exclusiveGroup}:{})}));
+  const out=await analyze('P11.skills',{options,budget,alreadyLearned:[],required:vs.filter(v=>v.required).map(v=>v.skillId)});
+  sr.replaceChildren(E('pre',JSON.stringify(out,null,2)),button('결과 저장',()=>download(out,'umaking-sp-plan.json')));
+ },'primary');
+ spForm.append(rows,button('후보 추가',addSkill),calculateSP);sp.append(spForm,sr);main.append(sp);
+}
+
 function renderTraining(){
+ renderVisualTools();
  const p=panel('계승·인자작 연구',note('P05/P10 공용 트레이너 코드 직접 호출. 한섭 공식 확정 아님.'));
  for(const [key,title] of [['training','kr-training.json'],['extra','training-extra.json'],['roster','roster / 계획 JSON']])p.append(upload(title,x=>{trainerFiles[key]=x}),note(trainerFiles[key]?'로드됨':'미로드'));
  p.append(row(button('부모 조합 평가',async()=>{const {training,extra,roster}=trainerFiles;if(!training||!extra||!roster)throw Error('세 파일 필요');trainerResult=optimizeParents({...roster,training,extra,mode:'research'});render()},'primary'),button('조부모 계획',()=>{const {training,extra,roster}=trainerFiles;if(!training||!extra||!roster)throw Error('세 파일 필요');trainerResult=planGrandparents({...roster,training,extra,mode:'research'});render()})));main.append(p);
