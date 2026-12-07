@@ -19,7 +19,7 @@ const button=(t,fn,cls='')=>{const b=E('button',t,cls);b.type='button';b.onclick
 const table=(hs,rs)=>{const t=E('table'),head=E('tr'),b=E('tbody');for(const h of hs)head.append(E('th',h));t.append(add(E('thead'),head));for(const rr of rs){const tr=E('tr');for(const v of rr){const td=E('td');if(v instanceof Node)td.append(v);else td.textContent=String(v??'—');tr.append(td)}b.append(tr)}t.append(b);return add(E('div',null,'scroll'),t)};
 const metric=(t,v)=>panel(t,E('div',v,'big'));
 function sampleRunner(i){return {id:'runner:'+i,name:(i<3?'내 말 ':'상대 ')+(i<3?i+1:i-2),own:i<3,strategy:['front','pace','late','end'][i%4],displayed:{speed:1200,stamina:1400,power:1100,guts:600,wisdom:800},mood:'normal',aptitudes:{surface:'A',distance:'A',strategy:'A'},skillIds:[],buildId:null}}
-const state={mode:'CM',source:'fixture',ground:'firm',seed:'42',trials:'8',runners:Array.from({length:12},(_,i)=>sampleRunner(i)),points:Array(12).fill(''),result:null,worker:null,error:null,busy:false,showEvents:'all'};
+const state={mode:'CM',source:'fixture',ground:'firm',seed:'42',trials:'8',runners:Array.from({length:12},(_,i)=>sampleRunner(i)),points:Array(12).fill(''),result:null,worker:null,error:null,busy:false,showEvents:'all',mechanics:'legacy',target:null};
 function invalidate(){state.result=null;state.error=null;document.querySelectorAll('.race-results').forEach(x=>x.remove())}
 function halt(){if(state.worker){state.worker.terminate();state.worker=null}state.busy=false}
 function control(node,on){node.addEventListener('change',()=>{invalidate();on(node.value)});return node}
@@ -79,9 +79,12 @@ function renderRaceWorkspace(env){
   const seed=input(state.seed,'number'),trials=input(state.trials,'number');seed.min='0';seed.max='4294967295';trials.min='1';trials.max='32';
   seed.oninput=()=>{state.seed=seed.value;invalidate()};trials.oninput=()=>{state.trials=trials.value;invalidate()};
   const configId=env.config?.courseId;
-  const p=panel('대회 연구 편성',E('p','연구 전용 · 실제 한섭 패치 및 상대 스킬 미인증','error'),add(E('div',null,'race-config-grid'),label('대회',mode),label('코스 출처',source),label('마장 상태',ground),label('시드',seed),label('반복 경기 수 (최대 32)',trials)));
+  const mech=control(select([['legacy','기존 연구 기준'],['t05-candidate-v1','T05 후보 기믹 포함']],state.mechanics),v=>state.mechanics=v);
+  const p=panel('대회 연구 편성',E('p','연구 전용 · 실제 한섭 패치 및 상대 스킬 미인증','error'),add(E('div',null,'race-config-grid'),label('대회',mode),label('코스 출처',source),label('마장 상태',ground),label('시드',seed),label('반복 경기 수 (최대 32)',trials),label('연구 기믹',mech)));
   if(state.source==='reviewed')p.append(note('연결된 데이터: '+(env.dataset?.datasetId??'없음')+' / 검토 코스: '+(configId??'없음')+' / config의 엔진 버전 확인 필수. 홈 데이터 폴더 또는 계산실에서 검토 config를 가져와.'));
   else p.append(note('가상 2000m 코스 · 합성 편성 · 모든 스킬 제외. 이 모드의 숫자는 실제 챔미/말오스 분석값이 아님.'));
+  p.append(button('삿포로 2600m 말오스 연구',()=>{state.mode='LOH';state.source='reviewed';state.target='sapporo2600';invalidate();redraw()},'primary'));
+  if(state.target==='sapporo2600')p.append(note('삿포로 전용 연구 · course:10105 검토 config 필요'),button('전용 모드 해제',()=>{state.target=null;invalidate();redraw()}));
   root.append(p);
   const ownGrid=E('div',null,'race-runner-grid'),oppGrid=E('div',null,'race-runner-grid');state.runners.slice(0,n).forEach((u,i)=>(i<3?ownGrid:oppGrid).append(raceRunnerEditor(u,i,env,redraw)));root.append(E('h3','내 팀 3명'),ownGrid);const opponents=E('details');opponents.open=true;opponents.append(E('summary','상대 편성 '+(n-3)+'명'),oppGrid);root.append(opponents);
   if(state.mode==='LOH'){
@@ -96,7 +99,8 @@ function renderRaceWorkspace(env){
     const pts=state.mode==='LOH'&&state.points.some(v=>v!=='')?state.points.map(v=>v===''?NaN:Number(v)):null;
     if(pts?.some(v=>!Number.isFinite(v)||v<0))throw Error('12개 점수 모두 입력하거나 비워 둬');
     if(state.seed===''||state.trials==='')throw Error('시드와 반복 횟수 입력 필요');
-    const payload={purpose:'benchmark',patchId:null,source:state.source,seed:Number(state.seed),trials:Number(state.trials),ground:state.ground,runners:JSON.parse(JSON.stringify(state.runners.slice(0,n))),rankPoints:pts,...(state.source==='reviewed'?{dataset:env.dataset,config:env.config}:{})};
+    if(state.target==='sapporo2600'&&(state.mode!=='LOH'||state.source!=='reviewed'||env.config?.courseId!=='course:10105'))throw Error('삿포로 LOH course:10105 검토 설정 필요');
+    const payload={mechanics:state.mechanics,distanceTrace:true,purpose:'benchmark',patchId:null,source:state.source,seed:Number(state.seed),trials:Number(state.trials),ground:state.ground,runners:JSON.parse(JSON.stringify(state.runners.slice(0,n))),rankPoints:pts,...(state.source==='reviewed'?{dataset:env.dataset,config:env.config}:{})};
     state.result=null;state.error=null;state.busy=true;
     const w=new Worker(new URL('./race-worker.mjs',import.meta.url),{type:'module'});state.worker=w;
     w.onmessage=e=>{halt();if(e.data.ok)state.result=e.data.result;else state.error=e.data.error;redraw()};
