@@ -1,0 +1,29 @@
+{
+  "asOf": "2026-12-07",
+  "stage": "S01–S08 foundation",
+  "engineAuditPR": 9,
+  "reportedRealResearchPairs": 192,
+  "externalComparison": {
+    "compared": 0,
+    "mae": null
+  },
+  "checks": [
+    "build saves",
+    "records valid",
+    "archive summary",
+    "session summary",
+    "backup roundtrip",
+    "referenced build deletion blocked",
+    "search filter",
+    "duplicate dataset blocked",
+    "live report rejected"
+  ],
+  "limitations": [
+    "Browser end-to-end not run",
+    "Pages settings require user action if not enabled",
+    "Private local datasets required",
+    "P07 draft not merged; direct calculation awaits module",
+    "P08 and P09–P14 product features pending",
+    "Actual room match validation not done"
+  ]
+}

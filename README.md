@@ -24,3 +24,5 @@
 - [대회·룸매치 기록 모듈](records/README.md)
 
 - [J02 연구 계약 v0.2](contracts/v0.2/README.md) · [UI 프리뷰](ui/README.md). 제품 인증 및 사이트 배포 미완료.
+
+- [서비스 통합 및 사용법](ui/README.md) · 루트 정적 앱/PWA. Pages 설정 후 게시.
