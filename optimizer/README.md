@@ -17,5 +17,8 @@ JS ESM, 의존성 없음. roster 형식은 optimizer/example-roster.json 참고.
 - 입력: targetCardId, candidates(완성 부모의 instanceId, cardId, borrowed, factors, g1Wins 및 조부모 두 명), goals(인자 ID/type/weight/required, startStars 목표 minStars), limit, redVariant.
 - 목표: 시작 청/적 별 수, 직계 고유기 확보, 4월 인자 발동 후보. 필수 목표는 확보 여부를 검사하며 inherit 필수는 보유 여부이지 확정 발동 아님. 목표별 가중치는 명시 입력, 기본 마신 가중치 없음.
 - 결과: 목표별 별/확률/개별 상성, 공통 G1, 표시 총점 후보, 가중 점수 및 탈락 사유. 소유/대여 구분(대여 최대 1), 육성마와 동일한 부모 및 같은 캐릭터 부모 금지. 서버별 실장 후보만 허용. 데이터 없는 상성은 0으로 대체하지 않음.
-- 보유 완성 부모 프로필 최대 500개에서 모든 두 조합을 평가, 상위 1~100개. 동점은 총 상성 및 ID 순. 조부모는 부모 프로필에 고정. 가상의 조부모 조합 생성/인자작 순서 추천 및 기대 육성 횟수는 후속; 실제 보유마 조합 최적화와 구분.
+- 보유 완성 부모 프로필 최대 500개에서 모든 두 조합을 평가, 상위 1~100개. 동점은 총 상성 및 ID 순. 조부모는 부모 프로필에 고정. 가상 조부모 조합은 아래 별도 플래너에서 평가; 실제 보유마 조합 최적화와 구분.
 - P10 연구용 실행 기반 구현. KR 실데이터/실측 검증 및 실제 서비스 통합 미완료. current 요청 차단. v0.1 공용 계약/core/data 변경 없음.
+
+## 신규 부모 인자작 계획 (P10)
+`planGrandparents({training,extra,targetCardId,parentCardId,pool,goals,affinityWeight,limit})`는 특정 본육성마/목표 부모 카드에 대해 기존 조부모 후보를 전수 조합한다. pool 원소: instanceId, cardId, borrowed, factors; goals 원소: factorId, weight. 본육성 시 3자 상성 및 실제 조부모 보유 별을 사용자 지정 가중치로 평가하며, 부모 육성→실제 결과 기록→완성 부모 최적화 순서를 제시한다. 미생성 부모 인자/우승 이력은 확정하지 않는다. 대여 제한은 해당 육성 단계에 적용한다. 부모 카드 후보 자동 선택과 전체 세대 공동 최적화, 기대 육성 횟수는 아직 미구현.

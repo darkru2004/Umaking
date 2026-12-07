@@ -175,3 +175,41 @@ function optimizeParents({candidates,limit=20,...input}){
   return {researchOnly:true,search:"exhaustive within provided parent profiles; not all hypothetical breeding trees",evaluated:valid,rejected,unmet,reasonCounts:reasons,results:best};
 }
 export {sharedPoints,commonWins,startAptitude,procChance,factorGeneration,evaluateLineage,optimizeParents};
+
+function planGrandparents({training,extra,targetCardId,parentCardId,pool,goals=[],affinityWeight,limit=10,mode="research"}){
+  check(mode==="research","Research only");
+  check(["KR","JP"].includes(training.server)&&training.asOf===extra.asOf,"Dataset mismatch");
+  check(Number.isFinite(affinityWeight)&&affinityWeight>=0,"Explicit affinity weight required");
+  check(Array.isArray(pool)&&pool.length>=2&&pool.length<=500,"2–500 grandparent profiles required");
+  check(Number.isInteger(limit)&&limit>=1&&limit<=100,"Invalid limit");
+  const index=extra[training.server];check(index?.membership&&index?.relationWeights,"Missing server affinity");
+  const char=id=>{const c=training.characters[id];check(c&&c.availability==="source_released"&&typeof c.releaseDate==="string"&&c.releaseDate<=training.asOf,"Card not source-released: "+id);return c.characterId};
+  const t=char(targetCardId),p=char(parentCardId);check(t!==p,"Target and parent must differ");
+  const goalIds=new Set();
+  for(const g of goals){check(typeof g.factorId==="string"&&extra.shared.factors[g.factorId]&&!goalIds.has(g.factorId),"Unknown/duplicate factor goal");goalIds.add(g.factorId);check(Number.isFinite(g.weight)&&g.weight>=0,"Explicit factor weight required")}
+  check(new Set(pool.map(x=>x.instanceId)).size===pool.length,"Duplicate instance");
+  const usable=[],reasons={};
+  for(const n of pool){
+    try{
+      check(typeof n.instanceId==="string"&&n.instanceId.length>0&&typeof n.borrowed==="boolean"&&Array.isArray(n.factors),"Invalid profile");
+      const c=char(n.cardId);check(c!==p,"Same as future parent");
+      const triple=sharedPoints(index,[t,p,c]),breedingPair=sharedPoints(index,[p,c]);
+      const factors=new Map();
+      for(const f of n.factors){check(extra.shared.factors[f.id]&&Number.isInteger(f.stars)&&f.stars>=1&&f.stars<=3&&!factors.has(f.id),"Invalid factor");factors.set(f.id,f.stars)}
+      usable.push({n,c,triple,breedingPair,factors});
+    }catch(e){reasons[e.message]=(reasons[e.message]||0)+1}
+  }
+  let evaluated=0;const best=[];
+  for(let i=0;i<usable.length;i++)for(let j=i+1;j<usable.length;j++){
+    const a=usable[i],b=usable[j];if(a.c===b.c||Number(a.n.borrowed)+Number(b.n.borrowed)>1)continue;
+    evaluated++;
+    const targetTriple=a.triple+b.triple;
+    const breedingBase=a.breedingPair+b.breedingPair+sharedPoints(index,[a.c,b.c]);
+    const factors=goals.map(g=>({id:g.factorId,stars:(a.factors.get(g.factorId)||0)+(b.factors.get(g.factorId)||0),weight:g.weight}));
+    const score=affinityWeight*targetTriple+factors.reduce((s,g)=>s+g.stars*g.weight,0);
+    best.push({grandparents:[a.n.instanceId,b.n.instanceId],targetTriple,breedingBaseCandidate:breedingBase,factors,score,steps:[{action:"train_parent",cardId:parentCardId,parents:[a.n.instanceId,b.n.instanceId]},{action:"record_actual_result",cardId:parentCardId},{action:"reoptimize_real_parents",targetCardId}]});
+    best.sort((a,b)=>b.score-a.score||b.breedingBaseCandidate-a.breedingBaseCandidate||a.grandparents.join("|").localeCompare(b.grandparents.join("|")));if(best.length>limit)best.pop();
+  }
+  return {researchOnly:true,hypothetical:true,server:training.server,asOf:training.asOf,evaluated,reasons,results:best,warnings:["Future parent factors/G1 wins unknown; no proc probability or generated factor guarantee.","Breeding base excludes the grandparents' own ancestry and G1 history.","Weights compare existing grandparent stars and future target triple points only."]};
+}
+export {planGrandparents};

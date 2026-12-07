@@ -1,4 +1,4 @@
-import {RULES,sharedPoints,startAptitude,procChance,factorGeneration,optimizeParents} from './inheritance.mjs';
+import {RULES,sharedPoints,startAptitude,procChance,factorGeneration,optimizeParents,planGrandparents} from './inheritance.mjs';
 function check(ok,msg){if(!ok)throw Error(msg)}
 function selftest(f){
  const eq=(a,b)=>check(JSON.stringify(a)===JSON.stringify(b),"test expected "+JSON.stringify(b)+" got "+JSON.stringify(a));
@@ -187,3 +187,7 @@ const fixture={
   ]
 };
 console.log(selftest(fixture));
+
+const plan=planGrandparents({"training":{"server":"KR","asOf":"2026-12-07","characters":{"T":{"characterId":"T","availability":"source_released","releaseDate":"2020-01-01"},"A":{"characterId":"A","availability":"source_released","releaseDate":"2020-01-01"},"C":{"characterId":"C","availability":"source_released","releaseDate":"2020-01-01"},"D":{"characterId":"D","availability":"source_released","releaseDate":"2020-01-01"},"E":{"characterId":"E","availability":"source_released","releaseDate":"2020-01-01"}}},"extra":{"asOf":"2026-12-07","KR":{"membership":{"T":["g"],"A":["g"],"C":["g"],"D":["g"],"E":["g"]},"relationWeights":{"g":10}},"shared":{"factors":{"s":{}}}},"targetCardId":"T","parentCardId":"A","pool":[{"instanceId":"c","cardId":"C","borrowed":false,"factors":[{"id":"s","stars":3}]},{"instanceId":"d","cardId":"D","borrowed":true,"factors":[]},{"instanceId":"e","cardId":"E","borrowed":true,"factors":[{"id":"s","stars":2}]}],"goals":[{"factorId":"s","weight":1}],"affinityWeight":0.1});
+check(plan.evaluated===2&&plan.results[0].grandparents.join('|')==='c|e'&&plan.results[0].score===7,'grandparent planner');
+console.log('grandparent planner passed');
