@@ -64,7 +64,7 @@ function tickMechanics(m,{t,h,d,x,v,hp,b,stats,r,strategy,dash,sprint,plan,posit
   }
   if(!m.conserving&&m.competitionKind&&t<m.competitionUntil)result.targetDelta+=m.competitionBoost;
  }
- if(p.pursuit&&pack&&hp>0&&!dash){const q=pack.neighbors.filter(q=>q.gapM>=1&&q.gapM<=20&&v>q.v&&q.gapM/(v-q.v)<15).sort((a,b)=>a.gapM-b.gapM||a.gate-b.gate)[0];const id=q?.id??null;if(id!==m.pursuitId){m.pursuitId=id;emit(id?"pursuitStart":"pursuitEnd",id?{targetId:id}:{});}if(id)m.pursuitSeconds+=h;}
+ if(p.pursuit&&pack&&hp>0&&!dash){const q=pack.neighbors.filter(q=>q.gapM>=1&&q.gapM<=Math.min(20,pack.visionM??20)&&(q.laneGap??0)<=(q.gapM/(pack.visionM??20)*11.5+2)/2&&v>q.v&&q.gapM/(v-q.v)<15).sort((a,b)=>a.gapM-b.gapM||a.gate-b.gate)[0];const id=q?.id??null;if(id!==m.pursuitId){m.pursuitId=id;emit(id?"pursuitStart":"pursuitEnd",id?{targetId:id}:{});}if(id)m.pursuitSeconds+=h;}
  return result;
 }
 function mechanicsSummary(m){return m?{rushCount:m.rushCount,rushSeconds:m.rushSeconds,chargedSeconds:m.chargeS,powerReleaseAccelMps2:m.chargeAccel,staminaContestCount:m.contestCount,staminaContestSpeedMps:m.contestBoost,conserveCount:m.conserveCount,conserveSeconds:m.conserveSeconds,repositionCount:m.repositionCount,secureLeadCount:m.secureLeadCount,competitionHp:m.competitionHp,pursuitSeconds:m.pursuitSeconds}:null}
