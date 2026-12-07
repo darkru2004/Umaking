@@ -19,22 +19,22 @@ const table=(hs,rs)=>{const t=E('table'),head=E('tr'),b=E('tbody');for(const h o
 const metric=(t,v)=>panel(t,E('div',v,'big'));
 function sampleRunner(i){return {id:'runner:'+i,name:(i<3?'내 말 ':'상대 ')+(i<3?i+1:i-2),own:i<3,strategy:['front','pace','late','end'][i%4],displayed:{speed:1200,stamina:1400,power:1100,guts:600,wisdom:800},mood:'normal',aptitudes:{surface:'A',distance:'A',strategy:'A'},skillIds:[],buildId:null}}
 const state={mode:'CM',source:'fixture',ground:'firm',seed:'42',trials:'8',runners:Array.from({length:12},(_,i)=>sampleRunner(i)),points:Array(12).fill(''),result:null,worker:null,error:null,busy:false,showEvents:'all'};
-function invalidate(){state.result=null;state.error=null}
+function invalidate(){state.result=null;state.error=null;document.querySelectorAll('.race-results').forEach(x=>x.remove())}
 function halt(){if(state.worker){state.worker.terminate();state.worker=null}state.busy=false}
 function control(node,on){node.addEventListener('change',()=>{invalidate();on(node.value)});return node}
 function raceRunnerEditor(u,i,env,redraw){
  const card=panel((i<3?'내 팀 ':'상대 ')+(i<3?i+1:i-2));
  card.classList.toggle('race-own',i<3);
- const name=input(u.name),style=select(Object.entries(styles),u.strategy),mood=select(Object.entries(moods),u.mood);
+ const name=input(u.name),style=select([['','미상 · 선택 필요'],...Object.entries(styles)],u.strategy),mood=select(Object.entries(moods),u.mood);
  name.oninput=()=>{u.name=name.value;invalidate()};style.onchange=()=>{u.strategy=style.value;invalidate()};mood.onchange=()=>{u.mood=mood.value;invalidate()};
  card.append(add(E('div',null,'race-field-grid'),label('이름',name),label('각질',style),label('컨디션',mood)));
  const stats=E('div',null,'race-stat-grid');for(let j=0;j<statKeys.length;j++){const k=statKeys[j],x=input(u.displayed[k],'number');x.min='1';x.max='5000';x.step='1';x.oninput=()=>{u.displayed[k]=x.value===''?null:Number(x.value);invalidate()};stats.append(label(statLabels[j],x))}card.append(stats);
- const apt=E('div',null,'race-field-grid');for(const [k,t] of [['surface','마장 적성'],['distance','거리 적성'],['strategy','각질 적성']]){const x=select(grades.map(g=>[g,g]),u.aptitudes[k]);x.onchange=()=>{u.aptitudes[k]=x.value;invalidate()};apt.append(label(t,x))}card.append(apt);
+ const apt=E('div',null,'race-field-grid');for(const [k,t] of [['surface','마장 적성'],['distance','거리 적성'],['strategy','각질 적성']]){const x=select([['','미상 · 선택 필요'],...grades.map(g=>[g,g])],u.aptitudes[k]??'');x.onchange=()=>{u.aptitudes[k]=x.value;invalidate()};apt.append(label(t,x))}card.append(apt);
  const builds=env.archive?.builds?.filter(b=>b.server==='KR')??[];
  if(i<3&&builds.length){
   const choose=select([['','직접 입력'],...builds.map(b=>[b.id,b.characterLabel])],u.buildId??'');
-  choose.onchange=()=>{const b=builds.find(b=>b.id===choose.value);if(!b){u.buildId=null;invalidate();return}u.buildId=b.id;u.name=b.characterLabel;for(const k of statKeys)u.displayed[k]=b.stats?.[k]??null;u.strategy=Object.hasOwn(styles,b.strategy)?b.strategy:'pace';for(const k of ['surface','distance','strategy'])u.aptitudes[k]=grades.includes(b.aptitudes?.[k])?b.aptitudes[k]:'A';u.skillIds=[...(b.skillIds??[])];invalidate();redraw()};
-  card.append(label('보관 육성마 불러오기',choose));
+  choose.onchange=()=>{const b=builds.find(b=>b.id===choose.value);if(!b){u.buildId=null;invalidate();return}u.buildId=b.id;u.name=b.characterLabel;for(const k of statKeys)u.displayed[k]=b.stats?.[k]??null;u.strategy=Object.hasOwn(styles,b.strategy)?b.strategy:'';for(const k of ['surface','distance','strategy'])u.aptitudes[k]=grades.includes(b.aptitudes?.[k])?b.aptitudes[k]:'';u.skillIds=[...(b.skillIds??[])];u.incompleteBuild=!b.skillsComplete;invalidate();redraw()};
+  card.append(label('보관 육성마 불러오기',choose));if(u.incompleteBuild)card.append(note('보관 스킬 목록 미완전 · 입력된 스킬만 연구 계산. 누락 스킬은 반영되지 않음.'));
  }
  if(state.source==='reviewed'){
   const cases=env.config?.cases??[],reviewed=new Set(cases.map(c=>c.skillId)),ds=env.dataset;
@@ -52,7 +52,7 @@ function renderResults(out,env,redraw){
  const titleName=id=>labels.get(id)?.name??id;
  const name=id=>(labels.get(id)?.own?'★ ':'')+titleName(id);
  const root=panel('연구 시뮬레이션 결과',E('p','실제 승률·마신 인증값 아님 · 외부 비교 0건','error'),note(out.course.id+' / '+out.course.distanceM+'m / '+out.trials+'회 · seed '+out.seed+' · '+(out.course.source==='fixture'?'가상 코스':'검토된 후보 코스')));
- root.append(grid(metric('연구 팀 1착 비율',pct(out.team.teamWin)),metric('상위 3위 기대 인원',fmt(out.team.expectedTop3)),metric('말오스 순위점수 기대값',out.team.expectedPoints===null?'미입력':fmt(out.team.expectedPoints))));
+ root.classList.add('race-results');root.append(grid(metric('연구 팀 1착 비율',pct(out.team.teamWin)),metric('상위 3위 기대 인원',fmt(out.team.expectedTop3)),metric('말오스 순위점수 기대값',out.team.expectedPoints===null?'미입력':fmt(out.team.expectedPoints))));
  const sorted=[...out.distribution.runners].sort((a,b)=>a.meanRank-b.meanRank);
  root.append(table(['출전마','1착 비율','표본 95% 구간','평균 착순','평균 완주(초)','평균 추월','디버프 수신'],sorted.map(x=>[name(x.id),pct(x.winRate),pct(x.winRateInterval.low)+' ~ '+pct(x.winRateInterval.high),fmt(x.meanRank),fmt(x.meanFinishTimeS),fmt(x.meanOvertakes),fmt(x.meanDebuffsReceived)])));
  const n=out.runners.length;const heat=sorted.map(x=>[name(x.id),...Array.from({length:n},(_,i)=>{const p=x.rankProbabilities.find(y=>y.rank===i+1)?.probability??0;const span=E('span',pct(p),'race-prob');span.style.backgroundColor='rgba(92,173,127,'+(p*.65)+')';return span})]);
