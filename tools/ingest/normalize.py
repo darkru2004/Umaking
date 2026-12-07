@@ -62,6 +62,15 @@ def build(d,sources,server,asof):
                 if mismatches: warnings.append({'eventId':eid,'mismatches':mismatches})
     for key in ('static/skill_conditions','static/skill_condition_values','static/skill_effect_values'):
         rows.append(record('rule',key,key,[key],{'candidate':d[key],'simulationReady':False},note='Reference dictionary, not executable game rules'))
+    # Source IDs identify the actual upstream records, not our event namespace.
+    for row in rows:
+        if row['kind']=='course':
+            payload=row['payload']
+            row['sourceRecordIds']['gametora:racetracks']=payload['trackId']+'/'+str(payload['geometry']['id'])
+            row['sourceRecordIds']['gametora:racetracks_extended']=payload['trackId']
+        elif row['kind']=='event':
+            for source in row['sourceIds']:
+                row['sourceRecordIds'][source]=str(row['payload']['event']['race']['course_set'] if source=='gametora:racetracks' else row['payload']['event']['id'])
     assert len({r['id'] for r in rows})==len(rows)
     used={s for r in rows for s in r['sourceIds']}
     dataset={'type':'dataset','schemaVersion':'0.1.0','datasetId':'gametora:'+server+':candidate:'+asof.isoformat(),'server':server,'patchId':None,'gameVersion':None,'asOf':asof.isoformat()+'T00:00:00+09:00','unknownVersionReason':'Manifest hash identifies files, not a game patch. No official patch mapping. Research only.','sources':[v for v in sources.values() if v['id'] in used],'records':rows}
