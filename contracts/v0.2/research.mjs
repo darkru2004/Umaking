@@ -10,7 +10,9 @@ function requireSource(ds,record,review){
  const source=ds.sources?.find(x=>x.id===upstream);
  if(!source||!record.sourceIds?.includes(upstream)||!String(source.notes??'').includes(s.sha256))fail('source provenance mismatch '+record.id);
 }
-function prepareResearchPlan(ds,config,engine,engineRevision){
+function prepareResearchPlan(ds,config,engine,engineRevision,options={}){
+ if(options.scope!==undefined&&options.scope!=='solo'&&options.scope!=='multi')fail('invalid research scope');
+ if(options.scope==='multi'&&![9,12].includes(options.fieldSize))fail('invalid research field size');
  if(ds?.type!=='dataset'||ds.schemaVersion!=='0.1.0'||ds.server!=='KR'||ds.patchId!==null||ds.simulationReady===true)fail('unverified KR P03 research dataset required');
  if(typeof ds.datasetId!=='string'||!ds.datasetId||!Array.isArray(ds.records))fail('dataset identity required');
  if(config?.purpose!=='benchmark'||config?.mode!=='comparison'||config?.datasetId!==ds.datasetId||config?.server!=='KR'||config?.patchId!==null)fail('research request/version mismatch');
@@ -29,11 +31,11 @@ function prepareResearchPlan(ds,config,engine,engineRevision){
  const cases=config.cases.map(c=>{try{
   const rec=records.get(c.skillId);if(!rec||rec.kind!=='skill')fail('skill missing');
   requireSource(ds,rec,c.review);
-  const skill=normalizeSkill(rec,course,c.review);
+  const skill=normalizeSkill(rec,course,c.review,options);
   return {skillId:c.skillId,skill,normalizationEvidence:{source:c.review.source,evidence:c.review.evidence,activationProbability:c.review.activationProbability,reviewedGroup:true,researchOnly:true}};
  }catch(e){return {skillId:c.skillId,reason:String(e.message??e)}}});
  const base={mode:'benchmark',course,rules:config.rules,stats:config.runner.stats,strategy:config.runner.strategy,skills:[],dt:config.runner.dt??1/60};
- return {engineRevision,datasetId:ds.datasetId,base,cases,seed:config.seed,trials:config.trials,context:{server:'KR',patchId:null,courseId:course.id,strategy:base.strategy,stats:base.stats,groundCondition:config.conditions?.groundCondition??null,weather:config.conditions?.weather??null,season:config.conditions?.season??null,aptitudes:config.conditions?.aptitudes??null,mood:config.conditions?.mood??null,baselineSkillIds:[],opponentModel:'none',activationModel:'explicit-per-skill-research',marginMetric:'gap_m_at_first_finish',metersPerLength:config.metersPerLength},limitations:['Unknown KR patch; source provenance checks are not official patch certification.','Stats and coefficient profile are caller-supplied adjusted research assumptions.','No opponent model; unsupported skills blocked.','Length conversion illustrative; not an external table equivalence claim.']};
+ return {engineRevision,datasetId:ds.datasetId,base,cases,seed:config.seed,trials:config.trials,context:{server:'KR',patchId:null,courseId:course.id,strategy:base.strategy,stats:base.stats,groundCondition:config.conditions?.groundCondition??null,weather:config.conditions?.weather??null,season:config.conditions?.season??null,aptitudes:config.conditions?.aptitudes??null,mood:config.conditions?.mood??null,baselineSkillIds:[],opponentModel:options.scope==='multi'?'explicit-multi-field':'none',activationModel:'explicit-per-skill-research',marginMetric:'gap_m_at_first_finish',metersPerLength:config.metersPerLength},limitations:['Unknown KR patch; source provenance checks are not official patch certification.','Stats and coefficient profile are caller-supplied adjusted research assumptions.',options.scope==='multi'?'Relative rank candidates only; raw opponent effects blocked.':'No opponent model; unsupported skills blocked.','Length conversion illustrative; not an external table equivalence claim.']};
 }
 function runResearch(ds,config,engine,engineRevision,table){
  const plan=prepareResearchPlan(ds,config,engine,engineRevision);

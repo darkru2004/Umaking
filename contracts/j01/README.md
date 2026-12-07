@@ -34,3 +34,11 @@ run-local.mjs: `node contracts/j01/run-local.mjs MANIFEST COURSES KR_SKILLS ENGI
 
 실제 파일럿: Library 원천 5종의 SHA256을 로컬에서 검증했다. 교토 2000m 및 오래된 ko/skills 단독 파일에서 선택 필드를 확인하여 정확한 엔진 #4 blob과 bridge를 JS 실행환경에서 연결했다. 전체 P03 정규화 출력/파일 CLI를 실행한 것이 아니다. raw 후보와 최신 공개 스킬의 지속시간 차이가 있어 historical benchmark로 한정. 테스트 및 수치는 research-status.json. 원천 레코드 전체는 커밋하지 않았다.
 다음 단계: 데이터마스터가 전체 P03 로컬 출력과 공식 KR 패치·스킬 조건 차이를 제공; 엔진마스터가 룰셋과 제품 어댑터, 랜덤·상대 조건 지원; 슈퍼가 계약 v0.2 승인 후 실서비스 전환. 실제 외부 비교는 P07 독립 검토 후.
+
+## T05-S1 reviewed extension
+기존 J01 legacy 호출은 유지. 개별 expectedGroup 및 출처 해시, 기존 self/단일 발동 검토에 추가로 conditionProfile/effectProfile을 명시한 경우만 연구 변환한다.
+- conditionProfile.phaseModel=four-phase-reviewed: phase 0..3을 racePhase로 매핑. 이전 phase 0..2는 legacy 3구간 그대로.
+- absoluteRank=one-based-reviewed: order 1..N을 rank로 변환, scope=multi/fieldSize=9 또는12 필수. solo 차단, relativeResearch/evidence 부여.
+- distanceRate=percent-travelled-reviewed: distance_rate 0..100→distanceRatio/100. remainingDistance=meters-reviewed: remain_distance→remainingM. 원천 의미와 단위 별도 확인.
+- effectProfile.compoundSelf=same-trigger-same-duration-reviewed: 동일 검토 그룹의 자기 효과 최대 4개. 동일 kind 중복 차단. instantSpeed=code21-reviewed: code21 후보. instantRecoveryInTimedGroup=reviewed: timed group 내 즉시 회복 별도 검토. raw target/level/scale/복수 조건 그룹/선행 조건/쿨다운/상대 디버프/code22/order_rate는 계속 차단.
+- 위 값은 개별 근거 확인 후 작성하는 연구 리뷰 키이며 공식 한섭 승인 아님. 신규 실제 리뷰는 데이터마스터 제출 후 검토. 합성 테스트 11개 통과. 신규 실제 스킬 수 증가로 집계하지 않는다.

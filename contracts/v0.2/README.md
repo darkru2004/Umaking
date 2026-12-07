@@ -11,3 +11,5 @@
 - Node CLI: `node contracts/v0.2/run-research.mjs DATASET CONFIG [ENGINE] [P07_TABLE]`. CONFIG: purpose=benchmark, mode=comparison, server=KR, patchId=null, datasetId, engineRevision(blob SHA), courseId, courseReview(J01 + expectedGeometry 전체 및 필요 시 expectedDistanceType), runner(statsKind=adjusted-research, stats, strategy, dt), rules(certified=false), seed,trials,metersPerLength,marginEvidence,conditions(연구 가정), cases[{skillId,review(J01)}]. 코스 검토 전 원천 SHA 확인. CLI는 stdout만 사용하며 이 턴 실제 전체 파일 CLI 실행 미완료.
 - 이번 테스트: 최신 main의 정확한 엔진 및 optimizer 코드를 JS 실행환경에서 재검증. J01 로컬 과거 원천 선택 필드 1개 + #4/#8의 3개 검토 패턴 투영 + 합성 차단 사례 2개를 #6 고정 draft blob의 P07 함수에 전달. 전체 실제 P03 파일이나 실제 최신 KR 스킬 4종을 시험한 것은 아님. research-status.json에 수치/한계 기록. 시험 데이터 원문 미커밋.
 - Draft PR #1/#3/#5/#6/#8은 작성자 준비 선언 전 그대로 유지. #4/#7은 연구 기준선으로 병합. P07 table 모듈 main 미포함이면 CLI에는 해당 고정 브랜치 파일 경로 필요.
+
+- T05: prepareResearchPlan 선택 options={scope:'multi',fieldSize:9|12}. 기본 solo 유지; runResearch는 solo만. 다인 plan에 검토된 절대 순위 조건 전달. apps/skill-coverage.mjs는 실제 dataset+config로 검토 통과 수 분류. 신규 실제 리뷰 및 공식 패치 인증 대기.

@@ -23,7 +23,7 @@ function buildResearchField(input,eventMode){
  if(useReal){
   need(ds?.server==='KR'&&ds.patchId===null&&config?.engineRevision===ENGINE_REVISION,'한섭 연구 데이터 및 최신 엔진 검토 config 필요');
   need(Array.isArray(config.cases)&&config.cases.length>0,'검토된 스킬 목록 없음');
-  initialPlan=prepareResearchPlan(ds,config,solo,ENGINE_REVISION);
+  initialPlan=prepareResearchPlan(ds,config,solo,ENGINE_REVISION,{scope:'multi',fieldSize:n});
   course=initialPlan.base.course;
  }
  const baseRules=solo.fixture().rules,plans=[],metadata=[];
@@ -41,7 +41,7 @@ function buildResearchField(input,eventMode){
   const u={id:x.id,gate:i+1,teamId,strategy:x.strategy,statsKind:'adjusted-research',stats:adjustment.stats,rules,skills:[]};
   if(x.skillIds.length){
    const cases=x.skillIds.map(id=>{const c=config.cases.filter(q=>q.skillId===id);need(c.length===1,'검토되지 않은 스킬 '+id);return c[0]});
-   const plan=prepareResearchPlan(ds,{...config,runner:{statsKind:'adjusted-research',stats:u.stats,strategy:u.strategy,dt:1/15},rules,seed:input.seed,trials:input.trials,cases,conditions:{...config.conditions,groundCondition:input.ground,mood:x.mood,aptitudes:x.aptitudes}},solo,ENGINE_REVISION);
+   const plan=prepareResearchPlan(ds,{...config,runner:{statsKind:'adjusted-research',stats:u.stats,strategy:u.strategy,dt:1/15},rules,seed:input.seed,trials:input.trials,cases,conditions:{...config.conditions,groundCondition:input.ground,mood:x.mood,aptitudes:x.aptitudes}},solo,ENGINE_REVISION,{scope:'multi',fieldSize:n});
    plans.push({runnerId:x.id,plan,skillIds:x.skillIds});
   }
   metadata.push({id:x.id,name:x.name,own:x.own,gate:u.gate,teamId,displayed:x.displayed,adjusted:adjustment.stats,strategy:x.strategy,mood:x.mood,aptitudes:x.aptitudes,skillIds:x.skillIds,buildId:x.buildId??null});
