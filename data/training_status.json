@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "status": "23 priority payloads acquired; training candidate indexes integrated; official patch/formulas/live-refresh pending",
+  "status": "23 verified payloads; local training candidate indexes reproduced; research baseline ready",
   "KR": {
     "characters": 276,
     "supports": 572,
@@ -72,5 +72,18 @@
         15
       ]
     }
+  },
+  "j02Reproduction": {
+    "actualFileCLI": true,
+    "indexBlob": "0dfff8fce158f30d85245be8ffcd9a5f6cf715fa",
+    "extraBlob": "8e8f79e245476de7d9ee4c3f995323a7a986d961",
+    "source": "23 pinned manifest payloads",
+    "KRLinks": 9676,
+    "JPLinks": 9690,
+    "unresolved": 0,
+    "officialPatch": null,
+    "simulationReady": false,
+    "releaseEvidence": "P03 #3 data/kr/release_verification.json",
+    "note": "Re-ran existing tools; no new training formula or converter. Unresolved future and scenario fields remain."
   }
 }
