@@ -146,14 +146,16 @@ function buildExternalPlan(input,optimizeSkills,buildTrainingPlan,optimizeSuppor
  check(Number.isSafeInteger(budget)&&budget>=0&&Array.isArray(purchaseOptions)&&purchaseOptions.length<=30&&unique(purchaseOptions.map(p=>p.skillId)),"explicit reviewed purchase candidates and SP budget required");
  check(Array.isArray(alreadyLearned)&&unique(alreadyLearned)&&alreadyLearned.every(skillId)&&Array.isArray(required)&&unique(required)&&required.every(skillId),"learned/required IDs");
  check(typeof allowPotentialSources==="boolean"&&typeof allowBaseCostPlanning==="boolean","explicit planning policy");
+ const allById=new Map(ranked.sourceRows.filter(r=>r.skillId).map(r=>[r.skillId,r]));
  const byId=new Map(ranked.sourceRows.filter(r=>r.eligible).map(r=>[r.skillId,r])),excluded=[],options=[];
  for(const p of purchaseOptions){
   check(skillId(p.skillId)&&textOk(p.reviewEvidence)&&Array.isArray(p.requires)&&unique(p.requires)&&p.requires.every(skillId)&&(!p.exclusiveGroup||textOk(p.exclusiveGroup)),"explicit prerequisite/upgrade review: "+p.skillId);
   const r=byId.get(p.skillId);
   let reason=!r?"reference or KR eligibility blocked":alreadyLearned.includes(p.skillId)?"already learned":r.acquisition==="unknown"?"acquisition unknown":r.acquisition==="potential-current-build"&&!allowPotentialSources?"potential acquisition requires opt-in":r.localSPBasis!=="reviewed-user-cost"&&!allowBaseCostPlanning?"KR purchase cost not reviewed":null;
-  if(!reason&&!r.localNameVerified&&!confirmedSkillIds.includes(p.skillId))reason="KR name/identity not independently confirmed";
+  if(!reason&&r.sourceGroupId!=null&&alreadyLearned.some(id=>id!==p.skillId&&allById.get(id)?.sourceGroupId===r.sourceGroupId))reason="source-group upgrade marginal value unverified; rank only";
+  if(!reason&&!r.localNameVerified&&!(input.confirmedSkillIds??[]).includes(p.skillId))reason="KR name/identity not independently confirmed";
   if(reason){excluded.push({skillId:p.skillId,reason});continue}
-  options.push({skillId:p.skillId,cost:r.localSP,value:r.priorityProxy,evidence:p.reviewEvidence+"; "+ranked.provenance.source,requires:p.requires,exclusiveGroup:p.exclusiveGroup});
+  options.push({skillId:p.skillId,cost:r.localSP,value:r.priorityProxy,evidence:p.reviewEvidence+"; "+ranked.provenance.source,requires:p.requires,exclusiveGroup:r.sourceGroupId!=null?"source-group:"+r.sourceGroupId:p.exclusiveGroup});
  }
  // Cascading unavailable prerequisites must never be silently omitted from the cost.
  let changed=true;while(changed){changed=false;const ids=new Set([...alreadyLearned,...options.map(o=>o.skillId)]);for(let i=options.length-1;i>=0;i--)if(options[i].requires.some(id=>!ids.has(id))){excluded.push({skillId:options[i].skillId,reason:"prerequisite missing or blocked"});options.splice(i,1);changed=true}}
