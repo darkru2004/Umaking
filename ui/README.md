@@ -9,3 +9,8 @@
 - S08: 합성 model 함수 9개 점검 통과(실행 환경), P06 실제 전체 파일 CLI 결과는 #9의 담당자 검증 보고에 기반. 브라우저 E2E/기기 설치/실전 룸매치 독립 검증 미수행. S01~S07은 기반/기능 구현, S05/P16/P17/P18 최종 완료 아님.
 
 - 후속 #10 연구 API 병합 및 UI 연결: P09 targets/research, P10 attempts, P11 deck/skills/plan, P14 timeline/budget. 입력 JSON 편집/불러오기 및 결과 JSON 백업. 기존 부모/조부모 전용 입력 UI 유지. 인증 엔진을 요구하는 P09.evaluate/P12.cm/P13.loh는 차단. 기능별 전용 폼 및 브라우저 E2E 미완. UI 모델 9개 검증 및 JS 문법 검사 통과.
+
+## PC 우선 UI 운영 원칙 (사용자 지시)
+- 분석 업무의 기본 화면은 PC 데스크톱(1280×720 이상, 1440p/와이드 대응). 좌측 고정 내비게이션, 넓은 테이블, 고정 헤더, 정보 밀도와 동시 비교를 우선한다. 모바일은 작은 화면용 별도 반응형 레이아웃으로 유지하며 PC를 모바일 기준에 맞춰 축소하지 않는다.
+- 이번 반영: 900px 이상 좌측 메뉴/전체 가용 폭/표 헤더 고정/폼 확장, 모바일 하단 메뉴 유지. 실제 브라우저 화면 검수 및 다중 패널 세부 설계는 후속 작업.
+- Pages 최초 설정: https://github.com/darkru2004/Umaking/settings/pages 에서 Source=Deploy from a branch, Branch=main, Folder=/(root), Save. Actions의 pages build and deployment 성공 및 https://darkru2004.github.io/Umaking/ 접속으로 배포 확인. 별도 도메인 불필요.
