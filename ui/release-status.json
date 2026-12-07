@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "stage": "T05 S1–S5 foundation",
+  "stage": "T06 research UI integrated",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -19,12 +19,11 @@
     "live report rejected"
   ],
   "limitations": [
-    "KR effective patch and independent external accuracy not certified",
-    "Actual new skill reviews pending",
-    "Raw opponent effect/order_rate/code22 not approved",
-    "Core trace output pending; event timeline available",
-    "Browser E2E and local actual dataset not executed in this turn",
-    "Room comparison descriptive or exploratory only; no actual room data collected"
+    "Official KR patch and independent external comparison absent",
+    "Local dataset and reviewed config required; old engine config must be reviewed",
+    "Mechanics and opponent composition are candidate assumptions",
+    "Actual browser E2E and full local dataset T06 not executed",
+    "No actual official LoH scoring or calibrated prediction"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -51,9 +50,9 @@
     8,
     11
   ],
-  "engineRevision": "cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf",
+  "engineRevision": "8e619301de5ed3eef4cb285851455f00c789d226",
   "multiResearchPR": 12,
-  "multiResearchRevision": "d34bb8c3acda33de3d68ea85c256f76304f84124",
+  "multiResearchRevision": "8c376ddb60570bf8ebbd764f9e5bb9b393e017b5",
   "t04Checks": [
     "CM complete",
     "CM probability sum",
@@ -88,5 +87,10 @@
       "fixture research excluded",
       "archive descriptive comparison"
     ]
-  }
+  },
+  "integratedT05PRs": [
+    13,
+    14,
+    15
+  ]
 }

@@ -5,11 +5,13 @@ import * as M from './model.mjs';
 import * as Store from './storage.mjs';
 import {analyze} from '../apps/trainer.mjs';
 import {renderRaceWorkspace} from './race-workspace.mjs';
+import {renderStrategyWorkspace} from './strategy-workspace.mjs';
 import {skillCoverage} from '../apps/skill-coverage.mjs';
 import {compareArchivedPrediction,compareResearchSession} from '../records/compare.mjs';
 import {readDirectory,chooseDirectory} from './data-folder.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['기록','▣']];
+let eventWorkspace='race';
 let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value',plannerAction='P09.targets',plannerInput=null,plannerResult=null,plannerResultAction=null,plannerBusy=false,folderHandle=null,folderInfo=null,folderBusy=false,roomReport=null,roomResult=null;
 const names={character:'육성마',skill:'스킬',support:'서포트',course:'코스',event:'대회',scenario:'시나리오',inheritance:'계승',rule:'규칙'};
 const modes={CM:'챔미',LOH:'말오스',ROOM:'룸매치'},strategies={front:'도주',pace:'선행',late:'선입',end:'추입'},avail={released:'출처상 실장',unreleased:'미실장',unknown:'미확인'};
@@ -257,7 +259,7 @@ function renderHome(){
  main.append(folderPanel());const z=archive?M.archiveSummary(archive):null;main.append(panel('연구와 기록을 한곳에서',note('한섭 기준 · 공식 패치 미확정 · 실제 승률 예측 금지'),row(button('도감 열기',()=>go('도감'),'primary'),button('내 육성마 등록',()=>{sub='builds';go('기록');edit={kind:'builds',old:null};render()}))),grid(metric('챔미 1위 기록',z?.cmWins??'—'),metric('말오스 최고점',z&&z.lohMax>=0?z.lohMax:'—'),metric('육성마',z?.builds??'—'),metric('룸매치·실전 레이스',z?.races??'—')),panel('개발 현황',note('P06 연구용 실데이터 연결: 3종 × 2모델 × 32쌍. 외부 비교 0건. 계승·서포트·스킬·미래시 연구 API 통합. 실제 한섭 제품 모드 대기.'),row(button('계산실',()=>go('계산실')),button('육성 연구',()=>go('육성')))),panel('로컬 저장 및 백업',note(storageOK?'브라우저 IndexedDB 사용. 개인 기록은 외부 전송하지 않음.':'저장소 사용할 수 없음. 기록 백업 필수.'),button('기록 관리',()=>go('기록'))));
 }
 function renderEvents(){
- main.append(renderRaceWorkspace({archive,dataset:datasets.KR,config:researchFiles.config,download}));
+ const raceArea=E('div');const modeTabs=toggle([['race','단일 대회 연구'],['strategy','자동 편성 · 스탯 · SP']],eventWorkspace,v=>{eventWorkspace=v;render()});main.append(modeTabs,raceArea);const env={archive,dataset:datasets.KR,config:researchFiles.config,download};raceArea.append(eventWorkspace==='race'?renderRaceWorkspace(env):renderStrategyWorkspace(env));
  const e=archive?.events??[],d=datasets.KR;main.append(grid(panel('챔피언스 미팅',note('9인 연구 편성 · 실제 제품 인증 대기'),button('챔미 기록',()=>{sub='events';go('기록')})),panel('리그 오브 히어로즈',note('12인 연구 편성 · 실제 제품 인증 대기'),button('말오스 기록',()=>{sub='events';go('기록')}))),panel('내 대회 일정',e.length?table(['대회','모드','일정','상태'],e.map(x=>[x.title,modes[x.mode],x.startsOn??'미상',x.status])):note('개인 대회 기록 없음')),panel('데이터 후보 대회',d?table(['이름','ID','출처 상태'],d.records.filter(r=>r.kind==='event').map(r=>[r.name,r.id,avail[r.availability]])):note('한섭 dataset 가져오기 필요')));
 }
 function render(){nav.replaceChildren();for(const [t,i] of tabs){const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');nav.append(b)}main.replaceChildren(E('h2',active));({홈:renderHome,대회:renderEvents,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords}[active])()}
