@@ -34,6 +34,7 @@ function conditionAst(raw,course=null,review=null,options={}){
   if(field==="slope"&&op==="=="&&[0,1,2].includes(v))return {op:v===0?"eq":v===1?"gt":"lt",field:"gradePercent",value:0};
   if(field==="phase"&&v<=3&&review?.conditionProfile?.phaseModel==="four-phase-reviewed")return {op:cmp,field:"racePhase",value:v};
   if(field==="phase"&&v<=2)return {op:cmp,field:"phase",value:v};
+  if(field==="order_rate"&&options.scope==="multi"&&[9,12].includes(options.fieldSize)&&review?.conditionProfile?.orderRate==="round-half-up-reviewed"&&v<=100)return {op:cmp,field:"rank",value:Math.round(options.fieldSize*v/100)};
   if(field==="order"&&options.scope==="multi"&&[9,12].includes(options.fieldSize)&&review?.conditionProfile?.absoluteRank==="one-based-reviewed"&&v>=1&&v<=options.fieldSize)return {op:cmp,field:"rank",value:v};
   if(field==="distance_rate"&&v<=100&&review?.conditionProfile?.distanceRate==="percent-travelled-reviewed")return {op:cmp,field:"distanceRatio",value:v/100};
   if(field==="remain_distance"&&v<=course?.distanceM&&review?.conditionProfile?.remainingDistance==="meters-reviewed")return {op:cmp,field:"remainingM",value:v};
@@ -58,7 +59,7 @@ function normalizeSkill(record,course,review,options={}){
  const duration=finite(group.base_time,0,3000000,"base duration")/10000;
  const effects=group.effects.map(eff=>{
   if(Object.keys(eff).some(k=>!["type","value"].includes(k)))fail("unsupported dynamic or target effect");
-  const kind=({27:"targetSpeed",31:"acceleration",9:"recovery",...(review.effectProfile?.instantSpeed==="code21-reviewed"?{21:"instantSpeed"}:{})})[eff.type];
+  const kind=({27:"targetSpeed",31:"acceleration",9:"recovery",...(review.effectProfile?.instantSpeed==="code21-reviewed"?{21:"instantSpeed"}:{}),...(review.effectProfile?.naturalSpeed==="code22-expiry-reviewed"?{22:"naturalSpeed"}:{})})[eff.type];
   if(!kind)fail("unsupported effect code "+eff.type);
   const amount=finite(eff.value,0,10000,"nonnegative effect")/10000;
   if(kind==="recovery"&&duration!==0&&review.effectProfile?.instantRecoveryInTimedGroup!=="reviewed"||kind!=="recovery"&&duration===0)fail("unsupported time/effect");

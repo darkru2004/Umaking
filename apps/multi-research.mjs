@@ -1,9 +1,10 @@
 import * as solo from '../core/race-benchmark.mjs';
 import * as multi from '../core/race-multi.mjs';
+import {candidateMechanics} from '../core/race-mechanics.mjs';
 import {adjustResearchStats,makeResearchRules} from '../core/race-profile.mjs';
 import {prepareResearchPlan} from '../contracts/v0.2/research.mjs';
 
-const ENGINE_REVISION='cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf',MULTI_REVISION='d34bb8c3acda33de3d68ea85c256f76304f84124',PROFILE_REVISION='2ce6c126494744477332493a688d01414a7ed1fe';
+const ENGINE_REVISION='8e619301de5ed3eef4cb285851455f00c789d226',MULTI_REVISION='8c376ddb60570bf8ebbd764f9e5bb9b393e017b5',PROFILE_REVISION='2ce6c126494744477332493a688d01414a7ed1fe';
 const keys=['speed','stamina','power','guts','wisdom'];
 const grades=['S','A','B','C','D','E','F','G'];
 const need=(v,m)=>{if(!v)throw Error('T04: '+m)};
@@ -37,6 +38,8 @@ function buildResearchField(input,eventMode){
   need(useReal||x.skillIds.length===0,'가상 코스는 스킬 없이 실행');
   const adjustment=adjustResearchStats({displayed:x.displayed,mood:x.mood,aptitudes:x.aptitudes,surface:course.terrain,ground:input.ground,thresholdStats:[],passiveBonuses:{}},{id:'p06-stats-candidate-v1',certified:false,evidence:'P06 research profile; no threshold/passive adjustments'});
   const rules=makeResearchRules(baseRules,{strategy:x.strategy,courseDistanceM:course.distanceM,adjustment,advancedSpurt:true});
+  if(input.mechanics==='t05-candidate-v1')rules.mechanics=candidateMechanics({powerForCharge:x.displayed.power,staminaForContest:x.displayed.stamina,evidence:'T05 opt-in community research; unverified KR patch'});
+  else need(input.mechanics===undefined||input.mechanics==='legacy','unknown mechanics profile');
   const teamId=x.own?'our':(eventMode==='CM'?'opponent:'+Math.floor(rows.slice(0,i).filter(r=>!r.own).length/3):'npc:'+i);
   const u={id:x.id,gate:i+1,teamId,strategy:x.strategy,statsKind:'adjusted-research',stats:adjustment.stats,rules,skills:[]};
   if(x.skillIds.length){
@@ -64,9 +67,9 @@ function summarizeResearch(distribution,metadata,rankPoints=null){
 }
 function runTeamResearch(input,eventMode){
  const p=buildResearchField(input,eventMode);
- const sample=multi.runMulti(p.field);
+ const sample=multi.runMulti({...p.field,...(input.distanceTrace===true?{distanceTraceM:100}:{})});
  const distribution=multi.simulateMulti(p.field,{trials:input.trials,seed:input.seed});
  const team=summarizeResearch(distribution,p.metadata,p.rankPoints);
- return {type:'umakingTeamResearch',version:'0.1.0',purpose:'benchmark',patchId:null,simulationReady:false,eventMode,seed:input.seed,trials:input.trials,course:{id:p.field.course.id,distanceM:p.field.course.distanceM,terrain:p.field.course.terrain,source:p.courseSource},datasetId:p.datasetId,engineRevision:ENGINE_REVISION,multiRevision:MULTI_REVISION,profileRevision:PROFILE_REVISION,ground:input.ground,reviewedSkillCount:p.reviewedSkillCount,runners:p.metadata,team,distribution,sample,externalComparison:{compared:0,mae:null},limitations:['연구 결과이며 실제 승률/마신 정확도는 인증되지 않음','P06 후보 보정, 코스 보정 스탯과 패시브 보너스 제외','위치 선정/레인/경합은 연구 모델','상대 raw 스킬 미승인, 선택한 J02 개별 검토 스킬만 계산','표본 구간은 모델 오차를 나타내지 않음','합성 또는 사용자가 직접 구성한 상대 편성; 실제 상대 분포가 아님','말오스 보너스/공동 착순 점수 미적용']};
+ return {type:'umakingTeamResearch',version:'0.1.0',purpose:'benchmark',patchId:null,simulationReady:false,eventMode,seed:input.seed,trials:input.trials,course:{id:p.field.course.id,distanceM:p.field.course.distanceM,terrain:p.field.course.terrain,source:p.courseSource},datasetId:p.datasetId,engineRevision:ENGINE_REVISION,multiRevision:MULTI_REVISION,profileRevision:PROFILE_REVISION,ground:input.ground,mechanics:input.mechanics??'legacy',reviewedSkillCount:p.reviewedSkillCount,runners:p.metadata,team,distribution,sample,externalComparison:{compared:0,mae:null},limitations:['연구 결과이며 실제 승률/마신 정확도는 인증되지 않음','P06 후보 보정, 코스 보정 스탯과 패시브 보너스 제외','위치 선정/레인/경합은 연구 모델','상대 raw 스킬 미승인, 선택한 J02 개별 검토 스킬만 계산','표본 구간은 모델 오차를 나타내지 않음','합성 또는 사용자가 직접 구성한 상대 편성; 실제 상대 분포가 아님','말오스 보너스/공동 착순 점수 미적용']};
 }
 export {buildResearchField,summarizeResearch,runTeamResearch,ENGINE_REVISION};
