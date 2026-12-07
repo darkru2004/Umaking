@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "status": "core-training-and-8-extra-sources-integrated; patch/formulas/live-refresh-pending",
+  "status": "23 priority payloads acquired; training candidate indexes integrated; official patch/formulas/live-refresh pending",
   "KR": {
     "characters": 276,
     "supports": 572,
@@ -20,17 +20,18 @@
     "evolutionParents": 359,
     "supportEffectRows": 5263
   },
-  "missing": "scenario factor mapping, JP affinity files, scenario mechanics, other optional sources; official patch and probability verification",
+  "missing": "Scenario 12–15 factor mappings absent from supplied file; scenario training mechanics, official patch, inheritance probability and live refresh unverified.",
   "notes": [
     "Indexes are local research candidates, not certified patch or release data. Raw and derived records not committed.",
     "training_index.py INPUT OUTPUT --as-of 2026-12-07; input must contain umamusume.json and matching payloads. Optional payloads currently inventoried only.",
     "refresh_manifest.py --previous OLD --current NEW --cache EXTERNAL_DIR; omit --current for live manifest. --download --key KEY opt-in; no scheduler installed.",
     "Offline manifest diff: 294 unchanged on same manifest, synthetic added/removed/changed and unsafe key rejection passed; live refresh not tested.",
     "Contract payload expansion and actual optimizer integration require supervisor/trainer approval.",
-    "training_extra.py INPUT OUTPUT --as-of 2026-12-07: verified with actual input, all 8 new hashes match. Local output only; KR shared-group pair point candidate not final pedigree formula. Source prediction confirmation is not official confirmation. JP affinity remains null."
+    "training_extra.py INPUT OUTPUT --as-of 2026-12-07: verified with actual input, all 8 new hashes match. Local output only; KR shared-group pair point candidate not final pedigree formula. Source prediction confirmation is not official confirmation. JP affinity is now integrated independently.",
+    "C3 actual input run completed with all 3 new hashes matched. Scenario factor full IDs were tentatively mapped by removing suffix 01; two effect conflicts (scenario 3 and 4) preserved, no automatic correction. All 7750 common character-pair shared-group sums match. Raw and generated datasets remain local."
   ],
   "extra": {
-    "verifiedFiles": 8,
+    "verifiedFiles": 11,
     "factors": 899,
     "relationGroups": 3037,
     "groupsWithMembers": 2812,
@@ -48,6 +49,28 @@
     "estimatedTimelineEntries": 66,
     "predictions": 156,
     "predictionConflicts": 0,
-    "unmatchedPredictions": 0
+    "unmatchedPredictions": 0,
+    "jpAffinity": {
+      "groups": 3505,
+      "groupsWithMembers": 3259,
+      "members": 7816,
+      "characters": 137,
+      "pairCandidates": 9178,
+      "commonCharacters": 125,
+      "commonPairs": 7750,
+      "differentCommonPairs": 0
+    },
+    "scenarioFactorMapping": {
+      "scenarios": 11,
+      "links": 21,
+      "unresolved": 0,
+      "effectConflicts": 2,
+      "unmappedScenarioIds": [
+        12,
+        13,
+        14,
+        15
+      ]
+    }
   }
 }
