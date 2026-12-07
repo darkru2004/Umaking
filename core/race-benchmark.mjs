@@ -169,4 +169,4 @@ function tests(){
  return {checks:count,baseTime:r.finishTimeS,skillTime:s.finishTimeS,baseRemainingHp:r.remainingHp,spurt:r.plan,convergenceS:Math.abs(finer.finishTimeS-r.finishTimeS),paired:comp}
 }
 
-export {compileCourse,courseAt,planSpurt,validateCondition,matchCondition,runRace,compareTrials,fixture,tests,number,random,validateRules,target,drain,prepareSkills,combineEffects,motionIntent,advanceMotion,selectSpurt,conditionStateExtras};
+export {compileCourse,courseAt,planSpurt,validateCondition,matchCondition,runRace,compareTrials,fixture,tests,number,random,validateRules,target,drain,prepareSkills,combineEffects,motionIntent,advanceMotion,selectSpurt,conditionStateExtras,distanceAt,summarize};
