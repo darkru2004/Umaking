@@ -8,9 +8,36 @@
       "kind": "game-data",
       "url": "https://gametora.com/data/manifests/umamusume.json",
       "documentTemplate": "https://gametora.com/data/umamusume/{key}.{hash}.json",
-      "status": "manifest-readable; payload unverified",
+      "status": "User-supplied manifest and KR skill payload parsed and checksum verified; other payloads pending",
       "license": "redistribution unverified",
-      "server": "mixed"
+      "server": "mixed",
+      "snapshot": {
+        "manifestEntries": 294,
+        "manifestSha256": "058f728ccdf2f2054cdbbbb18432f705f105cbe8e6bb108a76596e644a3f9d34",
+        "verifiedPayload": {
+          "key": "ko/skills",
+          "hash": "6df9454d",
+          "sha256": "6df9454d18d460a0ae7b87ba21a93fcd011c4a0994c7442445a262470b3af2e9",
+          "bytes": 332219,
+          "records": 399,
+          "uniqueIds": 399,
+          "uniqueNestedInheritedIds": 47,
+          "coverage": "KR release and current patch coverage unverified; not safe to assume complete"
+        },
+        "pendingHashes": {
+          "skills": "f2ab2c39",
+          "racetracks": "c056cc80",
+          "racetracks_extended": "bc3aee12",
+          "character-cards": "d03a4582",
+          "support-cards": "0c4b7a76",
+          "static/skill_conditions": "d4a9b126",
+          "static/skill_effect_values": "57b039fb",
+          "static/skill_condition_values": "555a6ea0",
+          "ko/events/champions-meeting": "594719b7",
+          "ko/events/league-of-heroes": "d482cd88",
+          "ko/layout_data": "15993f01"
+        }
+      }
     },
     {
       "id": "kr-cm-2027-01-sashi",
@@ -21,8 +48,14 @@
       "event": "2027-01 CM",
       "course": "Kyoto 2000m",
       "style": "late-surger",
-      "status": "table values visible; complete export and calculation metadata unverified",
-      "license": "unverified"
+      "status": "All 238 numeric data rows read through Sheets connector; raw records not persisted, calculation metadata unverified",
+      "license": "unverified",
+      "sheet": {
+        "gid": 1359498161,
+        "tab": "선입",
+        "dataRows": 238,
+        "modified": "2026-11-27T01:29:54.972Z"
+      }
     },
     {
       "id": "kr-loh-2026-12-front-runner",
