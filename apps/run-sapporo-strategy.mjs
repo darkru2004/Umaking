@@ -8,7 +8,7 @@ const styles=['front','pace','late','end'];
 const mk=(id,strategy,stamina=1250)=>({id,characterId:id,name:id,strategy,displayed:{speed:1500,stamina,power:1200,guts:800,wisdom:1100},mood:'normal',aptitudes:{surface:'A',distance:'A',strategy:'A'},skillIds:[]});
 const candidates=styles.map((s,i)=>mk('own:'+i,s));
 const patterns=[['front','front','front','front','pace','pace','late','late','end'],['front','pace','pace','pace','pace','pace','late','end','end'],['front','pace','late','late','late','end','end','end','end']];
-const fields=patterns.map((p,i)=>({id:['front-heavy','pace-heavy','rear-heavy'][i],weight:1,ground:['firm','good','soft'][i],runners:p.map((s,j)=>mk('opp:'+i+':'+j,s,1150))}));
+const fields=patterns.map((p,i)=>({id:['front','pace','rear'][i],weight:1,ground:['firm','good','soft'][i],runners:p.map((s,j)=>mk('opp:'+['front','pace','rear'][i]+':'+j,s,1150))}));
 const input={target:'sapporo2600',eventMode:'LOH',base:{...privateInput,purpose:'benchmark',patchId:null,source:'reviewed',trials:2,rankPoints:[100,80,60,50,40,30,20,10,0,0,0,0]},pointEvidence:'synthetic pilot score, NOT official LoH scoring',fields,seeds:[42,20261207],gateOffsets:[0],maxRaces:400,worstWeight:.5};
 const teams=runStrategyResearch('T05.teams',{...input,candidates});
 if(teams.status!=='research'||!teams.results.length){console.log(JSON.stringify({teams},null,2));process.exitCode=1;}
