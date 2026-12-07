@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "status": "discovery",
+  "status": "partial-acquisition",
   "policy": "URLs and metadata only; raw payloads and external tables remain local pending redistribution review",
   "sources": [
     {
@@ -8,34 +8,118 @@
       "kind": "game-data",
       "url": "https://gametora.com/data/manifests/umamusume.json",
       "documentTemplate": "https://gametora.com/data/umamusume/{key}.{hash}.json",
-      "status": "User-supplied manifest and KR skill payload parsed and checksum verified; other payloads pending",
+      "status": "Manifest plus 11 user-supplied payloads parsed; SHA-256 prefixes match manifest; full course geometry and patch coverage pending",
       "license": "redistribution unverified",
       "server": "mixed",
       "snapshot": {
         "manifestEntries": 294,
         "manifestSha256": "058f728ccdf2f2054cdbbbb18432f705f105cbe8e6bb108a76596e644a3f9d34",
-        "verifiedPayload": {
-          "key": "ko/skills",
-          "hash": "6df9454d",
-          "sha256": "6df9454d18d460a0ae7b87ba21a93fcd011c4a0994c7442445a262470b3af2e9",
-          "bytes": 332219,
-          "records": 399,
-          "uniqueIds": 399,
-          "uniqueNestedInheritedIds": 47,
-          "coverage": "KR release and current patch coverage unverified; not safe to assume complete"
-        },
         "pendingHashes": {
-          "skills": "f2ab2c39",
-          "racetracks": "c056cc80",
-          "racetracks_extended": "bc3aee12",
-          "character-cards": "d03a4582",
-          "support-cards": "0c4b7a76",
-          "static/skill_conditions": "d4a9b126",
-          "static/skill_effect_values": "57b039fb",
-          "static/skill_condition_values": "555a6ea0",
-          "ko/events/champions-meeting": "594719b7",
-          "ko/events/league-of-heroes": "d482cd88",
-          "ko/layout_data": "15993f01"
+          "racetracks": "c056cc80"
+        },
+        "verifiedPayloads": [
+          {
+            "key": "ko/skills",
+            "hash": "6df9454d",
+            "sha256": "6df9454d18d460a0ae7b87ba21a93fcd011c4a0994c7442445a262470b3af2e9",
+            "bytes": 332219,
+            "records": 399,
+            "uniqueIds": 399,
+            "uniqueNestedInheritedIds": 47,
+            "coverage": "KR release and current patch coverage unverified; not safe to assume complete"
+          },
+          {
+            "key": "skills",
+            "hash": "f2ab2c39",
+            "sha256": "f2ab2c3918773f64cc943e5a62328560b38f6102947195f490a28314f5b54b9b",
+            "bytes": 2531497,
+            "records": 1976
+          },
+          {
+            "key": "racetracks_extended",
+            "hash": "bc3aee12",
+            "sha256": "bc3aee129df1978d9b225ff19ee4fd6a088cb4eb78f0eeabc1cb0abe7ea3a839",
+            "bytes": 5933,
+            "records": 48
+          },
+          {
+            "key": "character-cards",
+            "hash": "d03a4582",
+            "sha256": "d03a4582ece2b073b20f56127f9187dd14fc39b55773d5e22f61149f1916a1fd",
+            "bytes": 249323,
+            "records": 276
+          },
+          {
+            "key": "support-cards",
+            "hash": "0c4b7a76",
+            "sha256": "0c4b7a76764291bb73529f846a20accc0021c3406792b012bf5c938cdfa7ca75",
+            "bytes": 608365,
+            "records": 572
+          },
+          {
+            "key": "static/skill_conditions",
+            "hash": "d4a9b126",
+            "sha256": "d4a9b126c17547915c7e0d204c4df96849387c01705cb7350f80fe293836f885",
+            "bytes": 44287,
+            "records": 146
+          },
+          {
+            "key": "static/skill_condition_values",
+            "hash": "555a6ea0",
+            "sha256": "555a6ea09b46f9caf3fbf7bf913eba94677aef40347995dab469acf7a2cd03bf",
+            "bytes": 7251,
+            "records": 138
+          },
+          {
+            "key": "static/skill_effect_values",
+            "hash": "57b039fb",
+            "sha256": "57b039fb1c2138009c40de3cf8300d1d4ac31c1a3db3a13347619232a17ae3c6",
+            "bytes": 973,
+            "records": 29
+          },
+          {
+            "key": "ko/events/champions-meeting",
+            "hash": "594719b7",
+            "sha256": "594719b7a930d1c1dbd367b83633f54f5e3df7580dea7c4738ea319db7e9ab95",
+            "bytes": 10805,
+            "records": 43
+          },
+          {
+            "key": "ko/events/league-of-heroes",
+            "hash": "d482cd88",
+            "sha256": "d482cd881b2d10be4c4a2c1c5950c1b076aba62693dd452880865bea60ee0887",
+            "bytes": 2806,
+            "records": 14
+          },
+          {
+            "key": "ko/layout_data",
+            "hash": "15993f01",
+            "sha256": "15993f01938424423b728ac45b9d6e1607a3083e55f390f6c14db3d8aab527ec",
+            "bytes": 1238,
+            "records": 2
+          }
+        ],
+        "analysis": {
+          "asOf": "2026-12-07",
+          "commonSkillIds": 1976,
+          "commonNestedInheritedIds": 276,
+          "krStandaloneIds": 399,
+          "sharedIds": 399,
+          "sharedConditionGroupDifferences": 184,
+          "commonWithKoOverride": 1357,
+          "koConditionGroupOverrides": 93,
+          "koInheritedOverrides": 9,
+          "characterReleaseKoOnOrBeforeDate": 219,
+          "characterReleaseKoMissing": 57,
+          "supportReleaseKoOnOrBeforeDate": 475,
+          "supportReleaseKoMissing": 97,
+          "notes": [
+            "Do not use standalone KR skill file as complete current KR database; it appears to have historical values. Verify patch and apply common/loc.ko data only according to verified semantics.",
+            "release_ko date is source metadata, not independently verified official release; missing means unknown, not automatically unreleased.",
+            "racetracks_extended is name metadata only; racetracks payload still needed for geometry.",
+            "layout_data contains newest/upcoming navigation lists, not complete release history.",
+            "future event dates are source schedule, not official confirmation."
+          ]
         }
       }
     },
