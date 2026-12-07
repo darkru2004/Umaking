@@ -1,0 +1,315 @@
+{
+  "asOf": "2026-12-07",
+  "status": "data-side reviewed candidate; engine and super approval pending",
+  "scope": {
+    "server": "KR",
+    "patchId": null,
+    "reason": "No client master-data build or skill balance effective-date mapping; anniversary campaign date is not a rules version",
+    "target": "2027-01 CM CLASSIC Kyoto 2000 inner turf, late-surger",
+    "courseId": "course:10807",
+    "eventId": "event:CM:40",
+    "eventStartSource": "2027-01-11T12:00:00+09:00",
+    "secondary": {
+      "courseId": "course:10105",
+      "eventId": "event:LOH:12",
+      "start": "2026-12-04T12:00:00+09:00",
+      "condition": "random weather/ground",
+      "source": "https://gametora.com/ko/umamusume/events/league-of-heroes"
+    }
+  },
+  "inputs": {
+    "datasetId": "gametora:KR:candidate:2026-12-07",
+    "manifestEntries": 294,
+    "verifiedPayloads": 23,
+    "hashes": {
+      "skills": "f2ab2c39",
+      "racetracks": "c056cc80",
+      "ko/events/champions-meeting": "594719b7",
+      "ko/events/league-of-heroes": "d482cd88",
+      "static/skill_conditions": "d4a9b126"
+    },
+    "engineBlob": "d7c90bb8f7463d5a488d91fd5859e8bb89341f63"
+  },
+  "evidence": [
+    {
+      "field": "slope scale",
+      "rule": "raw / 10000 -> signed grade percent",
+      "source": "https://github.com/thdabezt/uma-course-skill-ranker/blob/main/scripts/build-data.mjs",
+      "sourceBlob": "dec8258394b54c308a660ddcc0435d8d88472578",
+      "status": "implementation cross-check, not KR patch certificate"
+    },
+    {
+      "field": "effect/time scale",
+      "rule": "raw / 10000; duration times distanceM/1000 for standard timed effects",
+      "source": "https://github.com/alpha123/uma-skill-tools/blob/master/RaceSolverBuilder.ts",
+      "status": "candidate with per-skill Korean DB cross-check"
+    },
+    {
+      "field": "margin",
+      "rule": "2.5m per length; own first-finish distance-gap definition",
+      "source": "https://gametora.com/umamusume/race-mechanics",
+      "status": "external table metric unverified"
+    },
+    {
+      "field": "strategy",
+      "rule": "late_surger -> late; raw course distance_type 3 -> medium",
+      "source": "P04 core/RACE_ENGINE_RESEARCH.md and static/skill_conditions",
+      "status": "research profile only"
+    },
+    {
+      "field": "condition/effect skill:202692",
+      "source": "https://uma.inven.co.kr/db/skill/202692",
+      "status": "KR override confirmed against DB; base cooldown source 500s, raw absent; one activation assumed"
+    },
+    {
+      "field": "condition/effect skill:210292",
+      "source": "https://uma.inven.co.kr/db/skill/210292",
+      "status": "final straight, base cooldown source 500s, raw absent; one activation assumed"
+    },
+    {
+      "field": "event and calendar",
+      "source": "https://m.ruliweb.com/news/board/320108/read/2296372",
+      "status": "course event corroboration, not patch certification"
+    },
+    {
+      "field": "activation/target/scaling metadata",
+      "source": "https://github.com/alpha123/uma-tools/blob/master/umalator-global/skill_data.json",
+      "sourceBlob": "43d42c34f5d1b4390d870c468b4ce04c9b7369de",
+      "status": "986 Global records read; neither selected skill found; not KR substitute"
+    }
+  ],
+  "test": {
+    "input": "Exact fields projected from local normalized dataset and checked against raw; complete file CLI not yet run",
+    "seed": 42,
+    "trialsPerCase": 32,
+    "stats": {
+      "speed": 1200,
+      "stamina": 2200,
+      "power": 1100,
+      "guts": 600,
+      "wisdom": 800
+    },
+    "modeledProbability": 0.8875,
+    "modeled": [
+      {
+        "id": "skill:202692",
+        "mean": 0.4507595475799008,
+        "activationRate": 0.9375
+      },
+      {
+        "id": "skill:210292",
+        "mean": 0.2204762581868437,
+        "activationRate": 0.78125
+      }
+    ],
+    "forced": [
+      {
+        "id": "skill:202692",
+        "mean": 0.48201295791089366
+      },
+      {
+        "id": "skill:210292",
+        "mean": 0.2821814530510181
+      }
+    ],
+    "guard": "KR common-condition substitution rejected",
+    "officialVerified": false,
+    "externalComparableRows": 0,
+    "mae": null
+  },
+  "missing": {
+    "urgent": [
+      {
+        "id": "KR patch mapping",
+        "status": "anniversary date alone insufficient",
+        "need": "official change notices and client master data build/effective dates; exact metadata for target, duration scaling, modifier scaling, wisdom roll"
+      },
+      {
+        "id": "Kyoto source context",
+        "url": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6274279",
+        "status": "sheet 238 rows readable, original post access blocked",
+        "need": "author stats, opponents, activation model, patch, margin algorithm, seeds"
+      },
+      {
+        "id": "Sapporo external tables",
+        "url": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6137918",
+        "status": "index located; individual numeric tables unavailable",
+        "need": "three styles' raw table + calculation assumptions"
+      }
+    ],
+    "payloads": [
+      {
+        "key": "history/pre_hanshin_rebalance/racetracks",
+        "hash": "4c75ef15",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/history/pre_hanshin_rebalance/racetracks.4c75ef15.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "history/pre_breeders/racetracks",
+        "hash": "0db388f1",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/history/pre_breeders/racetracks.0db388f1.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "history/pre_gff/racetracks",
+        "hash": "c478b7fb",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/history/pre_gff/racetracks.c478b7fb.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "history/pre_2_5th_anni/racetracks",
+        "hash": "b6eac814",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/history/pre_2_5th_anni/racetracks.b6eac814.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "history/pre_2nd_anni/racetracks",
+        "hash": "b0425e67",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/history/pre_2nd_anni/racetracks.b0425e67.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "history/pre_first_anni/racetracks",
+        "hash": "1c8f684e",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/history/pre_first_anni/racetracks.1c8f684e.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "history/pre_santa_anita/racetracks",
+        "hash": "952c7d90",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/history/pre_santa_anita/racetracks.952c7d90.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "events/champions-meeting",
+        "hash": "50c067a2",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/events/champions-meeting.50c067a2.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "events/league-of-heroes",
+        "hash": "68a09f47",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/events/league-of-heroes.68a09f47.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "ko/gacha/char-standard",
+        "hash": "f7c0beb1",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/ko/gacha/char-standard.f7c0beb1.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "ko/gacha/support-standard",
+        "hash": "568137d0",
+        "priority": "P1",
+        "url": "https://gametora.com/data/umamusume/ko/gacha/support-standard.568137d0.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "races",
+        "hash": "51478888",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/races.51478888.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "race_instances",
+        "hash": "8993fc1b",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/race_instances.8993fc1b.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "characters",
+        "hash": "45660fb9",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/characters.45660fb9.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "ko/foresight/model",
+        "hash": "3b8e420b",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/ko/foresight/model.3b8e420b.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/char",
+        "hash": "dbcd13cc",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/char.dbcd13cc.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/char_card",
+        "hash": "55fd3438",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/char_card.55fd3438.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/friend",
+        "hash": "0399fd4e",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/friend.0399fd4e.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/group",
+        "hash": "957e36f0",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/group.957e36f0.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/race_hints",
+        "hash": "fe24ee2e",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/race_hints.fe24ee2e.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/scenario",
+        "hash": "f10784a1",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/scenario.f10784a1.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/shared",
+        "hash": "91326a3d",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/shared.91326a3d.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/sr",
+        "hash": "74378236",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/sr.74378236.json",
+        "status": "manifest-confirmed; payload not acquired"
+      },
+      {
+        "key": "training_events/ssr",
+        "hash": "db697b52",
+        "priority": "P2",
+        "url": "https://gametora.com/data/umamusume/training_events/ssr.db697b52.json",
+        "status": "manifest-confirmed; payload not acquired"
+      }
+    ]
+  },
+  "limitations": [
+    "Course stat threshold and raw stat adjustment omitted. Modeled and forced runs not equivalent to published table.",
+    "Current execution remains blocked. No engine or contract change. Data owner proposes; engine/super must review. No original or derived source payloads published."
+  ]
+}
