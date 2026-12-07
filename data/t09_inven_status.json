@@ -1,0 +1,132 @@
+{
+  "asOf": "2026-12-07",
+  "base": "7bf74295e075d07420555177e65d1ac65a39fd24",
+  "scope": "T09-D",
+  "source": "Inven KR public rendered pages; cached crawl dates vary; not live patch certification",
+  "routes": {
+    "character": "https://uma.inven.co.kr/db/chara/",
+    "skill": "https://uma.inven.co.kr/db/skill/",
+    "support": "https://uma.inven.co.kr/db/scard/",
+    "race": "https://uma.inven.co.kr/db/race/",
+    "events": "https://uma.inven.co.kr/dataninfo/deckbuilder/",
+    "ranking": "https://uma.inven.co.kr/dataninfo/rank/"
+  },
+  "acquisition": {
+    "renderedHtmlContentVerified": true,
+    "rawHtmlBytesAcquired": false,
+    "reason": "Direct DNS failure in container. Web retrieved rendered text and actual links only.",
+    "publicJson": null,
+    "publicApi": null,
+    "domSelectorsVerified": false,
+    "robots": "https://uma.inven.co.kr/robots.txt inaccessible; rules unknown",
+    "terms": "https://www.inven.co.kr/doc/service.php",
+    "termsEvidence": "Article 12 obligations: prior permission for company-copyrighted content reproduction/use; no service instability or unaccepted methods. Automated permission not established.",
+    "automaticCollectionAllowed": false,
+    "collectorMode": "manual local evidence import only; no HTTP requests; automated fetch requires confirmed written scope and robots review; no login, access-control bypass, bulk reproduction or personal data collection."
+  },
+  "gameToraHashes": {
+    "skills": "f2ab2c3918773f64cc943e5a62328560b38f6102947195f490a28314f5b54b9b",
+    "historicalKrSkills": "6df9454d18d460a0ae7b87ba21a93fcd011c4a0994c7442445a262470b3af2e9",
+    "characters": "d03a4582ece2b073b20f56127f9187dd14fc39b55773d5e22f61149f1916a1fd",
+    "supports": "0c4b7a76764291bb73529f846a20accc0021c3406792b012bf5c938cdfa7ca75",
+    "tracks": "c056cc80d9c1fcbbe863464e8a0c130abd80f788bb9438bef757e522f9131bea"
+  },
+  "pilot": {
+    "idMatched": 9,
+    "idSample": 9,
+    "notPopulationCoverage": true,
+    "skills": {
+      "ids": [
+        201241,
+        201242,
+        201243,
+        200331,
+        200332,
+        100681
+      ],
+      "baseGroups": 7,
+      "costComparable": 5,
+      "costEqual": 5,
+      "baseDurationComparable": 7,
+      "baseDurationEqual": 7,
+      "effectComparable": 8,
+      "effectEqual": 8,
+      "conditionHumanReview": "7 groups consistent with current common raw semantic interpretation; not independently certified AST equivalence",
+      "explicitCooldownComparable": 2,
+      "explicitCooldownEqual": 2,
+      "missingCooldown": 5,
+      "rawScaleAssumption": 10000,
+      "historicalConflicts": [
+        200331,
+        200332
+      ],
+      "historicalNote": "Historical KR snapshot has 1.8 sec and individual corner alternatives; Inven and common snapshot have 2.4 sec and all-corner random. No automatic overwrite."
+    },
+    "character": {
+      "id": 106801,
+      "fieldsEqual": [
+        "base_stats",
+        "five_star_stats",
+        "stat_bonus",
+        "aptitude"
+      ],
+      "cells": 25
+    },
+    "support": {
+      "ids": [
+        30028,
+        20061
+      ],
+      "idNameTitleMatch": 2,
+      "visibleLimitBreakColumns": 5,
+      "visibleEffectRows": 18,
+      "visibleEffectCells": 90,
+      "fullLevelMappingVerified": false,
+      "notes": "Inven limit-break level values vs GameTora sparse level anchors. Need level mapping, interpolation, unlock handling; do not treat missing -1 as zero. Unique bonus separate. Event branches and ranges observed; event IDs and probabilities not verified."
+    },
+    "race": {
+      "publishedRows": "race grade, track, surface, distance, turn/layout, schedule, fan reward",
+      "idMatch": null,
+      "reason": "No explicit race IDs in rendered listing; course vs race-instance IDs differ; use composite candidate keys only."
+    }
+  },
+  "ranking": {
+    "sourceDate": "2026-08-10",
+    "freshness": "stale cached snapshot; latest not verified",
+    "publicFields": [
+      "rank",
+      "team composition",
+      "distance",
+      "strategy",
+      "date filter"
+    ],
+    "historicalDetailAnnouncement": "https://www.inven.co.kr/board/uma/5850/11955",
+    "historicalAggregateAnnouncement": "https://www.inven.co.kr/board/uma/5849/164?vtype=pc",
+    "rawProfilesCollected": 0,
+    "aggregateRowsAcquired": 0,
+    "denominators": {
+      "character": "runner slots in specified distance/style sample",
+      "support": "eligible sampled builds with card; separate slot share",
+      "skill": "eligible sampled builds with skill"
+    },
+    "minDenominator": 20,
+    "minCellAndComplement": 5,
+    "notPopulationRepresentative": true,
+    "notCMOrLoH": true
+  },
+  "next": [
+    "Obtain authorized raw HTML/Network HAR with credentials stripped, inspect public endpoint and DOM schema.",
+    "Confirm robots and written permission; only then design bounded serial fetch with cache and fail closed on 401/403/429.",
+    "Extend manual ID sample across rare/inherited/evolved groups, compare current/legacy conflicts and explicit cooldown.",
+    "Verify support rarity level columns and event IDs/probability; map race instances separately.",
+    "Acquire permitted anonymous aggregates, not individual profiles."
+  ],
+  "validation": {
+    "actualPilotSourceRead": true,
+    "rawHtmlParserExecuted": false,
+    "cliExecuted": false,
+    "officialPatchVerified": false,
+    "simulationReady": false,
+    "canonicalWrite": false
+  }
+}
