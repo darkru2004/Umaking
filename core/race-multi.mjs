@@ -4,7 +4,7 @@ function makeMulti(E){
  const fail=m=>{throw Error("P08: "+m)};
  const need=(b,m)=>{if(!b)fail(m)};
  const {number,random,validateRules,courseAt,selectSpurt,conditionStateExtras,prepareSkills,motionIntent,advanceMotion,drain,target,matchCondition,validateCondition}=E;
- const relativeFields=new Set(["rank","rankRatio","gapAheadM","gapLeaderM","nearbyOpponents","blocked","overtakes","lane","fieldSize"]);
+ const relativeFields=new Set(["rank","rankRatio","gapAheadM","gapLeaderM","nearbyOpponents","blocked","overtakes","lane","fieldSize","opponentsAhead","opponentsBehind","opponentFrontCount","opponentPaceCount","opponentLateCount","opponentEndCount","opponentRunawayCount","blockedContinuousS","gapBehindM"]);
  const styles=["front","pace","late","end","runaway"];
  function validateMultiCondition(n,depth=0){
   need(n&&typeof n==="object"&&depth<=32,"invalid condition");
@@ -19,8 +19,8 @@ function makeMulti(E){
   const t=e.target??"self";
   need(["self","opponents","ahead","behind","nearestAhead","nearestBehind"].includes(t),"unknown target");
   need(["targetSpeed","acceleration","instantSpeed","recovery","hpDamage"].includes(e.kind),"unknown effect");
-  if(t!=="self"){number(e.rangeM,"opponent effect range",.01,10000);if(e.maxTargets!==undefined)need(Number.isInteger(e.maxTargets)&&e.maxTargets>=1&&e.maxTargets<=12,"max targets");need(e.kind!=="recovery","opponent recovery not supported");if(e.kind!=="hpDamage")number(e.amount,"debuff magnitude",-20,0)}
-  else {need(e.kind!=="hpDamage","self damage not supported");need(e.rangeM===undefined&&e.maxTargets===undefined,"self target metadata")}
+  if(t!=="self"){if(e.targetStrategy!==undefined)need(styles.includes(e.targetStrategy),"target strategy");number(e.rangeM,"opponent effect range",.01,10000);if(e.maxTargets!==undefined)need(Number.isInteger(e.maxTargets)&&e.maxTargets>=1&&e.maxTargets<=12,"max targets");need(e.kind!=="recovery","opponent recovery not supported");if(e.kind!=="hpDamage")number(e.amount,"debuff magnitude",-20,0)}
+  else {need(e.kind!=="hpDamage","self damage not supported");need(e.rangeM===undefined&&e.maxTargets===undefined&&e.targetStrategy===undefined,"self target metadata")}
   if(e.kind==="recovery"||e.kind==="hpDamage"){number(e.amount,"HP ratio",0,1);need(e.durationS===undefined&&e.group===undefined,"instant HP metadata")}else{number(e.amount,"motion effect",-20,20);number(e.durationS,"duration",.000001,600);if(e.group!==undefined)need(typeof e.group==="string"&&e.group.length>0,"group")}
  }
  function hasRelative(n){return relativeFields.has(n.field)||(n.args??[]).some(hasRelative)||(n.arg?hasRelative(n.arg):false)}
@@ -57,14 +57,14 @@ function makeMulti(E){
  function snapshot(rows,p,d){
   const ranked=[...rows].sort(rankOrder),out=new Map();
   for(let i=0;i<ranked.length;i++){const u=ranked[i],live=ranked.filter(v=>v.id!==u.id&&v.finish===null),ahead=live.filter(v=>v.x>u.x||(v.x===u.x&&v.gate<u.gate)),same=ahead.filter(v=>v.lane===u.lane).sort((a,b)=>a.x-b.x||a.gate-b.gate),front=same[0]??null;
-   const near=live.filter(v=>(!u.teamId||u.teamId!==v.teamId)&&Math.abs(v.x-u.x)<=p.nearbyM);
-   out.set(u.id,{rank:i+1,rankRatio:(i+1)/rows.length,gapAheadM:ahead.length?Math.min(...ahead.map(v=>Math.max(0,v.x-u.x))):d,gapLeaderM:Math.max(0,ranked[0].x-u.x),nearbyOpponents:near.length,blocked:!!(front&&front.x-u.x<=p.lookAheadM),overtakes:u.overtakes,lane:u.lane,fieldSize:rows.length,frontId:front?.id??null});
+   const opponents=live.filter(v=>!u.teamId||u.teamId!==v.teamId),near=opponents.filter(v=>Math.abs(v.x-u.x)<=p.nearbyM),behind=live.filter(v=>v.x<u.x),count=style=>opponents.filter(v=>v.strategy===style).length;
+   out.set(u.id,{rank:i+1,rankRatio:(i+1)/rows.length,gapAheadM:ahead.length?Math.min(...ahead.map(v=>Math.max(0,v.x-u.x))):d,gapLeaderM:Math.max(0,ranked[0].x-u.x),nearbyOpponents:near.length,blocked:!!(front&&front.x-u.x<=p.lookAheadM),overtakes:u.overtakes,lane:u.lane,fieldSize:rows.length,frontId:front?.id??null,opponentsAhead:opponents.filter(v=>v.x>u.x).length,opponentsBehind:opponents.filter(v=>v.x<u.x).length,opponentFrontCount:count("front"),opponentPaceCount:count("pace"),opponentLateCount:count("late"),opponentEndCount:count("end"),opponentRunawayCount:count("runaway"),blockedContinuousS:u.blockedContinuousS,gapBehindM:behind.length?Math.min(...behind.map(v=>u.x-v.x)):d});
   }
   return {ranked,byId:out};
  }
  function selectTargets(u,e,rows){
   const kind=e.target??"self";if(kind==="self")return [u];
-  let arr=rows.filter(v=>v.id!==u.id&&v.finish===null&&(!u.teamId||u.teamId!==v.teamId)&&Math.abs(v.x-u.x)<=e.rangeM);
+  let arr=rows.filter(v=>v.id!==u.id&&v.finish===null&&(!u.teamId||u.teamId!==v.teamId)&&Math.abs(v.x-u.x)<=e.rangeM&&(e.targetStrategy===undefined||v.strategy===e.targetStrategy));
   if(kind==="ahead"||kind==="nearestAhead")arr=arr.filter(v=>v.x>u.x);
   if(kind==="behind"||kind==="nearestBehind")arr=arr.filter(v=>v.x<u.x);
   arr.sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x)||a.gate-b.gate);
@@ -97,9 +97,10 @@ function makeMulti(E){
    u.leadUsed=true;u.leadUntil=t+Math.sqrt(700*u.stats.guts)*.012;u.leadCount++;emit(t,u,"leadCompetition",{until:u.leadUntil});
   }
   if(t<u.leadUntil&&u.x<d*9/24){delta+=Math.pow(500*u.stats.guts,.6)*.0001;hpMultiplier*=u.strategy==="runaway"?3.5:1.4;u.leadTimeS+=h;}
-  const duelPeer=env.finalStraight&&rank<=Math.ceil(live.length/2)&&others.some(v=>snap.byId.get(v.id).rank<=Math.ceil(live.length/2)&&gap(u,v)<3&&laneGap(u,v)<.25*p.courseWidthM&&Math.abs(u.v-v.v)<.6);
-  if(!duelPeer||ratio<.05){u.duelSince=null;u.dueling=false;}
-  else if(ratio>=.15||u.dueling){if(u.duelSince===null)u.duelSince=t;if(!u.dueling&&t-u.duelSince>=2){u.dueling=true;u.duelCount++;emit(t,u,"finalDuel");}}
+  const eligiblePeers=env.finalStraight&&snap.byId.get(u.id).rankRatio<=.5?others.filter(v=>snap.byId.get(v.id).rankRatio<=.5&&gap(u,v)<3&&laneGap(u,v)<.25*p.courseWidthM&&Math.abs(u.v-v.v)<.6):[];
+  const duelPeer=eligiblePeers.find(v=>v.id===u.duelPeerId)??eligiblePeers.sort((a,b)=>gap(u,a)-gap(u,b)||a.gate-b.gate)[0];
+  if(!duelPeer||ratio<.05){u.duelSince=null;u.duelPeerId=null;u.dueling=false;}
+  else if(ratio>=.15||u.dueling){if(u.duelPeerId!==duelPeer.id){u.duelPeerId=duelPeer.id;u.duelSince=t;u.dueling=false;}if(u.duelSince===null)u.duelSince=t;if(!u.dueling&&t-u.duelSince>=2&&ratio>=.15){u.dueling=true;u.duelCount++;emit(t,u,"finalDuel",{peerId:duelPeer.id});}}
   if(u.dueling){delta+=Math.pow(200*u.stats.guts,.708)*.0001;accelDelta+=Math.pow(160*u.stats.guts,.59)*.0001;u.duelTimeS+=h;}
   return {delta,accelDelta,hpMultiplier,decelOverride};
  }
@@ -107,7 +108,7 @@ function makeMulti(E){
   const {c,d,p,sorted,dt,maxTime}=validateConfig(input),b=20-(d-2000)/1000,events=[],rows=[];
   const emit=(t,u,type,extra={})=>{if(input.recordEvents!==false)events.push({t,runnerId:u.id,type,...extra})};
   for(const u of sorted){const r=u.rules??input.rulesByStrategy[u.strategy],s=sorted.length===1?input.seed:Math.floor(random(input.seed,"runner:"+u.gate)()*4294967296),initialHp=d+.8*r.hp*u.stats.stamina;
-   rows.push({...u,r,seed:s,x:0,v:r.initialSpeed,hp:initialHp,initialHp,lane:u.gate,finish:null,dash:true,section:-1,noise:0,down:false,nextDown:0,plan:null,spurtTime:null,starvedAt:null,active:[],skillState:prepareSkills(u.skills??[],d,s,number(u.stats.baseWisdom??u.stats.wisdom,"base wisdom",1),{validateCondition:validateMultiCondition,validateEffect}),downDraw:random(s,"downhill"),sectionDraw:random(s,"section"),spurtDraw:random(s,"spurt"),overtakes:0,rankGains:0,laneChanges:0,blockedTimeS:0,contestTimeS:0,laneReady:0,lanePenaltyUntil:0,rank:u.gate,activationCounts:new Map(),debuffsReceived:0,positionMode:"normal",positionUntilM:0,positionNextS:2,positionDraw:random(s,"position"),leadUntil:0,leadUsed:false,leadCount:0,duelSince:null,dueling:false,duelCount:0,leadTimeS:0,duelTimeS:0,paceDownTimeS:0,paceUpTimeS:0});
+   rows.push({...u,r,seed:s,x:0,v:r.initialSpeed,hp:initialHp,initialHp,lane:u.gate,finish:null,dash:true,section:-1,noise:0,down:false,nextDown:0,plan:null,spurtTime:null,starvedAt:null,active:[],skillState:prepareSkills(u.skills??[],d,s,number(u.stats.baseWisdom??u.stats.wisdom,"base wisdom",1),{validateCondition:validateMultiCondition,validateEffect}),downDraw:random(s,"downhill"),sectionDraw:random(s,"section"),spurtDraw:random(s,"spurt"),overtakes:0,rankGains:0,laneChanges:0,blockedTimeS:0,blockedContinuousS:0,contestTimeS:0,laneReady:0,lanePenaltyUntil:0,rank:u.gate,activationCounts:new Map(),debuffsReceived:0,positionMode:"normal",positionUntilM:0,positionNextS:2,positionDraw:random(s,"position"),leadUntil:0,leadUsed:false,leadCount:0,duelSince:null,duelPeerId:null,dueling:false,duelCount:0,leadTimeS:0,duelTimeS:0,paceDownTimeS:0,paceUpTimeS:0});
   }
   const pairOrder=new Map();let t=0;
   while(rows.some(u=>u.finish===null)&&t<maxTime){
@@ -130,7 +131,7 @@ function makeMulti(E){
    for(const {from,to,e,skillId} of pending){if(e.kind==="recovery"||e.kind==="hpDamage"){if(e.kind==="recovery"&&e.amount>0)recoveryIds.add(to.id);hpDelta.set(to.id,(hpDelta.get(to.id)??0)+(e.kind==="recovery"?1:-1)*e.amount*to.initialHp)}else to.active.push({kind:e.kind,amount:e.amount,group:e.group,until:t+e.durationS});
     if(from!==to){to.debuffsReceived++;emit(t,to,"debuff",{from:from.id,skillId,kind:e.kind,amount:e.amount})}
    }
-   for(const u of live){u.hp=Math.max(0,Math.min(u.initialHp,u.hp+(hpDelta.get(u.id)??0)));if(recoveryIds.has(u.id)&&u.plan&&u.r.spurtModel==="candidate-list-v2"){u.plan=selectSpurt({d,x:u.x,hp:u.hp,b,stats:u.stats,r:u.r,draw:u.spurtDraw});emit(t,u,"spurtReplan",u.plan);}}
+   for(const u of live){const before=u.hp;u.hp=Math.max(0,Math.min(u.initialHp,u.hp+(hpDelta.get(u.id)??0)));if(recoveryIds.has(u.id)&&u.hp>before&&u.plan&&u.r.spurtModel==="candidate-list-v2"){u.plan=selectSpurt({d,x:u.x,hp:u.hp,b,stats:u.stats,r:u.r,draw:u.spurtDraw});emit(t,u,"spurtReplan",u.plan);}}
    let h=Math.min(dt,maxTime-t);
    for(const u of live)for(const e of u.active)if(e.until>t+1e-9)h=Math.min(h,e.until-t);
    const intents=new Map();
@@ -156,7 +157,7 @@ function makeMulti(E){
    const proposed=new Map();
    for(const u of live){const i=intents.get(u.id),front=live.filter(v=>v.id!==u.id&&v.lane===u.lane&&(v.x>u.x||v.x===u.x&&v.gate<u.gate)).sort((a,b)=>a.x-b.x||a.gate-b.gate)[0];
     const blocked=!!(front&&front.x-u.x<=p.lookAheadM),cap=blocked?Math.max(.1,front.v+Math.max(0,(front.x-u.x-p.spacingM)/Math.max(h,.2))):Infinity;
-    if(blocked)u.blockedTimeS+=h;
+    if(blocked){u.blockedTimeS+=h;u.blockedContinuousS+=h;}else u.blockedContinuousS=0;
     const intent=motionIntent({...i.args,targetDelta:i.delta-(t<u.lanePenaltyUntil?p.lanePenaltyMps:0),speedCap:cap,accelDelta:i.advanced.accelDelta,decelOverride:i.advanced.decelOverride});
     const next=advanceMotion({v:u.v,hp:u.hp,x:u.x,d,h,b,guts:u.stats.guts,ph:i.args.ph,r:u.r,down:u.down,intent,hpMultiplier:i.advanced.hpMultiplier});
     if(i.contest)next.hp=Math.max(0,next.hp-p.contestHpPerS*next.step);
@@ -228,6 +229,16 @@ function makeMulti(E){
   const plan={datasetId:"fixture:dataset",engineRevision:"a".repeat(40),context:{server:"KR",patchId:null},base:{mode:"benchmark",course:cm.course,stats:cm.runners[0].stats,strategy:cm.runners[0].strategy,rules:cm.rulesByStrategy[cm.runners[0].strategy],dt:cm.dt},cases:[{skillId:reviewed.id,skill:reviewed,normalizationEvidence:{researchOnly:true}},{skillId:"fixture:blocked",reason:"unsupported"}]};
   const attached=attachReviewedPlan(cm,cm.runners[0].id,plan,[reviewed.id]);
   check(runMulti(attached).events.some(e=>e.skillId===reviewed.id),"J02 plan attachment");reject(()=>attachReviewedPlan(cm,cm.runners[0].id,plan,["fixture:blocked"]),"J02 blocked");reject(()=>attachReviewedPlan(cm,cm.runners[1].id,plan,[reviewed.id]),"J02 context mismatch");
+  const styleDebuff={...debuff,id:"fixture:style-debuff",condition:{op:"gte",field:"opponentPaceCount",value:1},effects:[{kind:"hpDamage",amount:.05,target:"opponents",targetStrategy:"pace",rangeM:100,maxTargets:2}]};
+  const styleRun=runMulti({...cm,runners:cm.runners.map((u,i)=>i===0?{...u,skills:[styleDebuff]}:u)});
+  check(styleRun.events.filter(e=>e.type==="debuff").length===2&&styleRun.events.filter(e=>e.type==="debuff").every(e=>cm.runners.find(u=>u.id===e.runnerId).strategy==="pace"),"style-targeted opponent debuff");
+  const advanced={...cm,interaction:{...cm.interaction,model:"mechanics-v2",positionKeepEndM:cm.course.distanceM*10/24,laneWidthM:.625,courseWidthM:11.25,pacemakerPolicy:"frontmost"},rulesByStrategy:{...cm.rulesByStrategy,runaway:{...cm.rulesByStrategy.front,id:"runaway",target:[1.063,.962,.95],accel:[1.17,.94,.956],hp:.86}},runners:cm.runners.map((u,i)=>i===0||i===4?{...u,strategy:"runaway",runawayResearch:true}:u)};
+  const advancedRun=runMulti(advanced);
+  check(advancedRun.runners.filter(u=>u.strategy==="runaway").length===2,"runaway field");
+  check(advancedRun.runners.some(u=>u.leadCount>0)&&advancedRun.runners.some(u=>u.leadTimeS>0),"lead competition");
+  check(advancedRun.runners.some(u=>u.paceDownTimeS>0||u.paceUpTimeS>0),"position modes");
+  check(advancedRun.runners.some(u=>u.duelCount>0),"final duel");
+  reject(()=>runMulti({...advanced,runners:advanced.runners.map(u=>({...u,runawayResearch:false}))}),"runaway explicit gate");
   const dist=simulateMulti(cm,{trials:6,seed:7});check(Math.abs(dist.runners.reduce((s,u)=>s+u.winRate,0)-1)<1e-9,"win sum");
   check(dist.runners.every(u=>Math.abs(u.rankProbabilities.reduce((s,k)=>s+k.probability,0)-1)<1e-9&&u.winRateInterval.low<=u.winRate&&u.winRateInterval.high>=u.winRate),"probability/interval");
   check(JSON.stringify(dist)===JSON.stringify(simulateMulti(cm,{trials:6,seed:7})),"distribution replay");
