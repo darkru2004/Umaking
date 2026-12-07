@@ -1,0 +1,81 @@
+{
+  "targetCardId": "T",
+  "candidates": [
+    {
+      "instanceId": "a",
+      "cardId": "A",
+      "borrowed": false,
+      "g1Wins": [
+        "race1",
+        "race1"
+      ],
+      "factors": [
+        {
+          "id": "s",
+          "kind": "white",
+          "stars": 3
+        },
+        {
+          "id": "r",
+          "kind": "red",
+          "stars": 3
+        }
+      ],
+      "grandparents": [
+        {
+          "instanceId": "c",
+          "cardId": "C",
+          "g1Wins": [
+            "race1"
+          ],
+          "factors": []
+        },
+        {
+          "instanceId": "d",
+          "cardId": "D",
+          "g1Wins": [],
+          "factors": []
+        }
+      ]
+    },
+    {
+      "instanceId": "b",
+      "cardId": "B",
+      "borrowed": true,
+      "g1Wins": [
+        "race1"
+      ],
+      "factors": [],
+      "grandparents": [
+        {
+          "instanceId": "e",
+          "cardId": "E",
+          "g1Wins": [],
+          "factors": []
+        },
+        {
+          "instanceId": "f",
+          "cardId": "F",
+          "g1Wins": [],
+          "factors": []
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "factorId": "s",
+      "type": "inherit",
+      "weight": 1,
+      "required": true
+    },
+    {
+      "factorId": "r",
+      "type": "startStars",
+      "weight": 2,
+      "minStars": 3
+    }
+  ],
+  "limit": 10,
+  "redVariant": "one"
+}
