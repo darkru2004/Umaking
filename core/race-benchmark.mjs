@@ -32,18 +32,41 @@ function planSpurt({d,x,hp,b,stats,r}){
  return {startM:Math.max(x,d-r.spurtReserveM-fastDist),targetMps:cap,kind:"delayed"}
 }
 
+function selectSpurt({d,x,hp,b,stats,r,draw}){
+ const legacy=()=>{let plan=planSpurt({d,x,hp,b,stats,r});if(draw()>=Math.min(1,r.spurtWisdomBase+r.spurtWisdomFactor*stats.wisdom))plan={...plan,startM:Math.min(d,Math.max(plan.startM,x+d/24)),kind:plan.kind+"-wisdom-delay"};return plan};
+ if(r.spurtModel!=="candidate-list-v2")return legacy();
+ const late=target(b,stats.speed,2,r),cap=Math.max(late,(late+.01*b)*r.spurtSpeedFactor+Math.sqrt(500*stats.speed)*r.distanceSpeed*.002+Math.pow(450*stats.guts,.597)*.0001),remaining=Math.max(0,d-x-r.spurtReserveM);
+ const costRate=u=>drain(u,b,stats.guts,2,r)/u,slow=costRate(late),budget=hp;
+ if(remaining===0||costRate(cap)*remaining<=budget)return {startM:x,targetMps:cap,kind:"v2-max"};
+ if(slow*remaining>=budget)return {startM:d,targetMps:late,kind:"v2-insufficient"};
+ const candidates=[];
+ for(let u=cap;u>late+1e-8;u-=r.spurtStep){
+   const extra=costRate(u)-slow,fast=extra>0?Math.min(remaining,Math.max(0,(budget-slow*remaining)/extra)):remaining;
+   const startM=Math.max(x,d-r.spurtReserveM-fast),finishEstimate=(startM-x)/late+(d-startM)/u;
+   if(fast>1e-8)candidates.push({startM,targetMps:u,kind:"v2-candidate",finishEstimate});
+ }
+ candidates.push({startM:d,targetMps:late,kind:"v2-base-only",finishEstimate:(d-x)/late});
+ candidates.sort((a,b)=>a.finishEstimate-b.finishEstimate);
+ const prob=Math.max(0,Math.min(1,r.spurtWisdomBase+r.spurtWisdomFactor*stats.wisdom));
+ for(const c of candidates)if(draw()<prob)return c;
+ return candidates.at(-1);
+}
+function conditionStateExtras(x,d,env){
+ return {racePhase:x<d/6?0:x<2*d/3?1:x<5*d/6?2:3,distanceRatio:x/d,remainingRatio:(d-x)/d,isCorner:env.corner>0,isStraight:env.straight>0};
+}
+
 function validateCondition(n,depth=0){if(!n||typeof n!=="object"||depth>32)throw Error("invalid condition");if(n.op==="true")return;if(["all","any"].includes(n.op)){if(!Array.isArray(n.args)||!n.args.length)throw Error("invalid group");n.args.forEach(a=>validateCondition(a,depth+1));return}if(n.op==="not"){validateCondition(n.arg,depth+1);return}
- const fields=["phase","section","distanceM","remainingM","elapsedS","hpRatio","speedMps","gradePercent","corner","straight","finalStraight","strategy","surface","spurt"];
+ const fields=["phase","section","distanceM","remainingM","elapsedS","hpRatio","speedMps","gradePercent","corner","straight","finalStraight","strategy","surface","spurt","racePhase","distanceRatio","remainingRatio","isCorner","isStraight"];
  if(!fields.includes(n.field)||!["eq","ne","lt","lte","gt","gte"].includes(n.op))throw Error("unsupported condition "+(n.field??n.op));
- if(["strategy","surface","finalStraight","spurt"].includes(n.field)){if(!["eq","ne"].includes(n.op)||(["finalStraight","spurt"].includes(n.field)?typeof n.value!=="boolean":typeof n.value!=="string"))throw Error("invalid literal")}else number(n.value,"condition literal")}
+ if(["strategy","surface","finalStraight","spurt","isCorner","isStraight"].includes(n.field)){if(!["eq","ne"].includes(n.op)||(["finalStraight","spurt","isCorner","isStraight"].includes(n.field)?typeof n.value!=="boolean":typeof n.value!=="string"))throw Error("invalid literal")}else number(n.value,"condition literal")}
 
 function matchCondition(n,s){switch(n.op){case "true":return true;case "all":return n.args.every(a=>matchCondition(a,s));case "any":return n.args.some(a=>matchCondition(a,s));case "not":return !matchCondition(n.arg,s);case "eq":return s[n.field]===n.value;case "ne":return s[n.field]!==n.value;case "lt":return s[n.field]<n.value;case "lte":return s[n.field]<=n.value;case "gt":return s[n.field]>n.value;case "gte":return s[n.field]>=n.value;default:throw Error("unknown condition")}}
 
-function prepareSkills(skills,d,seed,w){
+function prepareSkills(skills,d,seed,w,options={}){
  const ids=new Set();return [...skills].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(k=>{
- if(typeof k.id!=="string"||!k.id||ids.has(k.id))throw Error("duplicate/invalid skill");ids.add(k.id);validateCondition(k.condition);
+ if(typeof k.id!=="string"||!k.id||ids.has(k.id))throw Error("duplicate/invalid skill");ids.add(k.id);(options.validateCondition??validateCondition)(k.condition);
  if(!Array.isArray(k.effects)||!k.effects.length)throw Error("empty effects");
- for(const e of k.effects){if(!["targetSpeed","acceleration","instantSpeed","recovery"].includes(e.kind))throw Error("unsupported effect "+e.kind);number(e.amount,"amount",-100,100);if(e.kind==="recovery")number(e.amount,"recovery",0,1);else number(e.durationS,"durationS",.000001,600);if(e.group!==undefined&&(typeof e.group!=="string"||!e.group||e.kind==="recovery"))throw Error("invalid group")}
+ for(const e of k.effects){if(options.validateEffect){options.validateEffect(e);continue}if(e.target!==undefined&&e.target!=="self")throw Error("opponent effect unsupported in solo");if(!["targetSpeed","acceleration","instantSpeed","recovery"].includes(e.kind))throw Error("unsupported effect "+e.kind);number(e.amount,"amount",-100,100);if(e.kind==="recovery")number(e.amount,"recovery",0,1);else number(e.durationS,"durationS",.000001,600);if(e.group!==undefined&&(typeof e.group!=="string"||!e.group||e.kind==="recovery"))throw Error("invalid group")}
  const draw=random(seed,"skill:"+k.id),prob=number(k.activationProbability??Math.max(.2,Math.min(1,1-90/w)),"prob",0,1);let window=null;
  if(k.window){const start=number(k.window.startM,"window start",0,d),end=number(k.window.endM,"window end",0,d);if(start>=end)throw Error("invalid window");window={trigger:start+draw()*(end-start),end}}
  const max=number(k.maxActivations??1,"max activations",1,100),cooldown=number(k.cooldownS??0,"cooldown",0,10000);if(!Number.isInteger(max)||max>1&&(cooldown<=0||window))throw Error("repeat requires positive cooldown and no window");
@@ -51,6 +74,19 @@ function prepareSkills(skills,d,seed,w){
  })}
 
 function combineEffects(active){const out={targetSpeed:0,acceleration:0,instantSpeed:0},groups=new Map();for(const e of active){if(e.group===undefined)out[e.kind]+=e.amount;else {const key=e.kind+"\0"+e.group,old=groups.get(key);if(!old||Math.abs(e.amount)>Math.abs(old.amount))groups.set(key,e)}}for(const e of groups.values())out[e.kind]+=e.amount;return out}
+
+function motionIntent({v,hp,dash,sprint,plan,noise,grade,down,active,b,stats,r,ph,targetDelta=0,speedCap=Infinity,accelDelta=0,decelOverride}){
+ const depleted=hp<=0,fx=combineEffects(active),gradeDelta=grade>0?-r.uphillPenalty*grade/stats.power:down?r.downhillBase+Math.abs(grade)*r.downhillGradeFactor:0;
+ const goal=Math.max(.1,Math.min(speedCap,depleted?r.starvedTarget:dash?r.dashEndSpeed:(sprint?plan.targetMps:target(b,stats.speed,ph,r))+noise+gradeDelta+fx.targetSpeed+targetDelta));
+ const a=depleted?r.starvedDecel:v<=goal?Math.max(0,.0006*Math.sqrt(500*stats.power)*r.accel[ph]*r.distanceAccel*r.surfaceAccel*(grade>0?r.uphillAccelFactor:1)+fx.acceleration+accelDelta+(dash?r.dashAccel:0)):(decelOverride??r.decel[ph]);
+ return {goal,a,instantSpeed:fx.instantSpeed};
+}
+function advanceMotion({v,hp,x,d,h,b,guts,ph,r,down,intent,hpMultiplier=1}){
+ const {goal,a,instantSpeed}=intent;
+ const nv=v<=goal?Math.min(goal,v+a*h):Math.max(goal,v-a*h),actual=Math.max(.1,v+instantSpeed),nextActual=Math.max(.1,nv+instantSpeed),dx=(actual+nextActual)*.5*h;
+ const fraction=Math.min(1,(d-x)/dx),step=h*fraction,nx=Math.min(d,x+dx*fraction),avg=actual+(nextActual-actual)*fraction/2;
+ return {step,x:nx,v:v+(nv-v)*fraction,hp:Math.max(0,hp-drain(avg,b,guts,ph,r,down)*step*hpMultiplier),actualSpeed:avg};
+}
 
 function runRace(input){
  if(input.mode!=="benchmark")throw Error("current/future not certified");const c=input.course,d=number(c.distanceM,"distance",1,10000),r=validateRules(input.rules),stats=input.stats;
@@ -64,21 +100,18 @@ function runRace(input){
  const ph=x<d/6?0:x<2*d/3?1:2,sec=Math.min(23,Math.floor(x/d*24)),env=courseAt(c,x);
  if(sec!==section){section=sec;noise=(stats.wisdom*Math.log10(stats.wisdom*.1)*r.sectionNoiseScale-r.sectionNoiseWidth*sectionDraw())*b}
  if(env.grade>=0)down=false;if(t+1e-9>=nextDown){if(env.grade<0)down=down?downDraw()>=r.downhillExitProbability:downDraw()<Math.min(1,stats.wisdom*r.downhillEnterPerWisdom);nextDown+=1}
- if(ph===2&&!plan){plan=planSpurt({d,x,hp,b,stats,r});if(spurtDraw()>=Math.min(1,r.spurtWisdomBase+r.spurtWisdomFactor*stats.wisdom))plan={...plan,startM:Math.min(d,Math.max(plan.startM,x+d/24)),kind:plan.kind+"-wisdom-delay"};record({type:"spurtPlan",...plan})}
- const state={phase:ph,section:sec,distanceM:x,remainingM:d-x,elapsedS:t,hpRatio:hp/initialHp,speedMps:v,gradePercent:env.grade,corner:env.corner,straight:env.straight,finalStraight:env.finalStraight,strategy:input.strategy??"pace",surface:String(c.terrain),spurt:!!(plan&&x>=plan.startM&&hp>0)};
+ if(ph===2&&!plan){plan=selectSpurt({d,x,hp,b,stats,r,draw:spurtDraw});record({type:"spurtPlan",...plan})}
+ const state={phase:ph,section:sec,distanceM:x,remainingM:d-x,elapsedS:t,hpRatio:hp/initialHp,speedMps:v,gradePercent:env.grade,corner:env.corner,straight:env.straight,finalStraight:env.finalStraight,strategy:input.strategy??"pace",surface:String(c.terrain),spurt:!!(plan&&x>=plan.startM&&hp>0),...conditionStateExtras(x,d,env)};
  active=active.filter(e=>e.until>t+1e-9);
  for(const a of skills){if(a.expired||!a.eligible||a.count>=a.max||t+1e-9<a.next)continue;if(a.window&&x>=a.window.end){a.expired=true;continue}if(a.window&&x<a.window.trigger||!matchCondition(a.k.condition,state))continue;
- a.count++;a.next=t+a.cooldown;let recovered=0;for(const e of a.k.effects){if(e.kind==="recovery"){const before=hp;hp=Math.min(initialHp,hp+e.amount*initialHp);recovered+=hp-before}else active.push({...e,until:t+e.durationS})}record({type:"skill",id:a.k.id,recovered,count:a.count})}
- const depleted=hp<=0;if(depleted&&starvedAt===null)starvedAt=t;if(dash&&(v>=r.dashEndSpeed||depleted))dash=false;
+ a.count++;a.next=t+a.cooldown;let recovered=0;for(const e of a.k.effects){if(e.kind==="recovery"){const before=hp;hp=Math.min(initialHp,hp+e.amount*initialHp);recovered+=hp-before}else active.push({...e,until:t+e.durationS})}record({type:"skill",id:a.k.id,recovered,count:a.count});if(recovered>0&&ph===2&&r.spurtModel==="candidate-list-v2"){plan=selectSpurt({d,x,hp,b,stats,r,draw:spurtDraw});record({type:"spurtReplan",...plan})}}
+ const depleted=hp<=0;if(depleted&&starvedAt===null)starvedAt=t;if(dash&&(v>=r.dashEndSpeed||depleted)){dash=false;if(r.minimumSpeedAfterDash)v=Math.max(v,r.starvedTarget)}
  const sprint=!!(plan&&x>=plan.startM&&!depleted);if(sprint&&spurtTime===null)spurtTime=t;
- const fx=combineEffects(active),gradeDelta=env.grade>0?-r.uphillPenalty*env.grade/stats.power:down?r.downhillBase+Math.abs(env.grade)*r.downhillGradeFactor:0;
- const goal=Math.max(.1,depleted?r.starvedTarget:dash?r.dashEndSpeed:(sprint?plan.targetMps:target(b,stats.speed,ph,r))+noise+gradeDelta+fx.targetSpeed);
- const a=depleted?r.starvedDecel:v<=goal?Math.max(0,.0006*Math.sqrt(500*stats.power)*r.accel[ph]*r.distanceAccel*r.surfaceAccel*(env.grade>0?r.uphillAccelFactor:1)+fx.acceleration+(dash?r.dashAccel:0)):r.decel[ph];
+ const intent=motionIntent({v,hp,dash,sprint,plan,noise,grade:env.grade,down,active,b,stats,r,ph});
  let h=Math.min(dt,r.maxTimeS-t);for(const e of active)if(e.until>t+1e-9)h=Math.min(h,e.until-t);
- const nv=v<=goal?Math.min(goal,v+a*h):Math.max(goal,v-a*h),actual=Math.max(.1,v+fx.instantSpeed),nextActual=Math.max(.1,nv+fx.instantSpeed),dx=(actual+nextActual)*.5*h;
- const fraction=Math.min(1,(d-x)/dx),step=h*fraction,nx=Math.min(d,x+dx*fraction),avg=actual+(nextActual-actual)*fraction/2;hp=Math.max(0,hp-drain(avg,b,stats.guts,ph,r,down)*step);
+ const next=advanceMotion({v,hp,x,d,h,b,guts:stats.guts,ph,r,down,intent}),step=next.step,nx=next.x;hp=next.hp;
  for(let j=1;j<=2;j++){const boundary=j===1?d/6:2*d/3;if(phaseTimes[j]===null&&nx>=boundary)phaseTimes[j]=t+step*(boundary-x)/(nx-x)}
- t+=step;x=nx;v+=(nv-v)*fraction;if(input.trace)trace.push({t,x,v,hp});
+ t+=step;x=nx;v=next.v;if(input.trace)trace.push({t,x,v,hp});
  }
  if(x<d)throw Error("did not finish");
  return {mode:"benchmark",rulesId:r.id,seed,finishTimeS:t,initialHp,remainingHp:hp,phaseTimes,spurtTime,starvedAt,plan,events,trace:input.trace?trace:undefined,simulationReady:false,assumptions:["candidate course, explicit grade decoder, caller-supplied coefficients","spurt HP envelope and heuristic wisdom delay","fixed-step approximate integration, no opponents or exact client ordering","no KR certification"]}
@@ -131,4 +164,4 @@ function tests(){
  return {checks:count,baseTime:r.finishTimeS,skillTime:s.finishTimeS,baseRemainingHp:r.remainingHp,spurt:r.plan,convergenceS:Math.abs(finer.finishTimeS-r.finishTimeS),paired:comp}
 }
 
-export {compileCourse,courseAt,planSpurt,validateCondition,matchCondition,runRace,compareTrials,fixture,tests};
+export {compileCourse,courseAt,planSpurt,validateCondition,matchCondition,runRace,compareTrials,fixture,tests,number,random,validateRules,target,drain,prepareSkills,combineEffects,motionIntent,advanceMotion,selectSpurt,conditionStateExtras};
