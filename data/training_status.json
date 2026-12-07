@@ -1,0 +1,31 @@
+{
+  "asOf": "2026-12-07",
+  "status": "partial",
+  "KR": {
+    "characters": 276,
+    "supports": 572,
+    "links": 9676,
+    "unresolved": 0,
+    "sourceReleasedCharacters": 219,
+    "sourceReleasedSupports": 475
+  },
+  "JP": {
+    "characters": 276,
+    "supports": 572,
+    "links": 9690,
+    "unresolved": 0
+  },
+  "shared": {
+    "inheritedIds": 276,
+    "evolutionParents": 359,
+    "supportEffectRows": 5263
+  },
+  "missing": "24 optional source payloads; factors, affinity, scenario and future prediction data not yet integrated",
+  "notes": [
+    "Indexes are local research candidates, not certified patch or release data. Raw and derived records not committed.",
+    "training_index.py INPUT OUTPUT --as-of 2026-12-07; input must contain umamusume.json and matching payloads. Optional payloads currently inventoried only.",
+    "refresh_manifest.py --previous OLD --current NEW --cache EXTERNAL_DIR; omit --current for live manifest. --download --key KEY opt-in; no scheduler installed.",
+    "Offline manifest diff: 294 unchanged on same manifest, synthetic added/removed/changed and unsafe key rejection passed; live refresh not tested.",
+    "Contract payload expansion and actual optimizer integration require supervisor/trainer approval."
+  ]
+}
