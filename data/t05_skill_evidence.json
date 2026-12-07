@@ -1,0 +1,642 @@
+{
+  "asOf": "2026-12-07",
+  "status": "T05-A/C research handoff ready; product certification blocked",
+  "patchId": null,
+  "simulationReady": false,
+  "reproduction": {
+    "command": "node tools/ingest/t05_audit.mjs KR_DATASET RAW_DIR contracts/j01/bridge.mjs KYOTO_ROWS PRIVATE_AUDIT_JSON",
+    "executed": true,
+    "auditBlob": "ceafbfa509c74f6da724b82cf0f0aba1a9534815",
+    "bridgeBlob": "f182ecf071035341b5ad6e42e6eb4b1ff8fa5aaa",
+    "multiEngineBlob": "d34bb8c3acda33de3d68ea85c256f76304f84124",
+    "datasetSHA256": "20e290ad0e370282d4538d5675815af9976bdf19e09e5d4aa3f3333c7fe01be9",
+    "manifestSHA256": "058f728ccdf2f2054cdbbbb18432f705f105cbe8e6bb108a76596e644a3f9d34",
+    "rawHashes": {
+      "skills": "f2ab2c3918773f64cc943e5a62328560b38f6102947195f490a28314f5b54b9b",
+      "krSkills": "6df9454d18d460a0ae7b87ba21a93fcd011c4a0994c7442445a262470b3af2e9",
+      "conditions": "d4a9b126c17547915c7e0d204c4df96849387c01705cb7350f80fe293836f885",
+      "conditionValues": "555a6ea09b46f9caf3fbf7bf913eba94677aef40347995dab469acf7a2cd03bf",
+      "effectValues": "57b039fb1c2138009c40de3cf8300d1d4ac31c1a3db3a13347619232a17ae3c6",
+      "tracks": "c056cc80d9c1fcbbe863464e8a0c130abd80f788bb9438bef757e522f9131bea"
+    },
+    "checks": "all 1976 P03 candidates match raw common + ko overlay and historical groups; source hashes; exact canonical bridge; two course geometry records. No new race run. Raw data and full external tables kept private."
+  },
+  "coverage": {
+    "denominator": "1976 top-level skill records, not certified released skills; excludes 276 distinct inherited IDs (298 parent occurrences, zero top-level overlap, zero differing inherited group sets). Combined ID universe 2252; no inherited runtime probe.",
+    "groups": 2403,
+    "effectRows": 2994,
+    "usedConditionFields": 136,
+    "effectTypes": 29,
+    "explicitUnreleased": 226,
+    "notExplicitlyUnreleased": 1750,
+    "historicalConflicts": 181,
+    "nonUnreleasedNonConflict": 1569,
+    "all": {
+      "rank": 159,
+      "rankRate": 698,
+      "rankContinuous": 22,
+      "anyRank": 832,
+      "relative": 458,
+      "rankOrRelative": 1103,
+      "explicitTarget": 95,
+      "negativeEffect": 210,
+      "targetNegative": 73,
+      "compound": 511,
+      "multipleGroups": 426,
+      "precondition": 146,
+      "or": 304,
+      "dynamic": 57,
+      "cooldown": 59,
+      "activationNot1": 543
+    },
+    "notExplicitlyUnreleasedCounts": {
+      "rank": 154,
+      "rankRate": 604,
+      "anyRank": 732,
+      "relative": 416,
+      "rankOrRelative": 978,
+      "explicitTarget": 92,
+      "targetNegative": 73,
+      "compound": 461,
+      "multipleGroups": 326,
+      "precondition": 96,
+      "or": 247,
+      "dynamic": 53,
+      "cooldown": 57,
+      "activationNot1": 497
+    },
+    "currentShapeProbe": {
+      "kyoto": 24,
+      "sapporo": 20,
+      "union": 24,
+      "approvedNew": 0,
+      "meaning": "Calls canonical bridge using explicitly labeled hypothetical review placeholders; not reviewed, not actual course applicability or complete execution. 1.21%/1.01% of top-level denominator."
+    },
+    "screeningPackages": [
+      {
+        "level": 1,
+        "count": 427,
+        "allPct": 21.61,
+        "candidatePct": 24.4,
+        "scope": "rank and race context/random fields, OR syntax; single group, single effect 9/21/27/31"
+      },
+      {
+        "level": 2,
+        "count": 532,
+        "allPct": 26.92,
+        "candidatePct": 30.4,
+        "scope": "relative fields, HP, preconditions, cooldown"
+      },
+      {
+        "level": 3,
+        "count": 590,
+        "allPct": 29.86,
+        "candidatePct": 33.71,
+        "scope": "multi-effect within single group, negative explicit targets 9/10/18 only"
+      },
+      {
+        "level": 4,
+        "count": 703,
+        "allPct": 35.58,
+        "candidatePct": 40.17,
+        "scope": "add codes 22/28"
+      }
+    ],
+    "screeningCaveat": "Lexical/shape filter counts only, not implementation estimates or guaranteed upper bounds. No availability certification, no per-course applicability; unreleased, historical conflicts, activation!=1, multiple groups, dynamic scaling, unsupported targets and mixed timing excluded. Nested/overlapping categories. See script for exact predicate."
+  },
+  "conditionEvidence": {
+    "sources": [
+      "https://gametora.com/umamusume/skill-condition-viewer?skill=100211",
+      "https://umamusu.wiki/Game:Mechanics"
+    ],
+    "items": [
+      {
+        "fields": [
+          "order",
+          "order_rate"
+        ],
+        "meaning": "order = one-based rank; rate comparison uses rank against round(N*p/100), not rank/N. Half-up at positive half boundaries from GameTora example.",
+        "tests": [
+          {
+            "n": 9,
+            "p": 50,
+            "le": [
+              1,
+              5
+            ],
+            "gt": [
+              6,
+              9
+            ]
+          },
+          {
+            "n": 12,
+            "p": 50,
+            "le": [
+              1,
+              6
+            ],
+            "gt": [
+              7,
+              12
+            ]
+          },
+          {
+            "n": 9,
+            "p": 70,
+            "le": [
+              1,
+              6
+            ]
+          },
+          {
+            "n": 12,
+            "p": 70,
+            "le": [
+              1,
+              8
+            ]
+          },
+          {
+            "n": 9,
+            "pRange": [
+              65,
+              70
+            ],
+            "ranks": [
+              6
+            ]
+          },
+          {
+            "n": 12,
+            "pRange": [
+              65,
+              70
+            ],
+            "ranks": [
+              8
+            ]
+          }
+        ],
+        "gap": "P08 rankRatio continuous fraction; retain raw operator and round threshold; no contract edits."
+      },
+      {
+        "fields": [
+          "order_rate_inXX_continue",
+          "order_rate_outXX_continue"
+        ],
+        "meaning": "persistent rank condition after first 5s, not instant rank",
+        "gap": "per-condition history and exact reset semantics"
+      },
+      {
+        "fields": [
+          "distance_diff_top",
+          "distance_diff_top_float",
+          "distance_diff_rate",
+          "bashin_diff_infront",
+          "bashin_diff_behind"
+        ],
+        "meaning": "separate whole-metre leader gap, decimetre leader gap, relative pack-position and adjacent-gap conditions; verify per-field truncation and length metric",
+        "gap": "do not reuse single gapLeaderM for all"
+      },
+      {
+        "fields": [
+          "near_count",
+          "near_infront_count",
+          "infront_near_lane_time",
+          "behind_near_lane_time",
+          "behind_near_lane_time_set1",
+          "blocked_front_continuetime",
+          "blocked_side_continuetime"
+        ],
+        "meaning": "distinct spatial regions/timers; near_count within 3m and 3 lanes either side, lane defined as track width/18 per GameTora; near_infront_count within 2.5m ahead",
+        "gap": "P08 nearbyOpponents uses approximate longitudinal threshold; all other runners and lane geometry required; exact timer boundary/reset pending"
+      },
+      {
+        "fields": [
+          "is_overtake",
+          "overtake_target_time",
+          "overtake_target_no_order_up_time",
+          "change_order_onetime",
+          "change_order_up_middle",
+          "change_order_up_end_after",
+          "change_order_up_finalcorner_after"
+        ],
+        "meaning": "catch-up target versus being targeted versus rank-change and phase-specific counters; wiki catch-up target visible ahead 1–20m, catchable within 15s plus speed conditions",
+        "gap": "cumulative overtakes insufficient"
+      },
+      {
+        "fields": [
+          "running_style_count_same",
+          "running_style_count_*_otherself",
+          "activate_count_all_team"
+        ],
+        "meaning": "same style counts include self where specified; otherself excludes self, not entire team; team skill count separate",
+        "gap": "P08 opponent-style count excludes team and cannot be substituted"
+      },
+      {
+        "fields": [
+          "@",
+          "&",
+          "precondition",
+          "is_activate_other_skill_detail",
+          "cd"
+        ],
+        "meaning": "OR branches, AND predicates, precondition latch, group activation relation, cooldown metadata",
+        "gap": "evaluate exact per-group semantics and precedence; do not flatten groups or silently ignore cooldown"
+      }
+    ]
+  },
+  "effectEvidence": {
+    "source": "https://umamusu.wiki/Module:Game/Skills/Data/Effects/Values",
+    "mechanics": "https://umamusu.wiki/Game:Mechanics",
+    "status": "24/29 labels corroborated by community dictionary, not KR build certification; units only as explicitly verified in reviewed cases. Unknown codes blocked.",
+    "codes": {
+      "1": {
+        "skills": 107,
+        "meaning": "speed stat",
+        "approved": "not approved"
+      },
+      "2": {
+        "skills": 78,
+        "meaning": "stamina stat",
+        "approved": "not approved"
+      },
+      "3": {
+        "skills": 51,
+        "meaning": "power stat",
+        "approved": "not approved"
+      },
+      "4": {
+        "skills": 18,
+        "meaning": "guts stat",
+        "approved": "not approved"
+      },
+      "5": {
+        "skills": 33,
+        "meaning": "wisdom stat",
+        "approved": "not approved"
+      },
+      "6": {
+        "skills": 1,
+        "meaning": "runaway",
+        "approved": "not approved"
+      },
+      "8": {
+        "skills": 34,
+        "meaning": "visibility",
+        "approved": "not approved"
+      },
+      "9": {
+        "skills": 320,
+        "meaning": "HP recovery; negative targeted effect is HP damage",
+        "approved": "J01 narrow self-only reviewed patterns"
+      },
+      "10": {
+        "skills": 7,
+        "meaning": "reaction time",
+        "approved": "not approved"
+      },
+      "13": {
+        "skills": 4,
+        "meaning": "panic duration",
+        "approved": "not approved"
+      },
+      "14": {
+        "skills": 5,
+        "meaning": "start delay",
+        "approved": "not approved"
+      },
+      "21": {
+        "skills": 54,
+        "meaning": "current speed",
+        "approved": "not approved"
+      },
+      "22": {
+        "skills": 335,
+        "meaning": "current speed with natural deceleration; expiry differs from 21",
+        "approved": "not approved"
+      },
+      "27": {
+        "skills": 1088,
+        "meaning": "target speed",
+        "approved": "J01 narrow self-only reviewed patterns"
+      },
+      "28": {
+        "skills": 39,
+        "meaning": "lane movement speed",
+        "approved": "not approved"
+      },
+      "29": {
+        "skills": 4,
+        "meaning": "panic chance",
+        "approved": "not approved"
+      },
+      "31": {
+        "skills": 402,
+        "meaning": "acceleration",
+        "approved": "J01 narrow self-only reviewed patterns"
+      },
+      "32": {
+        "skills": 11,
+        "meaning": "all stats",
+        "approved": "not approved"
+      },
+      "35": {
+        "skills": 2,
+        "meaning": "lane target",
+        "approved": "not approved"
+      },
+      "37": {
+        "skills": 1,
+        "meaning": "random rare-skill activation",
+        "approved": "not approved"
+      },
+      "38": {
+        "skills": 1,
+        "meaning": "debuff immunity",
+        "approved": "not approved"
+      },
+      "41": {
+        "skills": 2,
+        "meaning": null,
+        "approved": "not approved"
+      },
+      "42": {
+        "skills": 1,
+        "meaning": null,
+        "approved": "not approved"
+      },
+      "48": {
+        "skills": 11,
+        "meaning": null,
+        "approved": "not approved"
+      },
+      "49": {
+        "skills": 1,
+        "meaning": null,
+        "approved": "not approved"
+      },
+      "50": {
+        "skills": 1,
+        "meaning": null,
+        "approved": "not approved"
+      },
+      "501": {
+        "skills": 1,
+        "meaning": "old challenge match bonus",
+        "approved": "not approved"
+      },
+      "502": {
+        "skills": 6,
+        "meaning": "challenge match status bonus",
+        "approved": "not approved"
+      },
+      "503": {
+        "skills": 6,
+        "meaning": "challenge match motivation bonus",
+        "approved": "not approved"
+      }
+    },
+    "targetCodes": {
+      "2": "all",
+      "4": "field of view; detail is cap",
+      "7": "ahead of absolute position; verify",
+      "9": "ahead; detail is max targets",
+      "10": "behind; detail is max targets",
+      "11": "same team",
+      "18": "running style, detail 1–4",
+      "19": "wiki ahead panicked; KR naming/direction cross-check required",
+      "20": "wiki behind panicked; KR naming/direction cross-check required",
+      "21": "panicked style",
+      "22": "character ID",
+      "23": "activating recovery",
+      "24": null
+    },
+    "targetPolicy": "13 target codes, 27 code/detail pairs, 103 target effect rows. Detail is typed per target code, never automatic rangeM. Wiki says teammates may count toward cap but are excluded from debuff effect; P08 excludes them before selection. Verify mode/patch, order, range and cap with fixtures. No automatic approval."
+  },
+  "priorityCases": [
+    {
+      "id": "skill:100271",
+      "name": "레츠 아나볼릭!",
+      "course": "Kyoto",
+      "facts": "65–70% rank, late corner, accel 0.4 m/s² base 4s; inherited 900271 separate. 9=6th,12=8th.",
+      "source": "https://uma.inven.co.kr/db/skill/100271",
+      "historicalMatch": true
+    },
+    {
+      "id": "skill:201151",
+      "name": "독점력",
+      "course": "Kyoto",
+      "facts": "medium late random, >50%, target9 cap18, current speed -0.25m/s base3s. No range inference.",
+      "source": "https://uma.inven.co.kr/db/skill/201151",
+      "historicalMatch": true
+    },
+    {
+      "id": "skill:200831",
+      "name": "도주 견제",
+      "course": "both",
+      "facts": "other front-runner present, early random after 5s; target18 detail1, -1% max HP, instantaneous.",
+      "source": "https://uma.inven.co.kr/db/skill/200831",
+      "historicalMatch": true
+    },
+    {
+      "id": "skill:201222",
+      "name": "스태미나 이터",
+      "course": "Sapporo",
+      "facts": "long middle random, order>=5, target9 cap5 -0.5% max HP and self +1.5%, simultaneous compound; not conserved transfer.",
+      "source": "https://uma.inven.co.kr/db/skill/201222",
+      "historicalMatch": true
+    },
+    {
+      "id": "skill:200491",
+      "name": "논스톱 걸",
+      "course": "both",
+      "facts": "candidate front proximity timer vs historical blocked-front timer, accel plus lane speed, base3s, cooldown metadata 30s base; conflict stays blocked.",
+      "source": "https://uma.inven.co.kr/db/skill/200491",
+      "historicalMatch": false
+    },
+    {
+      "id": "skill:201412",
+      "name": "십만 마력",
+      "course": "Kyoto",
+      "facts": "candidate random uphill base2.4s vs historical slope condition base1.8s; conflict stays blocked.",
+      "historicalMatch": false
+    },
+    {
+      "id": "skill:202711",
+      "name": "결정적인 한 수",
+      "course": "Kyoto",
+      "facts": "pace/late OR branches, final corner, >=600m remaining, rank <=70%, accel 0.4 base0.9s; historical absent."
+    },
+    {
+      "id": "skill:202081",
+      "name": "기사회생",
+      "course": "Kyoto",
+      "facts": "medium late first-half random, rank >=40%, accel 0.4 base1.8s; historical absent."
+    },
+    {
+      "id": "skill:200641",
+      "name": "육박하는 그림자",
+      "course": "Sapporo",
+      "facts": "end runner, last spurt straight, accel 0.4 base0.9s; no distance restriction in group.",
+      "historicalMatch": true
+    }
+  ],
+  "krPatch": {
+    "status": "partially corroborated, exact effective dates/build unknown",
+    "evidence": [
+      {
+        "date": "2023-06-15",
+        "source": "https://www.inven.co.kr/board/uma/5848/506",
+        "scope": "historical KR update notice repost: non-stop girl activation loosened; ten-man-riki activation position changed; tricks and strategy panic skills adjusted. Does not identify later raw groups or current build."
+      },
+      {
+        "date": "2026-06-15",
+        "source": "https://www.kakaogamescorp.com/news/press/detail/2350",
+        "scope": "official KR content update, not race-rule/master-data version"
+      },
+      {
+        "source": "https://uma.inven.co.kr/db/skill/200491",
+        "scope": "Korean database cross-check supports newer proximity condition, not exact effective date"
+      }
+    ],
+    "policy": "Do not infer current patch from anniversary or wiki; 181 conflicts stay isolated. Unknown release isn't released. No raw updates."
+  },
+  "external": {
+    "kyoto": {
+      "courseId": "course:10807",
+      "distance": 2000,
+      "fieldSize": 9,
+      "courseConditions": "turf, right, firm, sunny, autumn per event listing",
+      "eventDateCandidate": "2027-01-11",
+      "eventSource": "https://gametora.com/ko/umamusume/events/champions-meeting",
+      "reference": "https://docs.google.com/spreadsheets/d/1vvCcVrpD8z4m83KV0rie74CQCc4aVQI4k4GcPtrQ4C0/edit#gid=1359498161",
+      "authorPost": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6274279",
+      "rows": 238,
+      "unique": 203,
+      "ambiguous": 35,
+      "unmatched": 0,
+      "uniqueTopLevelRank": 61,
+      "uniqueTopLevelRelative": 38,
+      "uniqueTopLevelCompound": 32,
+      "uniqueShapeProbe": 5,
+      "uniqueProposed": [
+        72,
+        86,
+        88,
+        110
+      ],
+      "sourceSHA256": "077fbb31500e9329c91fac639b2b29cd943eafa1e610625371581e0fa05799a4",
+      "jpCounterpart": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10807/effects/betweener",
+      "crossSourceMatchingSamples": [
+        [
+          "레츠 아나볼릭!",
+          2.83
+        ],
+        [
+          "기사회생",
+          2.45
+        ],
+        [
+          "논스톱 걸",
+          1.54
+        ],
+        [
+          "중반 달인",
+          0.28
+        ],
+        [
+          "마음을 짊어지고",
+          0.26
+        ]
+      ],
+      "relationship": "Exact selected matches suggest reused source or shared calculation. Treat as potentially dependent, not independent samples. Author future pickups mentioned; source calculation version not KR verified.",
+      "stats": null,
+      "aptitudes": null,
+      "activation": null,
+      "seed": null,
+      "trials": null,
+      "opponents": null,
+      "metric": null,
+      "patch": null
+    },
+    "sapporo": {
+      "courseId": "course:10105",
+      "distance": 2600,
+      "fieldSize": 12,
+      "courseConditions": "turf, right, summer, random weather and ground per event listing",
+      "eventDateCandidate": "2026-12-04 to 2026-12-13",
+      "eventSource": "https://gametora.com/ko/umamusume/events/league-of-heroes",
+      "krIndex": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6137918",
+      "krSourcePosts": [
+        "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6251709",
+        "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6260284",
+        "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6260610"
+      ],
+      "krNumericRowsObtained": 0,
+      "jpReferences": [
+        {
+          "style": "front",
+          "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/runner",
+          "sample": [
+            "長距離直線○",
+            0.47
+          ]
+        },
+        {
+          "style": "pace",
+          "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/leader",
+          "sample": [
+            "怪物",
+            3.62
+          ]
+        },
+        {
+          "style": "late",
+          "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/betweener",
+          "sample": [
+            "長距離コーナー○",
+            0.49
+          ]
+        },
+        {
+          "style": "end",
+          "url": "https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/chaser",
+          "sample": [
+            "スリップストリーム",
+            0.41
+          ]
+        }
+      ],
+      "note": "JP snapshots from different cache dates, not KR patch or same context. No stats/seed/activation/metric/version verified. Korean numeric originals remain unavailable.",
+      "coursePriority": "late starts on straight near 1733m before corner around1800m; last straight around2334m. Straight acceleration / stamina / positioning priority."
+    },
+    "metricEvidence": {
+      "generator": "https://github.com/Ravenclaw5874/Auto-Bashin-Table-Generator/blob/main/Auto-Bashin-Table-Generator.user.js",
+      "generatorBlob": "406111ff2c347acfaf47f442e0df8e782eb78f2b",
+      "generatorMetric": "time_gain_seconds_times_10",
+      "J02Metric": "gap_m_at_first_finish / explicit metersPerLength",
+      "sameSourceProven": false,
+      "needed": [
+        "original table generator/version",
+        "race setup and all stats",
+        "aptitude and mood",
+        "activation probability and placement",
+        "seed/trials",
+        "opponent field/model",
+        "baseline skills",
+        "actual metric",
+        "KR patch"
+      ]
+    },
+    "externalCompared": 0,
+    "mae": null
+  },
+  "handoff": [
+    "Super: approve common rank threshold and relative state/target semantics before bridge changes.",
+    "Engine: rank 9/12 boundary tests, lane-specific timers, direction of catch-up, team cap selection, compound simultaneous effects, code22 expiry and code28 lane semantics. Keep unknowns fail closed.",
+    "Data: obtain official KR skill-effective dates/master build, original Sapporo KR table and Kyoto/U-tools calculation metadata. Distinguish JP future and KR current.",
+    "No contracts/core edits; audit only. No product readiness."
+  ]
+}
