@@ -55,10 +55,16 @@ function makeMulti(E){
  }
  function rankOrder(a,b){if(a.finish!==null||b.finish!==null){if(a.finish===null)return 1;if(b.finish===null)return -1;if(a.finish!==b.finish)return a.finish-b.finish;}return b.x-a.x||a.gate-b.gate}
  function snapshot(rows,p,d){
-  const ranked=[...rows].sort(rankOrder),out=new Map();
-  for(let i=0;i<ranked.length;i++){const u=ranked[i],live=ranked.filter(v=>v.id!==u.id&&v.finish===null),ahead=live.filter(v=>v.x>u.x||(v.x===u.x&&v.gate<u.gate)),same=ahead.filter(v=>v.lane===u.lane).sort((a,b)=>a.x-b.x||a.gate-b.gate),front=same[0]??null;
-   const opponents=live.filter(v=>!u.teamId||u.teamId!==v.teamId),near=opponents.filter(v=>Math.abs(v.x-u.x)<=p.nearbyM),behind=live.filter(v=>v.x<u.x),count=style=>opponents.filter(v=>v.strategy===style).length;
-   out.set(u.id,{rank:i+1,rankRatio:(i+1)/rows.length,gapAheadM:ahead.length?Math.min(...ahead.map(v=>Math.max(0,v.x-u.x))):d,gapLeaderM:Math.max(0,ranked[0].x-u.x),nearbyOpponents:near.length,blocked:!!(front&&front.x-u.x<=p.lookAheadM),overtakes:u.overtakes,lane:u.lane,fieldSize:rows.length,frontId:front?.id??null,opponentsAhead:opponents.filter(v=>v.x>u.x).length,opponentsBehind:opponents.filter(v=>v.x<u.x).length,opponentFrontCount:count("front"),opponentPaceCount:count("pace"),opponentLateCount:count("late"),opponentEndCount:count("end"),opponentRunawayCount:count("runaway"),blockedContinuousS:u.blockedContinuousS,gapBehindM:behind.length?Math.min(...behind.map(v=>u.x-v.x)):d});
+  const ranked=[...rows].sort(rankOrder),live=ranked.filter(v=>v.finish===null),out=new Map(),leader=ranked[0];
+  for(let i=0;i<ranked.length;i++){
+   const u=ranked[i];let gapAheadM=d,gapBehindM=d,front=null,nearbyOpponents=0,opponentsAhead=0,opponentsBehind=0;
+   const counts={front:0,pace:0,late:0,end:0,runaway:0};
+   for(const v of live){if(v.id===u.id)continue;const gap=v.x-u.x;
+    if(gap>0||gap===0&&v.gate<u.gate){gapAheadM=Math.min(gapAheadM,Math.max(0,gap));if(v.lane===u.lane&&(!front||v.x<front.x||v.x===front.x&&v.gate<front.gate))front=v;}
+    if(gap<0)gapBehindM=Math.min(gapBehindM,-gap);
+    if(!u.teamId||u.teamId!==v.teamId){counts[v.strategy]++;if(Math.abs(gap)<=p.nearbyM)nearbyOpponents++;if(gap>0)opponentsAhead++;if(gap<0)opponentsBehind++}
+   }
+   out.set(u.id,{rank:i+1,rankRatio:(i+1)/rows.length,gapAheadM,gapLeaderM:Math.max(0,leader.x-u.x),nearbyOpponents,blocked:!!(front&&front.x-u.x<=p.lookAheadM),overtakes:u.overtakes,lane:u.lane,fieldSize:rows.length,frontId:front?.id??null,opponentsAhead,opponentsBehind,opponentFrontCount:counts.front,opponentPaceCount:counts.pace,opponentLateCount:counts.late,opponentEndCount:counts.end,opponentRunawayCount:counts.runaway,blockedContinuousS:u.blockedContinuousS,gapBehindM});
   }
   return {ranked,byId:out};
  }
