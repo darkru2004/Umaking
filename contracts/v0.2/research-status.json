@@ -1,0 +1,104 @@
+{
+  "asOf": "2026-12-07",
+  "version": "0.2.0",
+  "researchOnly": true,
+  "engineBlob": "3537d460a0dbb922c8fbf04c0747f99a129d06b7",
+  "tableDraftBlob": "d22725c3a901ba601a2dcd243a79577d9f15855e",
+  "trainerMerged": true,
+  "checks": [
+    "P06 engine regression 21",
+    "trainer selftest and grandparent planner",
+    "four reviewed patterns calculated",
+    "rank condition blocked",
+    "KR conflict blocked",
+    "seed repeat",
+    "external comparison stays null",
+    "course distance guard maps medium",
+    "random window exact middle",
+    "reject live",
+    "reject different patch",
+    "reject geometry drift",
+    "reject missing illustrative conversion evidence",
+    "bad source SHA blocks row"
+  ],
+  "engineSelftest": 21,
+  "trainerSelftest": [
+    "20 assertions passed",
+    "grandparent planner passed"
+  ],
+  "pilot": {
+    "sourceMode": "historical local source fields for one skill + three reviewed PR pattern projections + two synthetic negative cases; not a full P03 data file",
+    "rows": [
+      {
+        "skillId": "skill:201412",
+        "status": "research_calculated",
+        "expectedLengths": 0.22221696855011716,
+        "confidenceInterval": [
+          0.19606266038248563,
+          0.2483712767177487
+        ],
+        "activationRate": 0.90625,
+        "meanGapM": 0.5555424213752929,
+        "meanTimeGainS": 0.02275053474555344
+      },
+      {
+        "skillId": "skill:202692",
+        "status": "research_calculated",
+        "expectedLengths": 0.4507595475799008,
+        "confidenceInterval": [
+          0.40849639311329705,
+          0.4930227020465045
+        ],
+        "activationRate": 0.9375,
+        "meanGapM": 1.1268988689497519,
+        "meanTimeGainS": 0.046147268075041215
+      },
+      {
+        "skillId": "skill:210292",
+        "status": "research_calculated",
+        "expectedLengths": 0.2204762581868437,
+        "confidenceInterval": [
+          0.17940614557870685,
+          0.2615463707949805
+        ],
+        "activationRate": 0.78125,
+        "meanGapM": 0.5511906454671092,
+        "meanTimeGainS": 0.02256545086505124
+      },
+      {
+        "skillId": "skill:202792",
+        "status": "research_calculated",
+        "expectedLengths": 0.23299515846434246,
+        "confidenceInterval": [
+          0.17747261281653592,
+          0.288517704112149
+        ],
+        "activationRate": 0.90625,
+        "meanGapM": 0.5824878961608562,
+        "meanTimeGainS": 0.02385204536194685
+      },
+      {
+        "skillId": "skill:999991",
+        "status": "blocked",
+        "reason": "J01: unsupported condition: order<=3"
+      },
+      {
+        "skillId": "skill:999992",
+        "status": "blocked",
+        "reason": "J01: skill candidate missing/unreleased/conflicted"
+      }
+    ],
+    "seed": 42,
+    "trials": 32,
+    "metersPerLength": 2.5,
+    "simulationReady": false,
+    "externalCompared": 0,
+    "mae": null
+  },
+  "pending": [
+    "Draft #1,#3,#5,#6,#8 owner-ready/merge; #6 table code used from pinned draft in tests",
+    "full P03 file and Node CLI, official KR patch, actual skill availability and stat adjustment",
+    "independent external numerical comparison, P08 multi-runner",
+    "P16 full UI and deployment"
+  ]
+}

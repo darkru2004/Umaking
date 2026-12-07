@@ -18,10 +18,12 @@ function compileCourseRecord(record,review,engine){
  const terrain=({1:"turf",2:"dirt"})[g.terrain];if(!terrain)fail("unsupported terrain");
  for(const field of ["corners","straights","slopes","phases","laps","noMansLand"]){if(!Array.isArray(g[field]))fail("missing geometry "+field);for(const seg of g[field]){if(!Number.isFinite(seg.start)||!Number.isFinite(seg.end)||seg.start<0||seg.start>=seg.end||seg.end>g.length)fail("invalid geometry "+field)}}
  if((g.terrainChanges??[]).length)fail("mixed terrain unsupported");
- return engine.compileCourse({...record,payload:{...record.payload,geometry:{...g,terrain}}},s=>finite(s.slope,-300000,300000,"raw slope")/10000);
+ const compiled=engine.compileCourse({...record,payload:{...record.payload,geometry:{...g,terrain}}},s=>finite(s.slope,-300000,300000,"raw slope")/10000);
+ if(review.expectedDistanceType!==undefined){if(review.expectedDistanceType!==g.distance||![1,2,3,4].includes(g.distance))fail("distance type review mismatch");compiled.distanceType=g.distance;}
+ return compiled;
 }
 
-function conditionAst(raw){
+function conditionAst(raw,course=null,review=null){
  if(typeof raw!=="string"||!raw.trim())fail("empty or unsupported condition");
  const style={1:"front",2:"pace",3:"late",4:"end"};
  const parts=raw.split("&").map(t=>t.trim()).map(t=>{
@@ -31,6 +33,8 @@ function conditionAst(raw){
   if(field==="running_style"&&op==="=="&&style[v])return {op:"eq",field:"strategy",value:style[v]};
   if(field==="slope"&&op==="=="&&[0,1,2].includes(v))return {op:v===0?"eq":v===1?"gt":"lt",field:"gradePercent",value:0};
   if(field==="phase"&&v<=2)return {op:cmp,field:"phase",value:v};
+  if(field==="is_last_straight"&&op==="=="&&v===1&&review?.finalStraightReviewed===true)return {op:"eq",field:"finalStraight",value:true};
+  if(field==="distance_type"&&op==="=="&&[1,2,3,4].includes(v)&&review?.expectedDistanceType===v&&course?.distanceType===v)return {op:"true"};
   if(field==="accumulatetime")return {op:cmp,field:"elapsedS",value:v};
   fail("unsupported condition: "+t);
  });
@@ -38,7 +42,7 @@ function conditionAst(raw){
 }
 
 function normalizeSkill(record,course,review){
- if(record?.kind!=="skill"||record.availability==="unreleased"||record.payload?.conditionConflict===true)fail("skill candidate missing/unreleased/conflicted");
+ if(record?.kind!=="skill"||record.availability==="unreleased"||record.payload?.conditionConflict===true||(record.payload?.standaloneKrConditionGroups!=null&&!equal(record.payload.standaloneKrConditionGroups,record.payload?.candidate?.condition_groups)))fail("skill candidate missing/unreleased/conflicted");
  const raw=record.payload?.candidate;
  if(!raw||record.id!=="skill:"+String(raw.id)||raw.activation!==1||!Array.isArray(raw.condition_groups)||raw.condition_groups.length!==1)fail("unsupported skill form");
  if(!review||review.recordId!==record.id||review.sourceVerified!==true||review.target!=="self"||review.durationScale!=="distance/1000"||review.maxActivations!==1||review.activationModel!=="explicit-research-probability"||review.cooldownPolicy!=="single-activation-only")fail("explicit single/self effect review required");
@@ -55,7 +59,12 @@ function normalizeSkill(record,course,review){
  const duration=finite(group.base_time,0,3000000,"base duration")/10000;
  if(kind==="recovery"&&duration!==0||kind!=="recovery"&&duration===0)fail("unsupported time/effect");
  const effects=[kind==="recovery"?{kind,amount}:{kind,amount,durationS:duration*course.distanceM/1000}];
- return {id:record.id,condition:conditionAst(group.condition),effects,activationProbability:finite(review.activationProbability,0,1,"explicit activation probability"),maxActivations:1,cooldownS:0};
+ let condition,window;
+ if(group.condition==="phase_random==1"){
+  if(review.randomWindowPolicy!=="uniform-middle-phase-research")fail("random window review required");
+  condition={op:"eq",field:"phase",value:1};window={startM:course.distanceM/6,endM:2*course.distanceM/3};
+ }else condition=conditionAst(group.condition,course,review);
+ return {id:record.id,condition,...(window?{window}:{}),effects,activationProbability:finite(review.activationProbability,0,1,"explicit activation probability"),maxActivations:1,cooldownS:0};
 }
 
 function runJ01({dataset,courseId,skillId,courseReview,skillReview,runner,rules,seed,trials,engineRevision,metersPerLength=null},engine){

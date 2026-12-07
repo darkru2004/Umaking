@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Umaking v0.2.0 research report (not product contract)",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "umakingResearchReport"
+    },
+    "schemaVersion": {
+      "const": "0.2.0"
+    },
+    "purpose": {
+      "const": "benchmark"
+    },
+    "server": {
+      "const": "KR"
+    },
+    "patchId": {
+      "type": "null"
+    },
+    "datasetId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engineRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "ruleSetId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "courseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "trials": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "simulationReady": {
+      "const": false
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "research_calculated",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expectedLengths": {
+            "type": "number"
+          },
+          "confidenceInterval": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activationRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "meanGapM": {
+            "type": "number"
+          },
+          "meanTimeGainS": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "skillId",
+          "status"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "research_calculated"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "expectedLengths",
+                "confidenceInterval",
+                "activationRate",
+                "meanGapM",
+                "meanTimeGainS"
+              ],
+              "not": {
+                "required": [
+                  "reason"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "reason"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "expectedLengths"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "meanGapM"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "activationRate"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "externalComparison": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "not-comparable"
+        },
+        "compared": {
+          "const": 0
+        },
+        "mae": {
+          "type": "null"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "status",
+        "compared",
+        "mae",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "courseSource": {
+          "type": "object",
+          "required": [
+            "key",
+            "sha256"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "skillSources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "key",
+                      "sha256"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "skillId",
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sourceVerification": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "courseSource",
+        "skillSources",
+        "sourceVerification"
+      ],
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "server": {
+          "const": "KR"
+        },
+        "patchId": {
+          "type": "null"
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "opponentModel": {
+          "const": "none"
+        },
+        "activationModel": {
+          "const": "explicit-per-skill-research"
+        },
+        "marginMetric": {
+          "const": "gap_m_at_first_finish"
+        },
+        "metersPerLength": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "server",
+        "patchId",
+        "courseId",
+        "opponentModel",
+        "activationModel",
+        "marginMetric",
+        "metersPerLength"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "schemaVersion",
+    "purpose",
+    "server",
+    "patchId",
+    "datasetId",
+    "engineRevision",
+    "ruleSetId",
+    "courseId",
+    "seed",
+    "trials",
+    "simulationReady",
+    "rows",
+    "externalComparison",
+    "limitations",
+    "provenance",
+    "context"
+  ]
+}
