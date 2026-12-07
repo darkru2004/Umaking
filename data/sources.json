@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "status": "partial-acquisition",
+  "status": "priority-game-payloads-acquired; external-bashin-partial",
   "policy": "URLs and metadata only; raw payloads and external tables remain local pending redistribution review",
   "sources": [
     {
@@ -8,15 +8,13 @@
       "kind": "game-data",
       "url": "https://gametora.com/data/manifests/umamusume.json",
       "documentTemplate": "https://gametora.com/data/umamusume/{key}.{hash}.json",
-      "status": "Manifest plus 11 user-supplied payloads parsed; SHA-256 prefixes match manifest; full course geometry and patch coverage pending",
+      "status": "Manifest and all 12 priority payloads parsed; SHA-256 prefixes match manifest; patch coverage and data anomalies pending",
       "license": "redistribution unverified",
       "server": "mixed",
       "snapshot": {
         "manifestEntries": 294,
         "manifestSha256": "058f728ccdf2f2054cdbbbb18432f705f105cbe8e6bb108a76596e644a3f9d34",
-        "pendingHashes": {
-          "racetracks": "c056cc80"
-        },
+        "pendingHashes": {},
         "verifiedPayloads": [
           {
             "key": "ko/skills",
@@ -97,6 +95,15 @@
             "sha256": "15993f01938424423b728ac45b9d6e1607a3083e55f390f6c14db3d8aab527ec",
             "bytes": 1238,
             "records": 2
+          },
+          {
+            "key": "racetracks",
+            "hash": "c056cc80",
+            "sha256": "c056cc80d9c1fcbbe863464e8a0c130abd80f788bb9438bef757e522f9131bea",
+            "bytes": 109674,
+            "records": 17,
+            "courses": 138,
+            "uniqueCourseIds": 138
           }
         ],
         "analysis": {
@@ -116,10 +123,46 @@
           "notes": [
             "Do not use standalone KR skill file as complete current KR database; it appears to have historical values. Verify patch and apply common/loc.ko data only according to verified semantics.",
             "release_ko date is source metadata, not independently verified official release; missing means unknown, not automatically unreleased.",
-            "racetracks_extended is name metadata only; racetracks payload still needed for geometry.",
             "layout_data contains newest/upcoming navigation lists, not complete release history.",
-            "future event dates are source schedule, not official confirmation."
-          ]
+            "future event dates are source schedule, not official confirmation.",
+            "racetracks_extended is name metadata; racetracks contains geometry. Current geometry is not automatically valid for historical KR events."
+          ],
+          "courseAudit": {
+            "trackCount": 17,
+            "courseCount": 138,
+            "uniqueCourseIds": 138,
+            "minLength": 1000,
+            "maxLength": 3600,
+            "continuousPhaseCoverage": 138,
+            "eventCourseIdMatches": 57,
+            "eventTrackDistanceSurfaceTurnMatches": 57,
+            "tightTrackConflicts": {
+              "championsMeetingIds": [
+                8,
+                12,
+                20,
+                23,
+                28,
+                34,
+                41,
+                43
+              ],
+              "leagueOfHeroesIds": []
+            },
+            "outOfRangeStraightEnds": [
+              {
+                "courseId": 11619,
+                "length": 1600,
+                "end": 1650
+              },
+              {
+                "courseId": 11707,
+                "length": 1600,
+                "end": 1660
+              }
+            ],
+            "policy": "Preserve raw values, do not silently correct; reconcile patch and source semantics in B."
+          }
         }
       }
     },
