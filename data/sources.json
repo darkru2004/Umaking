@@ -1,0 +1,109 @@
+{
+  "asOf": "2026-12-07",
+  "status": "discovery",
+  "policy": "URLs and metadata only; raw payloads and external tables remain local pending redistribution review",
+  "sources": [
+    {
+      "id": "gametora",
+      "kind": "game-data",
+      "url": "https://gametora.com/data/manifests/umamusume.json",
+      "documentTemplate": "https://gametora.com/data/umamusume/{key}.{hash}.json",
+      "status": "manifest-readable; payload unverified",
+      "license": "redistribution unverified",
+      "server": "mixed"
+    },
+    {
+      "id": "kr-cm-2027-01-sashi",
+      "kind": "external-bashin",
+      "url": "https://docs.google.com/spreadsheets/d/1vvCcVrpD8z4m83KV0rie74CQCc4aVQI4k4GcPtrQ4C0/edit?usp=sharing",
+      "context": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6209369",
+      "server": "KR",
+      "event": "2027-01 CM",
+      "course": "Kyoto 2000m",
+      "style": "late-surger",
+      "status": "table values visible; complete export and calculation metadata unverified",
+      "license": "unverified"
+    },
+    {
+      "id": "kr-loh-2026-12-front-runner",
+      "kind": "external-bashin",
+      "url": "https://m.dcinside.com/board/umamusu/6251709",
+      "context": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6137918",
+      "server": "KR",
+      "event": "2026-12 LoH",
+      "course": "Sapporo 2600m",
+      "style": "front-runner",
+      "status": "index link confirmed; individual post inaccessible",
+      "license": "unverified"
+    },
+    {
+      "id": "kr-loh-2026-12-pace-chaser",
+      "kind": "external-bashin",
+      "url": "https://m.dcinside.com/board/umamusu/6260284",
+      "context": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6137918",
+      "server": "KR",
+      "event": "2026-12 LoH",
+      "course": "Sapporo 2600m",
+      "style": "pace-chaser",
+      "status": "index link confirmed; individual post inaccessible",
+      "license": "unverified"
+    },
+    {
+      "id": "kr-loh-2026-12-end-closer",
+      "kind": "external-bashin",
+      "url": "https://m.dcinside.com/board/umamusu/6260610",
+      "context": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6137918",
+      "server": "KR",
+      "event": "2026-12 LoH",
+      "course": "Sapporo 2600m",
+      "style": "end-closer",
+      "status": "index link confirmed; individual post inaccessible",
+      "license": "unverified"
+    },
+    {
+      "id": "auto-bashin",
+      "kind": "generator-reference",
+      "url": "https://github.com/Ravenclaw5874/Auto-Bashin-Table-Generator",
+      "license": "MIT for code",
+      "status": "README confirmed; current compatibility unverified"
+    },
+    {
+      "id": "kr-uma-emu",
+      "kind": "simulator-reference",
+      "url": "https://ravenclaw5874.github.io/uma-emu/",
+      "status": "site reachable; current patch unverified"
+    },
+    {
+      "id": "umalator",
+      "kind": "simulator-reference",
+      "url": "https://github.com/alpha123/uma-tools",
+      "license": "GPL-3.0-or-later (verify before integration)",
+      "status": "reference only"
+    },
+    {
+      "id": "course-skill-ranker",
+      "kind": "implementation-reference",
+      "url": "https://github.com/thdabezt/uma-course-skill-ranker",
+      "license": "GPL-3.0",
+      "status": "Global only; documentation verified"
+    },
+    {
+      "id": "twinkle-lab",
+      "kind": "multirunner-reference",
+      "url": "https://gall.dcinside.com/mgallery/board/view/?id=umamusu&no=6268748",
+      "status": "release reference confirmed; executable not tested"
+    },
+    {
+      "id": "umanotes",
+      "kind": "secondary-reference",
+      "url": "https://umanotes.com/",
+      "status": "site reachable; coverage and derivation unverified"
+    },
+    {
+      "id": "official-kr",
+      "kind": "release-verification",
+      "url": "https://umamusume.kakaogames.com/",
+      "status": "candidate; release notices not yet reconciled"
+    }
+  ]
+}
