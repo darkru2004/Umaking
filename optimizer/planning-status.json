@@ -1,0 +1,58 @@
+{
+  "asOf": "2026-12-07",
+  "base": "b31f0b8422fd45fd561a3c0cd8336c5be7e7fb93",
+  "productReady": false,
+  "stages": {
+    "P09": {
+      "status": "api-ready",
+      "blockers": [
+        "certified KR patch",
+        "product comparison API"
+      ]
+    },
+    "P10": {
+      "status": "research-planner",
+      "blockers": [
+        "real factor mapping",
+        "calibrated probability",
+        "joint multi-generation search"
+      ]
+    },
+    "P11": {
+      "status": "proxy-planner",
+      "blockers": [
+        "verified scenario turn formulas",
+        "support level effect interpretation",
+        "race evaluation"
+      ]
+    },
+    "P12": {
+      "status": "api-ready",
+      "blockers": [
+        "P08 multiplayer API",
+        "opponent data"
+      ]
+    },
+    "P13": {
+      "status": "api-ready",
+      "blockers": [
+        "P08 multiplayer API",
+        "official event-specific rank points and bonus rules"
+      ]
+    },
+    "P14": {
+      "status": "planning-ready",
+      "blockers": [
+        "actual source files",
+        "official release verification",
+        "user resources"
+      ]
+    }
+  },
+  "tests": {
+    "syntheticFunctionCases": 16,
+    "actualESM": "not run",
+    "realData": "not run"
+  },
+  "api": "apps/trainer.mjs"
+}
