@@ -21,10 +21,21 @@ function equal(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonic
 
 function referenceView(ref,context){
  check(ref&&context&&/^course:[1-9]\d*$/.test(context.courseId)&&["front","pace","late","end"].includes(context.strategy),"explicit course and strategy");
+ if(ref.schema==="utools-public-flight/1"){
+  const styles={runner:"front",leader:"pace",betweener:"late",chaser:"end"},course="course:"+ref.course?.id;
+  check(course===context.courseId&&styles[ref.typeId]===context.strategy&&ref.sourceUrl==="https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/"+ref.course.id+"/effects/"+ref.typeId,"original Flight identity mismatch");
+  check(Number.isFinite(Date.parse(ref.sourceDateModified))&&/^[a-f0-9]{64}$/.test(ref.htmlSHA256??"")&&ref.comparisonEligible===false&&ref.simulationReady===false&&ref.patchId===null,"original Flight provenance");
+  check(Array.isArray(ref.rankedSkills)&&ref.rankedSkills.length>0&&ref.rankedSkills.length<=20000,"original Flight ranked rows");
+  const rows=ref.rankedSkills.map((r,i)=>{
+   check(Number.isSafeInteger(r.id)&&r.id>0&&textOk(r.skillName)&&num(r.expectedEffect)&&num(r.needSkillPoint)&&r.needSkillPoint>=0,"malformed original Flight row");
+   return {rowId:"flight:"+i,skillId:"skill:"+r.id,name:r.skillName,sourceEffect:r.expectedEffect,sourceSP:r.needSkillPoint,sourceGroupId:r.groupId??null,sourceGroupRate:r.groupRate??null,identityEvidence:"external numeric ID; exact local skill or unique nested inherited ID required",identityReason:null};
+  });
+  return {kind:"U-tools-original-flight",courseId:course,strategy:context.strategy,source:ref.sourceUrl,fetchedAt:null,sourceDateModified:ref.sourceDateModified,sourceHTMLSHA256:ref.htmlSHA256,revision:null,server:"JP",patchId:null,metric:"unverified source expectedEffect (not calibrated lengths)",subset:"captured ranked rows, completeness unverified",rankedCount:rows.length,missingContext:["source patch","baseline stats","activation/opponent model","metric equivalence","capture completeness"],rows};
+ }
  if(ref.kind==="external-bashin-reference"){
   const m=ref.meta,c=m?.context;
   check(textOk(m?.sourceId)&&textOk(m.sourceUrl)&&Number.isFinite(Date.parse(m.retrievedAt))&&c?.courseId===context.courseId&&c.strategy===context.strategy,"P07 reference context mismatch");
-  check(Array.isArray(ref.rows)&&ref.rows.length>0,"reference rows missing");
+  check(Array.isArray(ref.rows)&&ref.rows.length>0&&ref.rows.length<=20000,"reference rows missing");
   const rows=ref.rows.map(r=>{
    check(textOk(r.rowId)&&textOk(r.name)&&num(r.expectedLengths),"malformed P07 row");
    const resolved=skillId(r.resolvedSkillId)&&Array.isArray(r.candidateIds)&&r.candidateIds.includes(r.resolvedSkillId)&&textOk(r.resolutionEvidence);
@@ -34,7 +45,7 @@ function referenceView(ref,context){
   return {kind:"P07",courseId:c.courseId,strategy:c.strategy,source:m.sourceUrl,sourceId:m.sourceId,fetchedAt:m.retrievedAt,revision:null,server:["KR","JP"].includes(c.server)?c.server:null,patchId:c.patchId??null,metric:"source-declared expectedLengths; not verified against engine",subset:"imported reference; coverage unknown",rankedCount:null,missingContext:ref.missingContext??[],rows};
  }
  check(ref.courseId===context.courseId&&ref.strategy===context.strategy&&ref.server==="JP"&&ref.patchId===null&&ref.comparisonEligible===false&&ref.subset==="white-common"&&textOk(ref.source)&&Number.isFinite(Date.parse(ref.fetchedAt))&&/^[0-9a-f]{40}$/.test(ref.revision??""),"U-tools normalized reference context/provenance mismatch");
- check(Array.isArray(ref.rows)&&ref.rows.length>0&&Number.isInteger(ref.rankedCount)&&ref.rankedCount>=ref.rows.length,"mirror coverage");
+ check(Array.isArray(ref.rows)&&ref.rows.length>0&&ref.rows.length<=20000&&Number.isInteger(ref.rankedCount)&&ref.rankedCount>=ref.rows.length,"mirror coverage");
  const rows=ref.rows.map(r=>{check(skillId(r.skillId)&&textOk(r.name)&&num(r.sourceEffect)&&num(r.sp)&&r.sp>=0,"malformed mirror row");return {rowId:r.skillId,skillId:r.skillId,name:r.name,sourceEffect:r.sourceEffect,sourceSP:r.sp,identityEvidence:"external numeric ID; exact local ID match still required",identityReason:null}});
  check(unique(rows.map(r=>r.skillId)),"duplicate mirror skill IDs");
  return {kind:"U-tools",courseId:ref.courseId,strategy:ref.strategy,source:ref.source,fetchedAt:ref.fetchedAt,revision:ref.revision,server:ref.server,patchId:null,metric:"unverified source expectedEffect (do not label as calibrated lengths)",subset:ref.subset,rankedCount:ref.rankedCount,missingContext:["source patch","baseline stats","activation/opponent model","metric equivalence"],rows};
@@ -44,6 +55,15 @@ function skillIndex(dataset){
  check(dataset?.server==="KR"&&dataset.type==="dataset"&&dataset.schemaVersion==="0.1.0"&&textOk(dataset.datasetId)&&Number.isFinite(Date.parse(dataset.asOf))&&Array.isArray(dataset.records),"KR v0.1 dataset required");
  const index=new Map();
  for(const r of dataset.records){check(textOk(r.id)&&!index.has(r.id),"duplicate dataset ID");index.set(r.id,r)}
+ // Nested inherited IDs represent the inherited skill itself, never its parent effect or cost.
+ const genes=new Map();
+ for(const r of dataset.records){const g=r.kind==="skill"?r.payload?.candidate?.gene_version:null;if(!g||!Number.isSafeInteger(g.id)||g.id<1)continue;const key="skill:"+g.id;(genes.get(key)??(genes.set(key,[]),genes.get(key))).push({parent:r,gene:g});}
+ for(const [key,entries] of genes){
+  if(index.has(key))continue;
+  if(entries.length!==1){index.set(key,{id:key,kind:"ambiguous-inherited",identityKind:"ambiguous-inherited",parentSkillIds:entries.map(x=>x.parent.id)});continue;}
+  const {parent,gene}=entries[0];
+  index.set(key,{id:key,kind:"skill",name:gene.name_ko??gene.name_en??key,availability:parent.availability==="unreleased"?"unreleased":"unknown",identityKind:"unique-nested-inherited",parentSkillIds:[parent.id],payload:{candidate:gene,conditionConflict:parent.payload?.conditionConflict===true}});
+ }
  return index;
 }
 
@@ -77,6 +97,7 @@ function rankExternalSkills(input){
  check(confirmedSkillIds.every(skillId),"confirmed skill IDs");
  check(deckSupportIds.every(x=>/^(support:)?[1-9]\d*$/.test(String(x)))&&supportInventory.every(x=>/^(support:)?[1-9]\d*$/.test(String(x))),"invalid support card IDs");
  const confirmed=new Set(confirmedSkillIds),deck=new Set(deckSupportIds.map(rawId)),owned=new Set(supportInventory.map(rawId));
+ check(deck.size===deckSupportIds.length&&owned.size===supportInventory.length,"duplicate canonical support IDs");
  if(training){
   check(training.server==="KR"&&training.asOf===dataset.asOf.slice(0,10)&&training.characters&&training.supports&&training.skillSources,"KR training index/asOf mismatch");
   if(targetCardId!==null)check(isReleasedCard(training.characters[rawId(targetCardId)],training.asOf),"target card not source-released");
@@ -91,6 +112,7 @@ function rankExternalSkills(input){
   const local=r.skillId?records.get(r.skillId):null,raw=local?.payload?.candidate;
   const reasons=[];
   if(!r.skillId||!local||local.kind!=="skill"||String(raw?.id)!==rawId(r.skillId))reasons.push("no-exact-KR-skill-id");
+  if(local?.identityKind==="ambiguous-inherited")reasons.push("ambiguous-inherited-id");
   if(r.skillId&&duplicateCounts.get(r.skillId)>1)reasons.push("duplicate-resolved-reference-id");
   if(local?.availability==="unreleased"||raw?.unreleased?.includes?.("ko"))reasons.push("KR-unreleased");
   if(local?.payload?.conditionConflict===true||(local?.payload?.standaloneKrConditionGroups!=null&&!equal(local.payload.standaloneKrConditionGroups,raw?.condition_groups)))reasons.push("KR-effect-conflict");
@@ -105,7 +127,7 @@ function rankExternalSkills(input){
   if(r.sourceEffect<=0)reasons.push("nonpositive-source-effect");
   const a=r.skillId&&local?.kind==="skill"?acquisitionInfo(r.skillId,{training,targetCardId,deckSupportIds:deck,supportInventory:owned,confirmed,extra,factorMappings}):{sources:[],potential:[],other:[],inheritance:null,acquisition:"unknown"};
   const sourceRank=i>0&&r.sourceEffect===sourceRows[i-1].sourceEffect?sourceRows.findIndex(v=>v.sourceEffect===r.sourceEffect)+1:i+1;
-  return {...r,label:local?.name??r.name,sourceRank,availability,sourcePer100SP:r.sourceSP>0?100*r.sourceEffect/r.sourceSP:null,localSP,localSPBasis:override?"reviewed-user-cost":candidateSP!==null?"KR-source-base-cost-candidate":null,localSPEvidence:override?.evidence??null,referencePer100KRSP:localSP!==null?100*r.sourceEffect/localSP:null,priorityProxy:maxPositive>0?Math.max(0,r.sourceEffect)/maxPositive:0,eligible:reasons.length===0,blockedReasons:reasons,...a};
+  return {...r,label:local?.name??r.name,sourceRank,availability,identityKind:local?.identityKind??(local?.kind==="skill"?"direct-id":"unresolved"),parentSkillIds:local?.parentSkillIds??[],localNameVerified:typeof raw?.name_ko==="string"&&raw.name_ko.trim().length>0,sourcePer100SP:r.sourceSP>0?100*r.sourceEffect/r.sourceSP:null,localSP,localSPBasis:override?"reviewed-user-cost":candidateSP!==null?"KR-source-base-cost-candidate":null,localSPEvidence:override?.evidence??null,referencePer100KRSP:localSP!==null?100*r.sourceEffect/localSP:null,priorityProxy:maxPositive>0?Math.max(0,r.sourceEffect)/maxPositive:0,eligible:reasons.length===0,blockedReasons:reasons,...a};
  });
  const shortlist=rows.filter(r=>r.eligible).sort((a,b)=>b.referencePer100KRSP-a.referencePer100KRSP||a.sourceRank-b.sourceRank||a.skillId.localeCompare(b.skillId));
  const blockers={};for(const r of rows)for(const b of r.blockedReasons)blockers[b]=(blockers[b]??0)+1;
@@ -129,6 +151,7 @@ function buildExternalPlan(input,optimizeSkills,buildTrainingPlan,optimizeSuppor
   check(skillId(p.skillId)&&textOk(p.reviewEvidence)&&Array.isArray(p.requires)&&unique(p.requires)&&p.requires.every(skillId)&&(!p.exclusiveGroup||textOk(p.exclusiveGroup)),"explicit prerequisite/upgrade review: "+p.skillId);
   const r=byId.get(p.skillId);
   let reason=!r?"reference or KR eligibility blocked":alreadyLearned.includes(p.skillId)?"already learned":r.acquisition==="unknown"?"acquisition unknown":r.acquisition==="potential-current-build"&&!allowPotentialSources?"potential acquisition requires opt-in":r.localSPBasis!=="reviewed-user-cost"&&!allowBaseCostPlanning?"KR purchase cost not reviewed":null;
+  if(!reason&&!r.localNameVerified&&!confirmedSkillIds.includes(p.skillId))reason="KR name/identity not independently confirmed";
   if(reason){excluded.push({skillId:p.skillId,reason});continue}
   options.push({skillId:p.skillId,cost:r.localSP,value:r.priorityProxy,evidence:p.reviewEvidence+"; "+ranked.provenance.source,requires:p.requires,exclusiveGroup:p.exclusiveGroup});
  }
@@ -137,7 +160,7 @@ function buildExternalPlan(input,optimizeSkills,buildTrainingPlan,optimizeSuppor
  const available=new Set([...alreadyLearned,...options.map(o=>o.skillId)]),missingRequired=required.filter(id=>!available.has(id));
  if(missingRequired.length||!options.length)return {...ranked,plan:{status:"blocked",missingRequired,excluded,results:[],reason:missingRequired.length?"required skill unavailable":"no reviewed feasible purchase options"}};
  const plan=optimizeSkills({options,budget,alreadyLearned,required,maxStates,limit:planLimit});
- const results=plan.results.map(p=>({skillIds:p.skillIds,cost:p.cost,remaining:p.remaining,priorityProxySum:p.value,details:p.skillIds.map(id=>{const r=byId.get(id);return {skillId:id,label:r.label,sourceEffect:r.sourceEffect,referencePer100KRSP:r.referencePer100KRSP,localSP:r.localSP,acquisition:r.acquisition}})}));
+ const results=plan.results.map(p=>({skillIds:p.skillIds,cost:p.cost,remaining:p.remaining,priorityProxySum:p.value,details:p.skillIds.map(id=>{const r=byId.get(id);return {skillId:id,label:r.label,sourceEffect:r.sourceEffect,referencePer100KRSP:r.referencePer100KRSP,localSP:r.localSP,acquisition:r.acquisition,identityKind:r.identityKind}})}));
  const selected=results[0]?.skillIds??[];
  let deck=null,lineage=null,training=null;
  if(results.length&&supportPlan){
