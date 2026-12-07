@@ -6,7 +6,7 @@ function makeMulti(E){
  const fail=m=>{throw Error("P08: "+m)};
  const need=(b,m)=>{if(!b)fail(m)};
  const {number,random,validateRules,courseAt,selectSpurt,conditionStateExtras,prepareSkills,motionIntent,advanceMotion,drain,target,matchCondition,validateCondition}=E;
- const relativeFields=new Set(["rank","rankRatio","gapAheadM","gapLeaderM","nearbyOpponents","blocked","overtakes","lane","fieldSize","opponentsAhead","opponentsBehind","opponentFrontCount","opponentPaceCount","opponentLateCount","opponentEndCount","opponentRunawayCount","blockedContinuousS","gapBehindM"]);
+ const relativeFields=new Set(["rank","rankRatio","gapAheadM","gapLeaderM","nearbyOpponents","blocked","overtakes","lane","fieldSize","opponentsAhead","opponentsBehind","opponentFrontCount","opponentPaceCount","opponentLateCount","opponentEndCount","opponentRunawayCount","blockedContinuousS","gapBehindM","visibleOpponents"]);
  const styles=["front","pace","late","end","runaway"];
  function validateMultiCondition(n,depth=0){
   need(n&&typeof n==="object"&&depth<=32,"invalid condition");
@@ -57,17 +57,17 @@ function makeMulti(E){
   return {c,d,p,sorted,dt,maxTime};
  }
  function rankOrder(a,b){if(a.finish!==null||b.finish!==null){if(a.finish===null)return 1;if(b.finish===null)return -1;if(a.finish!==b.finish)return a.finish-b.finish;}return b.x-a.x||a.gate-b.gate}
- function snapshot(rows,p,d){
+ function snapshot(rows,p,d,t){
   const ranked=[...rows].sort(rankOrder),live=ranked.filter(v=>v.finish===null),out=new Map(),leader=ranked[0];
   for(let i=0;i<ranked.length;i++){
-   const u=ranked[i];let gapAheadM=d,gapBehindM=d,front=null,nearbyOpponents=0,opponentsAhead=0,opponentsBehind=0;
+   const u=ranked[i];let gapAheadM=d,gapBehindM=d,front=null,nearbyOpponents=0,opponentsAhead=0,opponentsBehind=0,visibleOpponents=0;const vision=20+u.active.filter(e=>e.kind==="visionM"&&e.until>t).reduce((n,e)=>n+e.amount,0);
    const counts={front:0,pace:0,late:0,end:0,runaway:0};
    for(const v of live){if(v.id===u.id)continue;const gap=v.x-u.x;
     if(gap>0||gap===0&&v.gate<u.gate){gapAheadM=Math.min(gapAheadM,Math.max(0,gap));if(v.lane===u.lane&&(!front||v.x<front.x||v.x===front.x&&v.gate<front.gate))front=v;}
     if(gap<0)gapBehindM=Math.min(gapBehindM,-gap);
-    if(!u.teamId||u.teamId!==v.teamId){counts[v.strategy]++;if(Math.abs(gap)<=p.nearbyM)nearbyOpponents++;if(gap>0)opponentsAhead++;if(gap<0)opponentsBehind++}
+    if(!u.teamId||u.teamId!==v.teamId){counts[v.strategy]++;if(Math.abs(gap)<=p.nearbyM)nearbyOpponents++;if(gap>0)opponentsAhead++;if(gap<0)opponentsBehind++;if(gap>=0&&gap<=vision&&Math.abs(v.lane-u.lane)<=(gap/vision*11.5+2)/2)visibleOpponents++;}
    }
-   out.set(u.id,{rank:i+1,rankRatio:(i+1)/rows.length,gapAheadM,gapLeaderM:Math.max(0,leader.x-u.x),nearbyOpponents,blocked:!!(front&&front.x-u.x<=p.lookAheadM),overtakes:u.overtakes,lane:u.lane,fieldSize:rows.length,frontId:front?.id??null,opponentsAhead,opponentsBehind,opponentFrontCount:counts.front,opponentPaceCount:counts.pace,opponentLateCount:counts.late,opponentEndCount:counts.end,opponentRunawayCount:counts.runaway,blockedContinuousS:u.blockedContinuousS,gapBehindM});
+   out.set(u.id,{rank:i+1,rankRatio:(i+1)/rows.length,gapAheadM,gapLeaderM:Math.max(0,leader.x-u.x),nearbyOpponents,blocked:!!(front&&front.x-u.x<=p.lookAheadM),overtakes:u.overtakes,lane:u.lane,fieldSize:rows.length,frontId:front?.id??null,opponentsAhead,opponentsBehind,opponentFrontCount:counts.front,opponentPaceCount:counts.pace,opponentLateCount:counts.late,opponentEndCount:counts.end,opponentRunawayCount:counts.runaway,blockedContinuousS:u.blockedContinuousS,gapBehindM,visibleOpponents});
   }
   return {ranked,byId:out};
  }
@@ -121,7 +121,7 @@ function makeMulti(E){
   }
   const pairOrder=new Map(),tr=R.createDistanceTrace(input.distanceTraceM,d,rows);let t=0;
   while(rows.some(u=>u.finish===null)&&t<maxTime){
-   const live=rows.filter(u=>u.finish===null),snap=snapshot(rows,p,d),st=new Map(),pending=[];
+   const live=rows.filter(u=>u.finish===null),snap=snapshot(rows,p,d,t),st=new Map(),pending=[];
    for(const u of live){const {r,stats}=u,ph=u.x<d/6?0:u.x<2*d/3?1:2,sec=Math.min(23,Math.floor(u.x/d*24)),env=courseAt(c,u.x);
     if(sec!==u.section){u.section=sec;u.noise=(stats.wisdom*Math.log10(stats.wisdom*.1)*r.sectionNoiseScale-r.sectionNoiseWidth*u.sectionDraw())*b}
     if(env.grade>=0)u.down=false;if(t+1e-9>=u.nextDown){if(env.grade<0)u.down=u.down?u.downDraw()>=r.downhillExitProbability:u.downDraw()<Math.min(1,stats.wisdom*r.downhillEnterPerWisdom);u.nextDown+=1}
@@ -149,7 +149,7 @@ function makeMulti(E){
     const sprint=!!(u.plan&&u.x>=u.plan.startM&&!depleted);if(sprint&&u.spurtTime===null)u.spurtTime=t;
     let delta=0;if(p.model!=="mechanics-v2"&&rows.length>1&&ph<2&&!u.dash&&!depleted&&state.rank>1)delta=Math.max(-p.paceLimitMps,Math.min(p.paceLimitMps,(state.gapLeaderM-p.desiredGapM[u.strategy])*p.paceGain));
     const advanced=p.model==="mechanics-v2"&&rows.length>1?advancedInteraction(u,live,snap,env,t,h,d,b,p,emit):{delta:0,accelDelta:0,hpMultiplier:1};delta+=advanced.delta;
-    const mech=T.tickMechanics(u.m,{t,h,d,x:u.x,v:u.v,hp:u.hp,b,stats:u.stats,r:u.r,strategy:u.strategy,dash:u.dash,sprint,plan:u.plan,positionMode:u.positionMode,lead:t<u.leadUntil,pack:rows.length>1?{...state,neighbors:live.filter(v=>v!==u).map(v=>({id:v.id,gate:v.gate,gapM:v.x-u.x,v:v.v,strategy:v.strategy}))}:null},E,(type,extra)=>emit(t,u,type,extra));u.hp=Math.max(0,u.hp-mech.hpCost);delta+=mech.targetDelta;advanced.accelDelta+=mech.accelDelta;advanced.hpMultiplier*=mech.hpMultiplier;
+    const mech=u.m?T.tickMechanics(u.m,{t,h,d,x:u.x,v:u.v,hp:u.hp,b,stats:u.stats,r:u.r,strategy:u.strategy,dash:u.dash,sprint,plan:u.plan,positionMode:u.positionMode,lead:t<u.leadUntil,pack:rows.length>1?{...state,neighbors:live.filter(v=>v!==u).map(v=>({id:v.id,gate:v.gate,gapM:v.x-u.x,v:v.v,strategy:v.strategy,laneGap:Math.abs(v.lane-u.lane)})),visionM:20+u.active.filter(e=>e.kind==="visionM").reduce((n,e)=>n+e.amount,0)}:null},E,(type,extra)=>emit(t,u,type,extra)):{hpCost:0,targetDelta:0,accelDelta:0,hpMultiplier:1};u.hp=Math.max(0,u.hp-mech.hpCost);delta+=mech.targetDelta;advanced.accelDelta+=mech.accelDelta;advanced.hpMultiplier*=mech.hpMultiplier;
     const contest=p.model!=="mechanics-v2"&&rows.length>1&&!u.dash&&!depleted&&live.some(v=>v.id!==u.id&&Math.abs(v.x-u.x)<=p.contestRangeM&&Math.abs(v.lane-u.lane)===1&&Math.abs(v.v-u.v)<=p.passAdvantageMps);
     if(contest){delta+=p.contestBoostMps;u.contestTimeS+=h;}
     const args={v:u.v,hp:u.hp,dash:u.dash,sprint,plan:u.plan,noise:u.noise,grade:env.grade,down:u.down,active:u.active,b,stats:u.stats,r:u.r,ph};
