@@ -76,7 +76,12 @@
     "totalRaces": 240,
     "distributionRaces": 156,
     "representativeRaces": 84,
-    "failures": 0
+    "failures": 0,
+    "regressionChecks": 13,
+    "holdoutRaces": 360,
+    "holdoutDistributionRaces": 288,
+    "holdoutRepresentativeRaces": 72,
+    "holdoutFailures": 0
   },
   "teamResults": [
     {
@@ -172,5 +177,130 @@
     "No empirical opponent mix or skill acquisition constraints; field ground and composition confounded.",
     "No official LoH point table/patch or real room-match validation.",
     "Only prior reviewed skill selected fields; raw/derived datasets and full configuration private."
-  ]
+  ],
+  "holdout": {
+    "assumptions": {
+      "fields": [
+        {
+          "id": "balanced",
+          "styles": [
+            "front",
+            "front",
+            "pace",
+            "pace",
+            "pace",
+            "late",
+            "late",
+            "end",
+            "end"
+          ],
+          "ground": "firm"
+        },
+        {
+          "id": "front-rear",
+          "styles": [
+            "front",
+            "front",
+            "front",
+            "front",
+            "late",
+            "late",
+            "end",
+            "end",
+            "end"
+          ],
+          "ground": "firm"
+        },
+        {
+          "id": "late-heavy",
+          "styles": [
+            "pace",
+            "pace",
+            "late",
+            "late",
+            "late",
+            "late",
+            "late",
+            "end",
+            "end"
+          ],
+          "ground": "firm"
+        }
+      ],
+      "opponentSpeedCycle": [
+        1450,
+        1500,
+        1550
+      ],
+      "opponentStaminaCycle": [
+        1150,
+        1250,
+        1350
+      ],
+      "seeds": [
+        731,
+        20261208
+      ],
+      "gateOffsets": [
+        0,
+        1,
+        2
+      ],
+      "trials": 4,
+      "scoreTable": "same synthetic score table",
+      "skills": "none"
+    },
+    "status": "research",
+    "races": 360,
+    "distributionRaces": 288,
+    "representativeRaces": 72,
+    "failures": [],
+    "rows": [
+      {
+        "composition": "1-1-0-1",
+        "mean": 122.77777777777779,
+        "worst": 100,
+        "robust": 111.38888888888889,
+        "fields": [
+          120,
+          100,
+          148.33333333333334
+        ]
+      },
+      {
+        "composition": "1-1-1-0",
+        "mean": 99.44444444444444,
+        "worst": 80.83333333333333,
+        "robust": 90.13888888888889,
+        "fields": [
+          99.58333333333333,
+          80.83333333333333,
+          117.91666666666667
+        ]
+      },
+      {
+        "composition": "1-0-1-1",
+        "mean": 89.44444444444444,
+        "worst": 78.33333333333333,
+        "robust": 83.88888888888889,
+        "fields": [
+          78.33333333333333,
+          82.91666666666667,
+          107.08333333333333
+        ]
+      },
+      {
+        "composition": "0-1-1-1",
+        "mean": 92.36111111111113,
+        "worst": 74.16666666666667,
+        "robust": 83.2638888888889,
+        "fields": [
+          74.16666666666667,
+          93.75,
+          109.16666666666667
+        ]
+      }
+    ],
+    "interpretation": "Independent synthetic fields, seeds and gate rotations, not actual empirical validation."
+  }
 }
