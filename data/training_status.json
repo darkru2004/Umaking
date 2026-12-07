@@ -1,0 +1,89 @@
+{
+  "asOf": "2026-12-07",
+  "status": "23 verified payloads; local training candidate indexes reproduced; research baseline ready",
+  "KR": {
+    "characters": 276,
+    "supports": 572,
+    "links": 9676,
+    "unresolved": 0,
+    "sourceReleasedCharacters": 219,
+    "sourceReleasedSupports": 475
+  },
+  "JP": {
+    "characters": 276,
+    "supports": 572,
+    "links": 9690,
+    "unresolved": 0
+  },
+  "shared": {
+    "inheritedIds": 276,
+    "evolutionParents": 359,
+    "supportEffectRows": 5263
+  },
+  "missing": "Scenario 12–15 factor mappings absent from supplied file; scenario training mechanics, official patch, inheritance probability and live refresh unverified.",
+  "notes": [
+    "Indexes are local research candidates, not certified patch or release data. Raw and derived records not committed.",
+    "training_index.py INPUT OUTPUT --as-of 2026-12-07; input must contain umamusume.json and matching payloads. Optional payloads currently inventoried only.",
+    "refresh_manifest.py --previous OLD --current NEW --cache EXTERNAL_DIR; omit --current for live manifest. --download --key KEY opt-in; no scheduler installed.",
+    "Offline manifest diff: 294 unchanged on same manifest, synthetic added/removed/changed and unsafe key rejection passed; live refresh not tested.",
+    "Contract payload expansion and actual optimizer integration require supervisor/trainer approval.",
+    "training_extra.py INPUT OUTPUT --as-of 2026-12-07: verified with actual input, all 8 new hashes match. Local output only; KR shared-group pair point candidate not final pedigree formula. Source prediction confirmation is not official confirmation. JP affinity is now integrated independently.",
+    "C3 actual input run completed with all 3 new hashes matched. Scenario factor full IDs were tentatively mapped by removing suffix 01; two effect conflicts (scenario 3 and 4) preserved, no automatic correction. All 7750 common character-pair shared-group sums match. Raw and generated datasets remain local."
+  ],
+  "extra": {
+    "verifiedFiles": 11,
+    "factors": 899,
+    "relationGroups": 3037,
+    "groupsWithMembers": 2812,
+    "relationMembers": 6883,
+    "affinityCharacters": 125,
+    "pairCandidates": 7747,
+    "missingAffinityCharacters": 11,
+    "evolutions": 700,
+    "krListedEvolutions": 531,
+    "missingEvolutionSkills": 0,
+    "supportEffectTypes": 35,
+    "missingSupportEffects": 0,
+    "scenarios": 15,
+    "timelineEntries": 121,
+    "estimatedTimelineEntries": 66,
+    "predictions": 156,
+    "predictionConflicts": 0,
+    "unmatchedPredictions": 0,
+    "jpAffinity": {
+      "groups": 3505,
+      "groupsWithMembers": 3259,
+      "members": 7816,
+      "characters": 137,
+      "pairCandidates": 9178,
+      "commonCharacters": 125,
+      "commonPairs": 7750,
+      "differentCommonPairs": 0
+    },
+    "scenarioFactorMapping": {
+      "scenarios": 11,
+      "links": 21,
+      "unresolved": 0,
+      "effectConflicts": 2,
+      "unmappedScenarioIds": [
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  },
+  "j02Reproduction": {
+    "actualFileCLI": true,
+    "indexBlob": "0dfff8fce158f30d85245be8ffcd9a5f6cf715fa",
+    "extraBlob": "8e8f79e245476de7d9ee4c3f995323a7a986d961",
+    "source": "23 pinned manifest payloads",
+    "KRLinks": 9676,
+    "JPLinks": 9690,
+    "unresolved": 0,
+    "officialPatch": null,
+    "simulationReady": false,
+    "releaseEvidence": "P03 #3 data/kr/release_verification.json",
+    "note": "Re-ran existing tools; no new training formula or converter. Unresolved future and scenario fields remain."
+  }
+}
