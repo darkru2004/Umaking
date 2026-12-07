@@ -14,3 +14,8 @@
 - 분석 업무의 기본 화면은 PC 데스크톱(1280×720 이상, 1440p/와이드 대응). 좌측 고정 내비게이션, 넓은 테이블, 고정 헤더, 정보 밀도와 동시 비교를 우선한다. 모바일은 작은 화면용 별도 반응형 레이아웃으로 유지하며 PC를 모바일 기준에 맞춰 축소하지 않는다.
 - 이번 반영: 900px 이상 좌측 메뉴/전체 가용 폭/표 헤더 고정/폼 확장, 모바일 하단 메뉴 유지. 실제 브라우저 화면 검수 및 다중 패널 세부 설계는 후속 작업.
 - Pages 최초 설정: https://github.com/darkru2004/Umaking/settings/pages 에서 Source=Deploy from a branch, Branch=main, Folder=/(root), Save. Actions의 pages build and deployment 성공 및 https://darkru2004.github.io/Umaking/ 접속으로 배포 확인. 별도 도메인 불필요.
+
+## T01/T02 연구 통합 및 로컬 폴더
+- #1/#3/#5/#6/#8 및 #11 연구 기준선 main 통합. #11 문서 충돌은 기존 P06 실데이터 감사와 P08 섹션 모두 보존하여 merge commit. P07 모듈 main 포함. 최신 엔진 blob cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf. 제품 인증 및 외부 비교 미완료.
+- Chrome/Edge PC: 홈/도감에서 정규화 데이터 폴더 1회 연결, 읽기 권한이 유지되면 다음 접속 시 자동 로드. 권한 만료 시 새로고침 버튼에서 재승인. 기존 캐시 보존, 정상 파일만 갱신. 데이터 외부 전송 없음. 원격 자동 업데이트는 미설치.
+- 로컬 명령: `python tools/ingest/prepare_local.py RAW_DIR PRIVATE_OUTPUT --as-of 2026-12-07`. 기존 3개 정규화 도구 실행 후 성공한 경우 출력 갱신. kr-dataset.json/jp-dataset.json/kr-training.json/jp-training.json/training-extra.json, 선택 research-config.json/research-report.json. RAW_DIR은 기존 수집기의 해시 검증 원천, PRIVATE_OUTPUT은 Git 밖. 개인 roster는 별도 입력. 로컬 명령 및 브라우저 E2E 미실행.
