@@ -19,3 +19,9 @@ else{
  const skills=runStrategyResearch('T05.skills',{...input,team,runnerId,budget:360,options});
  console.log(JSON.stringify({teams,stats,skills},null,2));
 }
+
+// Independent synthetic holdout, not empirical validation.
+const holdoutPatterns=[['balanced',['front','front','pace','pace','pace','late','late','end','end']],['front-rear',['front','front','front','front','late','late','end','end','end']],['late-heavy',['pace','pace','late','late','late','late','late','end','end']]];
+const holdoutFields=holdoutPatterns.map(([id,p])=>({id,weight:1,ground:'firm',runners:p.map((s,j)=>{const r=mk('hold:'+id+':'+j,s,[1150,1250,1350][j%3]);return {...r,displayed:{...r.displayed,speed:[1450,1500,1550][j%3]}}})}));
+const holdout=runStrategyResearch('T05.teams',{...input,base:{...input.base,trials:4},fields:holdoutFields,seeds:[731,20261208],gateOffsets:[0,1,2],maxRaces:400,candidates});
+console.log(JSON.stringify({holdout},null,2));
