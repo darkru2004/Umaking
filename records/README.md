@@ -27,3 +27,5 @@ ID는 기록 내부 고유 식별자(컬렉션별). 게임 엔티티 ID와 로�
 - selftest.mjs: 합성 스냅샷 기반 회귀 테스트. Node에서 `node records/selftest.mjs` 실행.
 - import/export는 JSON 문자열 기준, 실제 파일 선택·다운로드·영속 저장 UI는 P16에서 연결. validator는 이 스키마에서 사용하는 키워드와 의미 규칙만 지원하며 범용 JSON Schema 검증기 아님.
 - 사전 등록 시간은 사용자 기록으로 증빙된 값이지 변경 불가 외부 타임스탬프가 아님. 예측 파일 및 레이스 원본 보존과 통계 검정은 P17. 자동 OCR/게임 클라이언트 수집 미구현.
+
+- T05 compare.mjs: 기존 comparisonEligibility를 활용한 descriptive 비교 및 별도 exploratory T04 룸매치 대조. 미인증 연구 결과는 P17에 포함하지 않음.

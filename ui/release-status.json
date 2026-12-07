@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "stage": "T04 research UI integrated",
+  "stage": "T05 S1–S5 foundation",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -19,12 +19,12 @@
     "live report rejected"
   ],
   "limitations": [
-    "Current KR patch and external accuracy not certified",
-    "Actual data reviews required; only J02 approved skill cases",
-    "T04 browser E2E not yet run",
-    "No official LoH points table or bonus model",
-    "Research worker only; product trainer actions remain blocked",
-    "Full per-distance position/speed trace absent"
+    "KR effective patch and independent external accuracy not certified",
+    "Actual new skill reviews pending",
+    "Raw opponent effect/order_rate/code22 not approved",
+    "Core trace output pending; event timeline available",
+    "Browser E2E and local actual dataset not executed in this turn",
+    "Room comparison descriptive or exploratory only; no actual room data collected"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -78,5 +78,15 @@
     "rank distributions",
     "sample event log",
     "user-defined LoH points"
-  ]
+  ],
+  "t05Checks": {
+    "contractAndCoverage": 11,
+    "comparison": [
+      "known metrics",
+      "no data null",
+      "tied rank blocked",
+      "fixture research excluded",
+      "archive descriptive comparison"
+    ]
+  }
 }

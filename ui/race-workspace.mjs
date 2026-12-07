@@ -1,4 +1,5 @@
 
+import {renderRaceCharts} from './race-charts.mjs';
 // PC race research workspace. All runner inputs stay in browser memory.
 const statKeys=['speed','stamina','power','guts','wisdom'],statLabels=['스피드','스태미나','파워','근성','지능'];
 const styles={front:'도주',pace:'선행',late:'선입',end:'추입'},moods={great:'최상',good:'양호',normal:'보통',bad:'나쁨',awful:'최악'};
@@ -31,7 +32,7 @@ function raceRunnerEditor(u,i,env,redraw){
  const stats=E('div',null,'race-stat-grid');for(let j=0;j<statKeys.length;j++){const k=statKeys[j],x=input(u.displayed[k],'number');x.min='1';x.max='5000';x.step='1';x.oninput=()=>{u.displayed[k]=x.value===''?null:Number(x.value);invalidate()};stats.append(label(statLabels[j],x))}card.append(stats);
  const apt=E('div',null,'race-field-grid');for(const [k,t] of [['surface','마장 적성'],['distance','거리 적성'],['strategy','각질 적성']]){const x=select([['','미상 · 선택 필요'],...grades.map(g=>[g,g])],u.aptitudes[k]??'');x.onchange=()=>{u.aptitudes[k]=x.value;invalidate()};apt.append(label(t,x))}card.append(apt);
  const builds=env.archive?.builds?.filter(b=>b.server==='KR')??[];
- if(i<3&&builds.length){
+ if(builds.length){
   const choose=select([['','직접 입력'],...builds.map(b=>[b.id,b.characterLabel])],u.buildId??'');
   choose.onchange=()=>{const b=builds.find(b=>b.id===choose.value);if(!b){u.buildId=null;invalidate();return}u.buildId=b.id;u.name=b.characterLabel;for(const k of statKeys)u.displayed[k]=b.stats?.[k]??null;u.strategy=Object.hasOwn(styles,b.strategy)?b.strategy:'';for(const k of ['surface','distance','strategy'])u.aptitudes[k]=grades.includes(b.aptitudes?.[k])?b.aptitudes[k]:'';u.skillIds=[...(b.skillIds??[])];u.incompleteBuild=!b.skillsComplete;invalidate();redraw()};
   card.append(label('보관 육성마 불러오기',choose));if(u.incompleteBuild)card.append(note('보관 스킬 목록 미완전 · 입력된 스킬만 연구 계산. 누락 스킬은 반영되지 않음.'));
@@ -56,6 +57,7 @@ function renderResults(out,env,redraw){
  const sorted=[...out.distribution.runners].sort((a,b)=>a.meanRank-b.meanRank);
  root.append(table(['출전마','1착 비율','표본 95% 구간','평균 착순','평균 완주(초)','평균 추월','디버프 수신'],sorted.map(x=>[name(x.id),pct(x.winRate),pct(x.winRateInterval.low)+' ~ '+pct(x.winRateInterval.high),fmt(x.meanRank),fmt(x.meanFinishTimeS),fmt(x.meanOvertakes),fmt(x.meanDebuffsReceived)])));
  const n=out.runners.length;const heat=sorted.map(x=>[name(x.id),...Array.from({length:n},(_,i)=>{const p=x.rankProbabilities.find(y=>y.rank===i+1)?.probability??0;const span=E('span',pct(p),'race-prob');span.style.backgroundColor='rgba(92,173,127,'+(p*.65)+')';return span})]);
+ root.append(renderRaceCharts(out));
  root.append(E('h3','착순 분포'),table(['출전마',...Array.from({length:n},(_,i)=>String(i+1))],heat));
  root.append(E('h3','대표 1경기 · 고정 seed'),note('반복 분포와 별도 시행. HP·스퍼트·추월·차단은 엔진 이벤트 관측값.'));
  root.append(table(['착순','출전마','완주(초)','선두 차이(초)','잔여 HP','스퍼트 시각','고갈 시각','추월','차단(초)','레인 변경'],out.sample.runners.map(x=>[x.rank,name(x.id),fmt(x.finishTimeS,3),fmt(x.finishTimeS-out.sample.runners[0].finishTimeS,3),fmt(x.remainingHp,1)+' / '+fmt(x.initialHp,1),fmt(x.spurtTime),fmt(x.starvedAt),x.overtakes,fmt(x.blockedTimeS),x.laneChanges])));
@@ -63,7 +65,7 @@ function renderResults(out,env,redraw){
  const f=select([['all','전체'],...types.map(t=>[t,t])],state.showEvents);
  const log=E('div');function draw(){const q=events.filter(e=>state.showEvents==='all'||e.type===state.showEvents);log.replaceChildren(note(q.length+'건 · 마지막 150건 표시'),table(['시각(초)','출전마','이벤트','세부'],q.slice(-150).map(e=>[fmt(e.t,3),name(e.runnerId),e.type,JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k])=>!['t','runnerId','type'].includes(k))))])))}
  f.onchange=()=>{state.showEvents=f.value;draw()};draw();
- root.append(E('h3','레이스 이벤트 로그'),label('이벤트 필터',f),log,note('실제 구간별 위치·속도 타임시리즈는 엔진에 아직 없음. 이벤트 시각을 구간 기록으로 대체하지 않는다.'));
+ root.append(E('h3','레이스 이벤트 로그'),label('이벤트 필터',f),log,note('이벤트 기록과 시계열 데이터는 별개다.'));
  root.append(button('연구 결과 JSON 백업',()=>env.download(out,'umaking-team-research.json')),note(out.limitations.join(' · ')));
  return root;
 }
@@ -81,7 +83,7 @@ function renderRaceWorkspace(env){
   if(state.source==='reviewed')p.append(note('연결된 데이터: '+(env.dataset?.datasetId??'없음')+' / 검토 코스: '+(configId??'없음')+' / config의 엔진 버전 확인 필수. 홈 데이터 폴더 또는 계산실에서 검토 config를 가져와.'));
   else p.append(note('가상 2000m 코스 · 합성 편성 · 모든 스킬 제외. 이 모드의 숫자는 실제 챔미/말오스 분석값이 아님.'));
   root.append(p);
-  const rgrid=E('div',null,'race-runner-grid');state.runners.slice(0,n).forEach((u,i)=>rgrid.append(raceRunnerEditor(u,i,env,redraw)));root.append(rgrid);
+  const ownGrid=E('div',null,'race-runner-grid'),oppGrid=E('div',null,'race-runner-grid');state.runners.slice(0,n).forEach((u,i)=>(i<3?ownGrid:oppGrid).append(raceRunnerEditor(u,i,env,redraw)));root.append(E('h3','내 팀 3명'),ownGrid);const opponents=E('details');opponents.open=true;opponents.append(E('summary','상대 편성 '+(n-3)+'명'),oppGrid);root.append(opponents);
   if(state.mode==='LOH'){
    const points=E('div',null,'race-point-grid');
    for(let i=0;i<12;i++){const x=input(state.points[i],'number');x.min='0';x.step='any';x.oninput=()=>{state.points[i]=x.value;invalidate()};points.append(label((i+1)+'위 점수',x))}
