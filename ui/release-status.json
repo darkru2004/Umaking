@@ -23,7 +23,24 @@
     "Pages settings require user action if not enabled",
     "Private local datasets required",
     "P07 draft not merged; direct calculation awaits module",
-    "P08 and P09–P14 product features pending",
-    "Actual room match validation not done"
+    "Actual room match validation not done",
+    "P09 evaluate/P12/P13 need certified product engine; P11/P14 JSON research tools, not polished product forms"
+  ],
+  "trainerPlanningPR": 10,
+  "trainerPlanningActions": [
+    "targets",
+    "research",
+    "attempts",
+    "deck",
+    "skills",
+    "plan",
+    "timeline",
+    "budget"
+  ],
+  "syntaxChecks": [
+    "ui/app.mjs",
+    "ui/model.mjs",
+    "ui/storage.mjs",
+    "sw.js"
   ]
 }

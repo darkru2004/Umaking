@@ -7,3 +7,5 @@
 - PWA: 상대 경로 manifest, PNG 192/512 및 SVG, service worker 정적 shell 캐시. 최초 접속 온라인 필요. 기기별 실제 설치 검증 미수행.
 - 배포: GitHub Pages main / root 설정 시 서비스 가능(.nojekyll). Pages 관리 API는 연결에서 미지원. Settings → Pages → Deploy from a branch → main → /(root) → Save. 사이트 실제 공개 여부 별도 확인.
 - S08: 합성 model 함수 9개 점검 통과(실행 환경), P06 실제 전체 파일 CLI 결과는 #9의 담당자 검증 보고에 기반. 브라우저 E2E/기기 설치/실전 룸매치 독립 검증 미수행. S01~S07은 기반/기능 구현, S05/P16/P17/P18 최종 완료 아님.
+
+- 후속 #10 연구 API 병합 및 UI 연결: P09 targets/research, P10 attempts, P11 deck/skills/plan, P14 timeline/budget. 입력 JSON 편집/불러오기 및 결과 JSON 백업. 기존 부모/조부모 전용 입력 UI 유지. 인증 엔진을 요구하는 P09.evaluate/P12.cm/P13.loh는 차단. 기능별 전용 폼 및 브라우저 E2E 미완. UI 모델 9개 검증 및 JS 문법 검사 통과.

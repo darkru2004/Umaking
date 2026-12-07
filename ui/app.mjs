@@ -3,9 +3,10 @@ import {validateArchive,exportArchive,importArchive} from '../records/archive.mj
 import {optimizeParents,planGrandparents} from '../optimizer/inheritance.mjs';
 import * as M from './model.mjs';
 import * as Store from './storage.mjs';
+import {analyze} from '../apps/trainer.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['기록','▣']];
-let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value';
+let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value',plannerAction='P09.targets',plannerInput=null,plannerResult=null,plannerResultAction=null,plannerBusy=false;
 const names={character:'육성마',skill:'스킬',support:'서포트',course:'코스',event:'대회',scenario:'시나리오',inheritance:'계승',rule:'규칙'};
 const modes={CM:'챔미',LOH:'말오스',ROOM:'룸매치'},strategies={front:'도주',pace:'선행',late:'선입',end:'추입'},avail={released:'출처상 실장',unreleased:'미실장',unknown:'미확인'};
 const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined&&value!==null)n.textContent=String(value);if(cls)n.className=cls;return n};
@@ -31,7 +32,7 @@ const localDT=x=>x?new Date(new Date(x).getTime()-new Date(x).getTimezoneOffset(
 const labelBuild=id=>archive.builds.find(x=>x.id===id)?.characterLabel??id;
 const labelEvent=id=>archive.events.find(x=>x.id===id)?.title??id;
 function download(value,filename){const url=URL.createObjectURL(new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type:'application/json'}));const a=E('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function upload(label,fn){const wrap=E('div',null,'field'),lab=E('label',label),input=E('input');input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label',label);input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>50_000_000)throw Error('50MB 초과');await fn(JSON.parse(await file.text()));status(label+' 완료');render()}catch(e){status(e.message,true)}};return add(wrap,lab,input)}
+function upload(label,fn){const wrap=E('div',null,'field'),lab=E('label',label),input=E('input');input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label',label);input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>50_000_000)throw Error('50MB 초과');await fn(JSON.parse(await file.text()));if(!notice.classList.contains('error'))status(label+' 완료');render()}catch(e){status(e.message,true)}};return add(wrap,lab,input)}
 async function persist(key,value){if(!storageOK){status('브라우저 저장 불가: JSON 백업 필요',true);return false}try{await Store.set(key,value);return true}catch(e){status('저장 실패: '+e.message+' · JSON 백업 필요',true);return false}}
 async function commitArchive(next){archive=next;const ok=await persist('archive',next);if(ok)status('개인 기록 로컬 저장 완료');}
 function contextFields(x={}){return fgrid(field('서버','server',x.server||'KR','text',opts({KR:'한섭',JP:'일섭'},false)),field('코스명','courseLabel',x.courseLabel),field('코스 ID','courseId',x.courseId),field('거리 m','distanceM',x.distanceM,'number'),field('마장','surface',x.surface,'text',opts({turf:'잔디',dirt:'더트'})),field('방향','direction',x.direction,'text',opts({left:'좌',right:'우',straight:'직선'})),field('날씨','weather',x.weather),field('마장 상태','ground',x.ground),field('계절','season',x.season),field('출전 수','fieldSize',x.fieldSize,'number'),field('패치 ID','patchId',x.patchId),field('데이터셋 ID','datasetId',x.datasetId))}
@@ -43,7 +44,7 @@ function recordForm(kind,old=null){
  let entries=[];
  if(kind==='races'){
   form.append(fgrid(field('세션','sessionId',x.sessionId,'text',[['','선택'],...archive.sessions.map(v=>[v.id,v.title])]),field('관측 시각','observedAt',localDT(x.observedAt),'datetime-local'),field('라운드','round',x.round),field('결과','outcome',x.outcome||'completed','text',opts({completed:'완주',abandoned:'중단',unknown:'미상'},false)),field('출전마 전원 기록','rosterComplete',x.rosterComplete,'checkbox'),field('착순 전원 기록','resultComplete',x.resultComplete,'checkbox')));
-  const holder=E('div',null,'stack');const addEntry=(v={own:true})=>{const card=E('div',null,'panel'),f=fgrid(field('보관 육성마','buildId',v.buildId,'text',[['','직접 입력'],...archive.builds.map(b=>[b.id,b.characterLabel])]),field('표시 이름','characterLabel',v.characterLabel),field('캐릭터 ID','characterId',v.characterId),field('내 말','own',v.own,'checkbox'),field('팀 ID','teamId',v.teamId),field('각질','strategy',v.strategy,'text',opts(strategies)),field('컨디션','condition',v.condition,'text',opts({great:'최상',good:'양호',normal:'보통',bad:'나쁨',awful:'최악'})),field('착순','rank',v.rank,'number'),field('완주 초','finishTimeS',v.finishTimeS,'number'),field('선두와 마신','marginFromWinnerLengths',v.marginFromWinnerLengths,'number'),field('점수','points',v.points,'number'));const item={card,f,slotId:v.slotId};entries.push(item);card.append(f,button('출전마 제거',()=>{entries=entries.filter(q=>q!==item);card.remove()},'danger'));holder.append(card)};
+  const holder=E('div',null,'stack');const addEntry=(v={own:true})=>{const card=E('div',null,'panel'),f=fgrid(field('보관 육성마','buildId',v.buildId,'text',[['','직접 입력'],...archive.builds.map(b=>[b.id,b.characterLabel])]),field('표시 이름','characterLabel',v.characterLabel),field('캐릭터 ID','characterId',v.characterId),field('내 말','own',v.own,'checkbox'),field('팀 ID','teamId',v.teamId),field('각질','strategy',v.strategy,'text',opts(strategies)),field('컨디션','condition',v.condition,'text',opts({great:'최상',good:'양호',normal:'보통',bad:'나쁨',awful:'최악'})),field('착순','rank',v.rank,'number'),field('완주 초','finishTimeS',v.finishTimeS,'number'),field('선두와 마신','marginFromWinnerLengths',v.marginFromWinnerLengths,'number'),field('점수','points',v.points,'number'));const item={card,f,slotId:v.slotId??'slot:'+crypto.randomUUID()};entries.push(item);card.append(f,button('출전마 제거',()=>{entries=entries.filter(q=>q!==item);card.remove()},'danger'));holder.append(card)};
   (x.entries?.length?x.entries:[{own:true}]).forEach(addEntry);form.append(holder,button('출전마 추가',()=>addEntry({own:false})));
  }
  if(kind==='competitions'){
@@ -85,15 +86,43 @@ function renderResearch(){
  main.append(panel('연구용 단독 마신표',upload('J02 v0.2 연구 결과 JSON',async x=>{report=M.assertReport(x);await persist('report',report)}),note('한섭 패치 미확정. 예측 승률이 아니라 단독 비교 결과.')));if(report){const d=datasets.KR,find=id=>d?.records.find(r=>r.id===id)?.name??id;let rows=[...report.rows];if(reportRowSort==='value')rows.sort((a,b)=>(b.expectedLengths??-Infinity)-(a.expectedLengths??-Infinity));main.append(panel(report.courseId+' · '+report.trials+'쌍',note('마신 환산 '+(report.context?.metersPerLength??'미상')+'m · 외부 비교 0건 · 연구 전용'),row(button('결과 백업',()=>download(report,'umaking-research.json')),button('정렬 전환',()=>{reportRowSort=reportRowSort==='value'?'original':'value';render()})),table(['스킬','연구 마신','발동률','판정'],rows.map(r=>[find(r.skillId),fmt(r.expectedLengths),r.status==='research_calculated'?(100*r.activationRate).toFixed(1)+'%':'—',r.status==='blocked'?r.reason:'계산'])),note((report.limitations??[]).join(' · '))))}
  main.append(panel('공용 엔진 직접 연구 실행',upload('연구 config JSON',x=>{researchFiles.config=x}),note(researchFiles.config?'설정 로드됨':'J02 config 필요'),button(researchBusy?'계산 중…':'로컬 데이터로 계산',async()=>{if(researchBusy)return;if(!datasets.KR||!researchFiles.config)throw Error('한섭 dataset 및 config 필요');researchBusy=true;render();try{const [api,engine,tableModule]=await Promise.all([import('../contracts/v0.2/research.mjs'),import('../core/race-benchmark.mjs'),import('../tools/ingest/bashin_table.mjs').catch(()=>{throw Error('P07 마신표 모듈 main 병합 대기')})]);const config=researchFiles.config;if(config.engineRevision!=='3537d460a0dbb922c8fbf04c0747f99a129d06b7')throw Error('현재 UI의 엔진 연구 버전과 config 불일치');if(config.trials>64||config.cases?.length>16)throw Error('브라우저 연구 실행은 64쌍/16스킬 이하');report=M.assertReport(api.runResearch(datasets.KR,config,engine,config.engineRevision,tableModule));await persist('report',report);status('연구 계산 완료')}finally{researchBusy=false;render()}},'primary'),note('P07 모듈 및 연구 설정이 필요. 현재/미래 제품 계산, 다인 승률은 차단.')));
 }
+
+const plannerActions={
+ 'P09.targets':'완성마 목표 부족분','P09.research':'개별 연구 스킬 조회','P10.attempts':'인자작 기대 시행 횟수','P11.deck':'서포트 6장 편성','P11.skills':'SP 예산 스킬 조합','P11.plan':'본육성 단계 계획','P14.timeline':'KR/JP 미래시 분리','P14.budget':'날짜별 투자 예산'
+};
+const plannerRequirements={
+ 'P09.targets':'runner, targets (stats, skillIds)',
+ 'P09.research':'J02 연구 보고서 (report)',
+ 'P10.attempts':'probability, confidence, evidence',
+ 'P11.deck':'training, targetCardId, scenarioId, profiles, goals, weights, requiredSkills, typeLimits',
+ 'P11.skills':'options, budget, alreadyLearned, required',
+ 'P11.plan':'targetCardId, scenarioId, targets, current, deck, skills, inheritance',
+ 'P14.timeline':'training, extra, until',
+ 'P14.budget':'asOf, until, balance, reserve, income, projects, allowEstimated'
+};
+function renderPlanner(){
+ const p=panel('육성·미래시 분석 도구',note('공용 트레이너 API를 직접 호출. 입력한 검토 지표 및 가정만 사용하며 실제 훈련/계승/승률을 보장하지 않는다.'));
+ const action=field('분석 종류','action',plannerAction,'text',opts(plannerActions,false));
+ action.querySelector('select').onchange=e=>{plannerAction=e.target.value;plannerResult=null;render()};
+ const config=field('분석 입력 JSON','plannerInput',plannerInput?JSON.stringify(plannerInput,null,2):'','textarea');config.querySelector('textarea').rows=8;
+ config.querySelector('textarea').oninput=e=>{try{plannerInput=JSON.parse(e.target.value)}catch{}};
+ p.append(action,note('필요 필드: '+plannerRequirements[plannerAction]),upload('로컬 분석 입력 JSON',x=>{plannerInput=x;plannerResult=null}),config);
+ if(plannerAction==='P09.research'&&report)p.append(button('계산실 연구 보고서 사용',()=>{plannerInput={report};plannerResult=null;render()}));
+ p.append(button(plannerBusy?'분석 중…':'분석 실행',async()=>{if(plannerBusy)return;const raw=config.querySelector('textarea').value;if(!raw.trim())throw Error('분석 입력 JSON 필요');const input=JSON.parse(raw);if(!input||typeof input!=='object'||Array.isArray(input))throw Error('JSON 객체 필요');plannerInput=input;plannerBusy=true;plannerResult=null;render();try{plannerResult=await analyze(plannerAction,input);plannerResultAction=plannerAction;status('연구 분석 완료')}finally{plannerBusy=false;render()}},'primary'));
+ if(plannerResult!==null&&plannerResultAction===plannerAction){const value=plannerResult;p.append(note('결과 · 연구 가정/제약 확인'),button('결과 JSON 백업',()=>download(value,'umaking-'+plannerAction+'.json')),E('pre',JSON.stringify(value,null,2)));}
+ main.append(p);
+}
+
 function renderTraining(){
  const p=panel('계승·인자작 연구',note('P05/P10 공용 트레이너 코드 직접 호출. 한섭 공식 확정 아님.'));
  for(const [key,title] of [['training','kr-training.json'],['extra','training-extra.json'],['roster','roster / 계획 JSON']])p.append(upload(title,x=>{trainerFiles[key]=x}),note(trainerFiles[key]?'로드됨':'미로드'));
  p.append(row(button('부모 조합 평가',async()=>{const {training,extra,roster}=trainerFiles;if(!training||!extra||!roster)throw Error('세 파일 필요');trainerResult=optimizeParents({...roster,training,extra,mode:'research'});render()},'primary'),button('조부모 계획',()=>{const {training,extra,roster}=trainerFiles;if(!training||!extra||!roster)throw Error('세 파일 필요');trainerResult=planGrandparents({...roster,training,extra,mode:'research'});render()})));main.append(p);
  if(trainerResult){main.append(panel('연구 결과',note('실제 계승 보장 아님 · 평가 '+(trainerResult.evaluated??'미상')),button('결과 JSON 백업',()=>download(trainerResult,'umaking-inheritance.json')),table(['조합','상성','점수'],(trainerResult.results??[]).slice(0,30).map(x=>[(x.parents??x.grandparents??[]).map(v=>typeof v==='object'?v.instanceId??v.cardId??JSON.stringify(v):v).join(' / '),x.totalAffinityCandidate??x.targetTriple,fmt(x.score)])),note((trainerResult.warnings??[]).join(' · '))))}
- main.append(grid(panel('서포트·본육성','P11 데이터 및 공식 연결 대기'),panel('미래시','JP 데이터 도감은 별도 조회. 투자 최적화 P14 대기')));
+ renderPlanner();
+ main.append(panel('제품 레이스 분석','P09 완성마 레이스 평가, P12 챔미 팀 편성, P13 말오스 기대점수는 인증된 엔진 연결 전 차단.'));
 }
 function renderHome(){
- const z=archive?M.archiveSummary(archive):null;main.append(panel('연구와 기록을 한곳에서',note('한섭 기준 · 공식 패치 미확정 · 실제 승률 예측 금지'),row(button('도감 열기',()=>go('도감'),'primary'),button('내 육성마 등록',()=>{sub='builds';go('기록');edit={kind:'builds',old:null};render()}))),grid(metric('챔미 1위 기록',z?.cmWins??'—'),metric('말오스 최고점',z&&z.lohMax>=0?z.lohMax:'—'),metric('육성마',z?.builds??'—'),metric('룸매치·실전 레이스',z?.races??'—')),panel('개발 현황',note('P06 연구용 실데이터 연결: 3종 × 2모델 × 32쌍. 외부 비교 0건. 계승 연구 기준선 통합. 실제 한섭 제품 모드 대기.'),row(button('계산실',()=>go('계산실')),button('육성 연구',()=>go('육성')))),panel('로컬 저장 및 백업',note(storageOK?'브라우저 IndexedDB 사용. 개인 기록은 외부 전송하지 않음.':'저장소 사용할 수 없음. 기록 백업 필수.'),button('기록 관리',()=>go('기록'))));
+ const z=archive?M.archiveSummary(archive):null;main.append(panel('연구와 기록을 한곳에서',note('한섭 기준 · 공식 패치 미확정 · 실제 승률 예측 금지'),row(button('도감 열기',()=>go('도감'),'primary'),button('내 육성마 등록',()=>{sub='builds';go('기록');edit={kind:'builds',old:null};render()}))),grid(metric('챔미 1위 기록',z?.cmWins??'—'),metric('말오스 최고점',z&&z.lohMax>=0?z.lohMax:'—'),metric('육성마',z?.builds??'—'),metric('룸매치·실전 레이스',z?.races??'—')),panel('개발 현황',note('P06 연구용 실데이터 연결: 3종 × 2모델 × 32쌍. 외부 비교 0건. 계승·서포트·스킬·미래시 연구 API 통합. 실제 한섭 제품 모드 대기.'),row(button('계산실',()=>go('계산실')),button('육성 연구',()=>go('육성')))),panel('로컬 저장 및 백업',note(storageOK?'브라우저 IndexedDB 사용. 개인 기록은 외부 전송하지 않음.':'저장소 사용할 수 없음. 기록 백업 필수.'),button('기록 관리',()=>go('기록'))));
 }
 function renderEvents(){
  const e=archive?.events??[],d=datasets.KR;main.append(grid(panel('챔피언스 미팅',note('9인 경합 · P08/P12 연결 대기'),button('챔미 기록',()=>{sub='events';go('기록')})),panel('리그 오브 히어로즈',note('12인 경합 · P08/P13 연결 대기'),button('말오스 기록',()=>{sub='events';go('기록')}))),panel('내 대회 일정',e.length?table(['대회','모드','일정','상태'],e.map(x=>[x.title,modes[x.mode],x.startsOn??'미상',x.status])):note('개인 대회 기록 없음')),panel('데이터 후보 대회',d?table(['이름','ID','출처 상태'],d.records.filter(r=>r.kind==='event').map(r=>[r.name,r.id,avail[r.availability]])):note('한섭 dataset 가져오기 필요')));
