@@ -23,12 +23,13 @@ function initMechanics(p,stats,strategy,seed,random){
 }
 function tickRush(m,{t,section,hp},emit){
  if(!m)return;
+ if(t>=m.competitionUntil)m.competitionKind=null;
  if(m.willRush&&m.rushStart===null&&section>=m.rushSection&&hp>0){m.rushStart=t;m.rushed=true;m.rushUntil=t+12;m.rushNext=t+3;m.rushCount++;emit("rushedStart",{section,positionStyle:m.rushStyle,until:m.rushUntil});}
  if(m.rushed){while(t+1e-9>=m.rushNext&&m.rushNext<m.rushUntil){m.rushNext+=3;if(m.rushDraw()<.55){m.rushUntil=t;break;}}if(t+1e-9>=m.rushUntil||hp<=0){m.rushed=false;emit("rushedEnd",{});}}
 }
 function extendRush(m,seconds,t,emit){if(m?.rushed){m.rushUntil+=seconds;emit("rushedExtended",{seconds,until:m.rushUntil});}}
 function recoverMechanics(m,emit){if(m?.conserving){m.conserving=false;emit("staminaConserveEnd",{reason:"recovery"});}}
-function mechanicsFields(m){return {rushed:!!m?.rushed,conserving:!!m?.conserving,charged:!!m&&m.chargeS>=m.p.chargeSecondsNeeded,staminaContest:!!m?.contestCount,repositioning:m?.competitionKind==="reposition",securingLead:m?.competitionKind==="secureLead",pursuing:!!m?.pursuitId}}
+function mechanicsFields(m){return {rushed:!!m?.rushed,conserving:!!m?.conserving,charged:!!m&&m.p.charge&&m.p.powerForCharge>1200&&m.chargeS>=m.p.chargeSecondsNeeded,staminaContest:!!m?.contestCount,repositioning:m?.competitionKind==="reposition",securingLead:m?.competitionKind==="secureLead",pursuing:!!m?.pursuitId}}
 function fullSpurt(E,d,b,stats,r){const late=E.target(b,stats.speed,2,r);return Math.max(late,(late+.01*b)*r.spurtSpeedFactor+Math.sqrt(500*stats.speed)*r.distanceSpeed*.002+Math.pow(450*stats.guts,.597)*.0001)}
 function distanceType(d){return d<=1400?0:d<=1800?1:d<=2400?2:3}
 function spendFactor(d){return d<=1800?.3:d<=2100?.5:d<=2200?.8:d<=2400?1:d<=2600?1.1:1.2}
@@ -68,4 +69,10 @@ function tickMechanics(m,{t,h,d,x,v,hp,b,stats,r,strategy,dash,sprint,plan,posit
 }
 function mechanicsSummary(m){return m?{rushCount:m.rushCount,rushSeconds:m.rushSeconds,chargedSeconds:m.chargeS,powerReleaseAccelMps2:m.chargeAccel,staminaContestCount:m.contestCount,staminaContestSpeedMps:m.contestBoost,conserveCount:m.conserveCount,conserveSeconds:m.conserveSeconds,repositionCount:m.repositionCount,secureLeadCount:m.secureLeadCount,competitionHp:m.competitionHp,pursuitSeconds:m.pursuitSeconds}:null}
 function naturalExpiry(active,t){let delta=0;const kept=[],groups=new Map();for(const e of active){if(e.until>t+1e-9){kept.push(e);continue;}if(e.kind==="naturalSpeed"){if(e.group===undefined)delta+=e.amount;else{const old=groups.get(e.group);if(old===undefined||Math.abs(e.amount)>Math.abs(old))groups.set(e.group,e.amount);}}}for(const x of groups.values())delta+=x;return {active:kept,delta};}
-export {rushProbability,validateMechanics,candidateMechanics,initMechanics,tickRush,extendRush,recoverMechanics,mechanicsFields,tickMechanics,mechanicsSummary,naturalExpiry};
+function validateExtraEffect(e,multi=false){
+ if(!["naturalSpeed","rushExtend","laneChangeSpeedMps","visionM"].includes(e.kind))return false;
+ if(e.kind==="rushExtend"){if(!multi||e.target===undefined||e.target==="self"||e.durationS!==undefined||e.group!==undefined)throw Error("rushExtend requires opponent target and seconds");finite(e.amount,.01,30,"rush extension");}
+ else {if(e.target!==undefined&&e.target!=="self")throw Error("extra motion effect self only");if(!multi&&["laneChangeSpeedMps","visionM"].includes(e.kind))throw Error("multi-only navigation effect");finite(e.amount,.000001,e.kind==="visionM"?50:e.kind==="laneChangeSpeedMps"?2:20,"extra effect amount");finite(e.durationS,.000001,600,"extra duration");if(e.group!==undefined)throw Error("extra effect group unsupported");}
+ return true;
+}
+export {validateExtraEffect,rushProbability,validateMechanics,candidateMechanics,initMechanics,tickRush,extendRush,recoverMechanics,mechanicsFields,tickMechanics,mechanicsSummary,naturalExpiry};
