@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "status": "data-side reviewed candidate; engine and super approval pending",
+  "status": "P03 actual-file normalization rerun against approved J01 research bridge; current KR certification blocked",
   "scope": {
     "server": "KR",
     "patchId": null,
@@ -78,45 +78,6 @@
       "status": "986 Global records read; neither selected skill found; not KR substitute"
     }
   ],
-  "test": {
-    "input": "Exact fields projected from local normalized dataset and checked against raw; complete file CLI not yet run",
-    "seed": 42,
-    "trialsPerCase": 32,
-    "stats": {
-      "speed": 1200,
-      "stamina": 2200,
-      "power": 1100,
-      "guts": 600,
-      "wisdom": 800
-    },
-    "modeledProbability": 0.8875,
-    "modeled": [
-      {
-        "id": "skill:202692",
-        "mean": 0.4507595475799008,
-        "activationRate": 0.9375
-      },
-      {
-        "id": "skill:210292",
-        "mean": 0.2204762581868437,
-        "activationRate": 0.78125
-      }
-    ],
-    "forced": [
-      {
-        "id": "skill:202692",
-        "mean": 0.48201295791089366
-      },
-      {
-        "id": "skill:210292",
-        "mean": 0.2821814530510181
-      }
-    ],
-    "guard": "KR common-condition substitution rejected",
-    "officialVerified": false,
-    "externalComparableRows": 0,
-    "mae": null
-  },
   "missing": {
     "urgent": [
       {
@@ -306,10 +267,143 @@
         "url": "https://gametora.com/data/umamusume/training_events/ssr.db697b52.json",
         "status": "manifest-confirmed; payload not acquired"
       }
-    ]
+    ],
+    "priority": "deferred by user except KR patch verification"
   },
   "limitations": [
     "Course stat threshold and raw stat adjustment omitted. Modeled and forced runs not equivalent to published table.",
-    "Current execution remains blocked. No engine or contract change. Data owner proposes; engine/super must review. No original or derived source payloads published."
-  ]
+    "Current execution remains blocked. No engine or contract change. Data owner proposes; engine/super must review. No original or derived source payloads published.",
+    "Old j01_adapter/run_j01 are deprecated, shared bridge is authoritative. Do not execute prior special-case adapter."
+  ],
+  "previousPilot": {
+    "input": "Exact fields projected from local normalized dataset and checked against raw; complete file CLI not yet run",
+    "seed": 42,
+    "trialsPerCase": 32,
+    "stats": {
+      "speed": 1200,
+      "stamina": 2200,
+      "power": 1100,
+      "guts": 600,
+      "wisdom": 800
+    },
+    "modeledProbability": 0.8875,
+    "modeled": [
+      {
+        "id": "skill:202692",
+        "mean": 0.4507595475799008,
+        "activationRate": 0.9375
+      },
+      {
+        "id": "skill:210292",
+        "mean": 0.2204762581868437,
+        "activationRate": 0.78125
+      }
+    ],
+    "forced": [
+      {
+        "id": "skill:202692",
+        "mean": 0.48201295791089366
+      },
+      {
+        "id": "skill:210292",
+        "mean": 0.2821814530510181
+      }
+    ],
+    "guard": "KR common-condition substitution rejected",
+    "officialVerified": false,
+    "externalComparableRows": 0,
+    "mae": null,
+    "superseded": true,
+    "reason": "Prior two skills use conditions not allowed by shared J01 bridge; not approved for J01 use."
+  },
+  "sharedJ01": {
+    "bridgeBlob": "f2a650654f180db5bfdbad50ca6ada6d61db481c",
+    "source": "contracts/j01/README.md",
+    "datasetId": "gametora:KR:candidate:2026-12-07",
+    "datasetSHA256": "20e290ad0e370282d4538d5675815af9976bdf19e09e5d4aa3f3333c7fe01be9",
+    "actualP03Run": {
+      "KR": 3022,
+      "JP": 2965,
+      "coreInputs": 12,
+      "skillRows": 1976,
+      "courseRows": 138,
+      "sourceOverlayEquality": true,
+      "courseGeometryEquality": true
+    },
+    "skillCounts": {
+      "blocked": 1963,
+      "shapeEligibleReviewPending": 9,
+      "researchReviewed": 4
+    },
+    "courseCounts": {
+      "individualReviewPending": 125,
+      "mixedTerrain": 10,
+      "researchReviewed": 1,
+      "flagged": 2
+    },
+    "historicalGroupConflicts": 181,
+    "eventConflicts": 8,
+    "reviewedSkillIds": [
+      "201281",
+      "201282",
+      "201481",
+      "201482"
+    ],
+    "conditionRejectedPrior": [
+      "202692",
+      "210292"
+    ],
+    "researchOnly": true,
+    "externalCompared": 0,
+    "mae": null,
+    "command": "node tools/ingest/j01_normalize.mjs KR_DATASET MANIFEST COMMON_SKILLS COURSES BRIDGE PRIVATE_OUT",
+    "note": "Exact shared bridge hash verified and actual local Node CLI executed; geometry capture is not an engine. Four reviews cross-check public Korean DB, one activation and forced roll research assumption only. No public raw/derived records; engine owner to run runJ01 with local reviews."
+  },
+  "patchReview": {
+    "asOf": "2026-12-07",
+    "patchId": null,
+    "gameVersion": null,
+    "calendar": [
+      {
+        "date": "2026-06-15",
+        "event": "4th anniversary content update",
+        "evidence": "https://www.kakaogamescorp.com/news/press/detail/2350",
+        "status": "publisher confirmed content, not complete race balance"
+      },
+      {
+        "date": "2026-10-16",
+        "event": "DESIGN YOUR ISLAND trainer exam / content",
+        "evidence": "https://pf.kakao.com/_DzxjIb/posts",
+        "status": "publisher event corroborates scenario"
+      },
+      {
+        "date": "2026-12-03",
+        "event": "4.5 anniversary phase 1",
+        "evidence": "https://www.gamechosun.co.kr/webzine/article/view.php?no=228489",
+        "status": "publisher release reported; no race rules mapping"
+      },
+      {
+        "date": "2026-12-13",
+        "event": "4.5 anniversary phase 2 planned",
+        "evidence": "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-45-anniversary-phase-2",
+        "status": "future, not applied"
+      }
+    ],
+    "rawLatestCardReleaseDate": "2026-11-19",
+    "releaseCorrectionCandidates": [
+      {
+        "id": "character:109102",
+        "name": "[Éclat d'été] 비블로스",
+        "rawKrDate": null,
+        "candidateKrDate": "2026-12-03",
+        "source": "https://gagether.wiki/ko/games/umamusume/items/research-umamusume-kr-december-calendar-20261126",
+        "status": "schedule cross-check; do not infer all skill effects from release"
+      }
+    ],
+    "blockers": [
+      "Exact KR master-data build/skill-by-skill balance effective dates not found",
+      "JP future effects may exist in shared snapshot; loc.ko overlay is not certification",
+      "Official release mapping and effect/target/wisdom scaling metadata incomplete"
+    ]
+  }
 }
