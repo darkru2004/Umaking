@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B01 training project implementation; real-data validation open",
+  "stage": "B02 implementation; real-data validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -28,7 +28,8 @@
     "Full local preparation and browser E2E unverified; external KR TSV actual generation not completed; draft PRs retained; new engine and trainer recommendations pending",
     "T08 UI requires full P03; actual browser and real data end-to-end not yet verified",
     "B01-B06 unified training project not implemented; full actual data CLI/browser validation open",
-    "B01 actual full P03 and browser tests remain; B02-B06 not implemented"
+    "B01 actual full P03 and browser tests remain; B02-B06 not implemented",
+    "B02 actual P03/browser tests remain; deck path candidates only, manual factor evidence"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -121,10 +122,10 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B01",
+    "current": "B02",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B01",
+    "next": "B03",
     "future": [
       "B02",
       "B03",
@@ -147,6 +148,15 @@
       "actualP03": false,
       "browserE2E": false,
       "automaticRunnerSpecificSkillRecommendation": false
+    },
+    "b02": {
+      "model": "implemented",
+      "ui": "implemented",
+      "syntheticChecks": 17,
+      "actualP03": false,
+      "browserE2E": false,
+      "automaticTrainingPerformanceDeck": false,
+      "completeFactorMapping": false
     }
   }
 }

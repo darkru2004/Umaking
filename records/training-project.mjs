@@ -1,3 +1,4 @@
+import * as B from '../optimizer/training-paths.mjs';
 // B01: private training project; no race or inheritance formulas.
 const VERSION='0.1.0',STEPS=['대회 선택','주자 선택','각질 선택','목표 스킬 확정','본육성 서포트','부족 스킬','필요 인자','조부모·부모 설계','인자작 서포트','인자작 기록','인자 평가','본육성 기록','완성 주자 평가','최종 시뮬레이션'];
 const STATUSES=['empty','draft','confirmed','stale','blocked'],STYLES=['front','pace','late','end'],TIERS=['required','recommended','optional'],PHASES=['start','middle','late','finish','multiple','unknown'];
@@ -22,12 +23,18 @@ function validateProject(p){
  ok(Array.isArray(p.runners)&&p.runners.length>=1&&p.runners.length<=3,'주자 1~3명 필요');
  const ids=new Set(),confirmedCards=new Set();for(const r of p.runners){
   ok(id(r.runnerPlanId)&&!ids.has(r.runnerPlanId)&&Array.isArray(r.stages)&&r.stages.length===13&&r.stages.every(validStage)&&Array.isArray(r.observations?.factorAttempts)&&Array.isArray(r.observations?.mainTrainingAttempts),'주자 형식 오류');ids.add(r.runnerPlanId);
-  const [character,style,skills]=r.stages;
+  const [character,style,skills,deck,coverage,factors]=r.stages;
   if(character.data){ok(/^character:[1-9]\d*$/.test(character.data.cardId??'')&&str(character.data.label)&&['released','unknown','unreleased'].includes(character.data.availability),'주자 카드 오류');if(character.status==='confirmed'){ok(character.data.availability==='released'&&!confirmedCards.has(character.data.cardId),'미실장/미확인 또는 중복 주자');confirmedCards.add(character.data.cardId)}}
   if(style.data)ok(STYLES.includes(style.data.strategy),'각질 오류');
   if(skills.data){ok(Array.isArray(skills.data.goals)&&skills.data.goals.length<=250,'스킬 목록 오류');skills.data.goals.forEach(validateGoal);ok(new Set(skills.data.goals.map(g=>g.skillId)).size===skills.data.goals.length,'중복 스킬');if(skills.status==='confirmed')ok(skills.data.goals.length&&skills.data.goals.every(g=>g.availability!=='unreleased'&&!g.conditionConflict&&g.phase!=='unknown'&&(g.availability==='released'||g.evidence?.availabilityReviewed===true))&&skills.data.goals.some(g=>g.tier==='required'),'필수 스킬 및 한섭 상태 확인 필요')}
   if(style.status==='confirmed')ok(character.status==='confirmed','주자 먼저 확정');
   if(skills.status==='confirmed')ok(style.status==='confirmed'&&p.dataSnapshot!==null&&p.event.data.courseId!==null,'각질·코스·정규화 데이터 필요');
+  if(deck.data){const a=deck.data.deck;ok(Array.isArray(a)&&a.length<=6&&new Set(a.map(x=>x.supportId)).size===a.length&&new Set(a.map(x=>x.characterId)).size===a.length&&a.filter(x=>x.ownership==='borrowed').length<=1,'덱 스냅샷 오류');for(const x of a)ok(/^support:[1-9]\d*$/.test(x.supportId)&&str(x.label)&&str(x.characterId)&&['owned','borrowed'].includes(x.ownership)&&Number.isInteger(x.level)&&x.level>=1&&x.level<=50&&Number.isInteger(x.limitBreak)&&x.limitBreak>=0&&x.limitBreak<=4,'서포트 프로필 오류')}
+  if(deck.status==='confirmed')ok(skills.status==='confirmed'&&deck.data.deck.length===6&&str(deck.data.scenarioId),'스킬·덱·시나리오 확정 필요');
+  if(coverage.data)ok(Array.isArray(coverage.data.rows)&&coverage.data.rows.every(x=>/^skill:[1-9]\d*$/.test(x.skillId)&&str(x.label)&&['indexed-start','conditional','inheritance-required','no-indexed-path','unverified','blocked'].includes(x.status)&&Array.isArray(x.paths)&&Array.isArray(x.inheritedOwners)&&Array.isArray(x.alternatives)),'습득 경로 오류');
+  if(coverage.status==='confirmed')ok(deck.status==='confirmed'&&coverage.data.deckRevision===deck.revision&&coverage.data.skillRevision===skills.revision,'습득 분석 선행 확정 필요');
+  if(factors.data)ok(Array.isArray(factors.data.goals)&&factors.data.goals.every(x=>['factor','parent','skip','pending'].includes(x.decision)&&['required','recommended','optional'].includes(x.priority)),'인자 목표 오류');
+  if(factors.status==='confirmed')ok(coverage.status==='confirmed'&&factors.data.coverageRevision===coverage.revision&&!factors.data.goals.some(x=>x.priority==='required'&&x.decision==='pending'),'인자 검토 필요');
  }
  return p;
 }
@@ -58,8 +65,21 @@ function setGoals(p,rid,goals,ds,{confirm=false,now=clock()}={}){
  if(confirm){ok(currentData(p,ds)&&ds.type==='dataset'&&p.event.data.courseId!==null,'대회 코스 및 일치하는 P03 한섭 데이터 필요');ok(checked.length&&checked.some(g=>g.tier==='required')&&checked.every(g=>g.availability!=='unreleased'&&!g.conditionConflict&&g.phase!=='unknown'),'필수 스킬·구간·실장/조건 충돌 검토 필요');ok(checked.every(g=>g.availability==='released'||g.evidence?.availabilityReviewed===true),'실장 미확인 스킬은 실제 습득 가능 여부 검토 필요')}
  return mutate(p,now,n=>{const r=runner(n,rid);ok(r.stages[1].data,'각질 선택 필요');if(confirm)ok(r.stages[1].status==='confirmed','주자와 각질 먼저 확정');r.stages[2]=stage(confirm?'confirmed':'draft',{goals:checked},n.revision,now);invalidate(r,4)})
 }
+function setDeck(p,rid,deck,scenarioId,ds,t,e,{confirm=false,now=clock()}={}){
+ ok(currentData(p,ds),'P03 데이터 재검토 필요');const r=runner(p,rid);ok(r.stages[2].status==='confirmed','목표 스킬 확정 필요');const data=B.normalizeDeck(ds,t,e,r.stages[0].data.cardId,deck,scenarioId,confirm);
+ return mutate(p,now,n=>{const r=runner(n,rid);r.stages[3]=stage(confirm?'confirmed':'draft',data,n.revision,now);invalidate(r,5)})
+}
+function setCoverage(p,rid,ds,t,e,manual=[],now=clock()){
+ ok(currentData(p,ds),'P03 데이터 재검토 필요');const r=runner(p,rid);ok(r.stages[3].status==='confirmed'&&r.stages[2].status==='confirmed','본육성 덱 확정 필요');B.normalizeDeck(ds,t,e,r.stages[0].data.cardId,r.stages[3].data.deck,r.stages[3].data.scenarioId,true);
+ const rows=B.acquisition(ds,t,e,r.stages[0].data.cardId,r.stages[3].data,r.stages[2].data.goals,skillRecords(ds),manual);
+ return mutate(p,now,n=>{const r=runner(n,rid);r.stages[4]=stage('confirmed',{rows,manualPaths:clone(manual),deckRevision:r.stages[3].revision,skillRevision:r.stages[2].revision},n.revision,now);invalidate(r,6)})
+}
+function setFactors(p,rid,ds,t,e,goals,{confirm=false,now=clock()}={}){
+ ok(currentData(p,ds),'P03 데이터 재검토 필요');B.checkData(ds,t,e);const r=runner(p,rid);ok(r.stages[4].status==='confirmed','부족 스킬 분석 필요');const data=B.validateFactors(r.stages[4].data.rows,e,goals,confirm);
+ return mutate(p,now,n=>{const r=runner(n,rid);r.stages[5]=stage(confirm?'confirmed':'draft',{goals:data,coverageRevision:r.stages[4].revision},n.revision,now);invalidate(r,7)})
+}
 function validateCollection(x){ok(x?.type==='umakingTrainingProjects'&&x.schemaVersion===VERSION&&Number.isSafeInteger(x.revision)&&x.revision>=0&&Array.isArray(x.projects)&&x.projects.length<=100,'프로젝트 보관함 형식 오류');x.projects.forEach(validateProject);ok(new Set(x.projects.map(p=>p.projectId)).size===x.projects.length,'프로젝트 ID 중복');return x}
 function emptyCollection(){return {type:'umakingTrainingProjects',schemaVersion:VERSION,revision:0,projects:[]}}
 function upsert(c,p){validateCollection(c);validateProject(p);const n=clone(c),i=n.projects.findIndex(x=>x.projectId===p.projectId);if(i<0)n.projects.push(p);else{ok(p.revision>n.projects[i].revision,'이전 프로젝트 버전 덮어쓰기 차단');n.projects[i]=p}n.revision++;return validateCollection(n)}
 function importProjects(c,other){validateCollection(c);validateCollection(other);const n=clone(c);for(const p of other.projects){if(n.projects.some(x=>x.projectId===p.projectId)){if(key(n.projects.find(x=>x.projectId===p.projectId))!==key(p))throw Error('동일 프로젝트 ID 충돌: 기존 프로젝트 유지');continue}n.projects.push(clone(p))}n.revision++;return validateCollection(n)}
-export {VERSION,STEPS,STYLES,TIERS,PHASES,validateProject,newProject,addRunner,removeRunner,changeEvent,changeSnapshot,currentData,setCharacter,setStrategy,makeGoal,setGoals,skillRecords,validateCollection,emptyCollection,upsert,importProjects,runner,skillPhaseHint};
+export {VERSION,STEPS,STYLES,TIERS,PHASES,validateProject,newProject,addRunner,removeRunner,changeEvent,changeSnapshot,currentData,setCharacter,setStrategy,makeGoal,setGoals,skillRecords,validateCollection,emptyCollection,upsert,importProjects,runner,skillPhaseHint,setDeck,setCoverage,setFactors};
