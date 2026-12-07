@@ -1,12 +1,13 @@
 {
   "asOf": "2026-12-07",
-  "status": "research-pipeline-implemented; external numerical comparison blocked",
+  "status": "J02 full actual-file P07 pipeline executed; independent numeric comparison still blocked",
   "engine": {
-    "branch": "engine/p06-kernel",
+    "branch": "main",
     "pr": 4,
     "file": "core/race-benchmark.mjs",
-    "blobSha": "d7c90bb8f7463d5a488d91fd5859e8bb89341f63",
-    "engineChecks": 21
+    "blobSha": "3537d460a0dbb922c8fbf04c0747f99a129d06b7",
+    "previousEngineChecks": 21,
+    "independentReproductionOfPR9": true
   },
   "reference": {
     "sourceId": "kr-cm-2027-01-sashi",
@@ -26,11 +27,23 @@
     },
     "context": {
       "server": "KR",
+      "patchId": null,
       "courseId": "course:10807",
-      "strategy": "late_surger",
-      "patchId": null
+      "strategy": "late",
+      "groundCondition": null,
+      "weather": null,
+      "season": null,
+      "stats": null,
+      "aptitudes": null,
+      "mood": null,
+      "baselineSkillIds": null,
+      "opponentModel": null,
+      "activationModel": null,
+      "marginMetric": null,
+      "metersPerLength": null
     },
-    "contextCaveat": "Course and server candidate from source registry and event, not independent proof of calculation input; stats, activation, opponent assumptions, margin convention and patch missing. External values read live, not persisted or publicly redistributed."
+    "contextCaveat": "Event/course/style are candidates; source author's calculation inputs unverified. Full 238 rows saved locally, notes retained. Do not publish raw data.",
+    "localExportSHA256": "077fbb31500e9329c91fac639b2b29cd943eafa1e610625371581e0fa05799a4"
   },
   "synthetic": {
     "seed": 42,
@@ -69,15 +82,15 @@
   "comparison": {
     "compared": 0,
     "metrics": null,
-    "reason": "No certified patch, source condition profile or verified skill normalization."
+    "reason": "No certified KR patch or source calculation context/metric. Candidate identity is not official resolution."
   },
   "remaining": [
-    "KR patch mapping and raw effect/condition/grade decoding approval",
-    "Verify original reference calculation conditions and margin metric; collect Sapporo source",
-    "Resolve ambiguous identities using evidence, not names alone",
-    "Opponent-dependent activation model (engine owner)",
-    "Independent P07/P17 validation (verification owner)",
-    "Main integration (super master)"
+    "KR patch and source roll/target/scaling verification",
+    "Sapporo numeric tables and original Kyoto TSV/settings",
+    "35 ambiguous name matches and independent ID resolution",
+    "Opponent-dependent activation and other engine limits",
+    "Independent P07/P17 numeric validation",
+    "Super merge"
   ],
   "runner": {
     "command": "node tools/ingest/run_bashin.mjs CONFIG_JSON PRIVATE_OUT_DIR",
@@ -90,16 +103,76 @@
         "retrievedAt": "ISO date",
         "context": {}
       },
-      "planPath": "optional normalized plan JSON",
-      "enginePath": "optional path to core/race-benchmark.mjs",
-      "resolutionsPath": "optional reviewed rowId -> {skillId,evidence} JSON",
+      "researchConfigPath": "optional canonical J02 CONFIG; no arbitrary plan",
+      "researchModulePath": "contracts/v0.2/research.mjs",
+      "enginePath": "core/race-benchmark.mjs",
+      "resolutionsPath": "optional reviewed row ID mapping",
       "review": {
         "contextVerified": false,
         "evidence": ""
       }
     },
-    "rowsFormat": "JSON array of row arrays, first row exact source header; numeric expected lengths retained",
-    "planFormat": "engineRevision (git blob SHA1), datasetId, base (engine benchmark request), context, cases [{skillId,skill,normalizationEvidence}], seed, trials",
-    "note": "Module tests via code-mode against actual fetched engine. CLI end-to-end not executed yet. Raw source/derived datasets local only. No contracts/core/benchmarks changes."
+    "note": "Actual Node CLI run succeeded with full P03 and full reference rows. Uses shared J02 runResearch and captures existing generateTable result. Legacy planPath rejected."
+  },
+  "externalMetricEvidence": {
+    "source": "https://github.com/Ravenclaw5874/Auto-Bashin-Table-Generator/blob/main/Auto-Bashin-Table-Generator.user.js",
+    "blob": "406111ff2c347acfaf47f442e0df8e782eb78f2b",
+    "metric": "time_gain_seconds_times_10",
+    "J02metric": "gap_m_at_first_finish divided by explicit metersPerLength",
+    "sameMetricAsKyoto": "unknown",
+    "originalTsvHeader": "course, surface, distance, category, ground, strategy, stats, aptitudes, mood, unique level, trial count, inner/outer, baseline skills",
+    "policy": "Obtain original TSV and author's settings before matching numeric metrics; never assert this generator was used by the source without evidence."
+  },
+  "actual": {
+    "datasetSHA256": "20e290ad0e370282d4538d5675815af9976bdf19e09e5d4aa3f3333c7fe01be9",
+    "datasetRows": 3022,
+    "bridgeBlob": "f182ecf071035341b5ad6e42e6eb4b1ff8fa5aaa",
+    "researchBlob": "4e9ede41efd2947427aba01c8074e345b623ef11",
+    "tableBlob": "d22725c3a901ba601a2dcd243a79577d9f15855e",
+    "runnerBlob": "a4f310082270af3208bf12829b7d27043ead5a7c",
+    "actualNodeCLI": true,
+    "pairedTrials": 192,
+    "seed": 42,
+    "repeatByteIdentical": true,
+    "calculatedSkills": 3,
+    "blockedConflict": 1,
+    "modeled": [
+      [
+        "202692",
+        0.4507595475799008,
+        0.9375
+      ],
+      [
+        "202792",
+        0.23299515846434246,
+        0.90625
+      ],
+      [
+        "210292",
+        0.2204762581868437,
+        0.78125
+      ]
+    ],
+    "forced": [
+      [
+        "202692",
+        0.48201295791089366
+      ],
+      [
+        "202792",
+        0.25693482473834306
+      ],
+      [
+        "210292",
+        0.2821814530510181
+      ]
+    ],
+    "referenceRows": 238,
+    "uniqueCandidate": 203,
+    "ambiguous": 35,
+    "unmatched": 0,
+    "externalCompared": 0,
+    "mae": null,
+    "simulationReady": false
   }
 }
