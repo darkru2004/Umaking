@@ -1,0 +1,72 @@
+{
+  "version": "0.1.0",
+  "asOf": "2026-12-07",
+  "status": "research-bridge-implemented; selected actual source fields executed; full local CLI and live certification pending",
+  "engine": {
+    "commit": "12b073c851418cccb6d2b00da674b21f6e53eb01",
+    "blobSha": "d7c90bb8f7463d5a488d91fd5859e8bb89341f63",
+    "regressionChecks": 21
+  },
+  "pilot": {
+    "datasetId": "research:ko-skill-6df9454d-course-c056cc80",
+    "sourceFileHashes": [
+      {
+        "key": "racetracks",
+        "sha256": "c056cc80d9c1fcbbe863464e8a0c130abd80f788bb9438bef757e522f9131bea"
+      },
+      {
+        "key": "ko/skills",
+        "sha256": "6df9454d18d460a0ae7b87ba21a93fcd011c4a0994c7442445a262470b3af2e9"
+      }
+    ],
+    "courseId": "course:10807",
+    "skillId": "skill:201412",
+    "sourceVersion": "historical standalone KR candidate; not merged P03 payload",
+    "patchId": null,
+    "seed": 42,
+    "trials": 32,
+    "activation": "forced probability 1",
+    "stats": "synthetic adjusted, ample stamina; not user build",
+    "results": {
+      "meanTimeGainS": 0.025306310408414134,
+      "meanGapM": 0.6180038763731304,
+      "approx95GapM": [
+        0.5991685916856019,
+        0.6368391610606589
+      ],
+      "activationRate": 1,
+      "meanMarginLengths": null
+    },
+    "simulationReady": false
+  },
+  "checks": [
+    "engine regression 21",
+    "actual snapshot selected fields / normalized speed and duration",
+    "deterministic real-source sample",
+    "no automatic lengths",
+    "not live or public result",
+    "grade verified",
+    "reject changed skill group",
+    "reject unknown condition",
+    "reject raw conflict",
+    "reject unverified patch",
+    "reject current",
+    "reject JP",
+    "reject geometry mismatch",
+    "reject dynamic effect",
+    "reject review absent",
+    "reject duplicate IDs",
+    "reject course issues",
+    "reject live certification"
+  ],
+  "blockers": [
+    "Full current KR patch/release mapping",
+    "P03 normalized candidate file not accessed; standalone KR historical candidate used",
+    "Source skill duration/condition changes over patches; never treat old standalone as latest",
+    "Source review target/scaling/activation assumptions and course profile not independently KR certified",
+    "Full local CLI not executed here; code-mode used selected actual fields and exact engine source",
+    "External bashin context and same metric not verified; external compared 0",
+    "Public v0.1 result adapter requires known patch and approved replay contract"
+  ],
+  "policy": "no raw datasets, no personal records, no current/future simulation approval"
+}
