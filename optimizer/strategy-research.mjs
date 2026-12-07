@@ -16,7 +16,7 @@ function profile(x){
 function composition(rows){return STYLES.map(s=>rows.filter(x=>x.strategy===s).length).join("-")}
 
 function optionsFor(input){
- const {eventMode,base,fields,seeds,gateOffsets=[0],worstWeight=.5,maxRaces=10000}=input;
+ const {eventMode,base,fields,seeds,gateOffsets=[0,1,2],worstWeight=.5,maxRaces=10000}=input;
  need(["CM","LOH"].includes(eventMode)&&base?.purpose==="benchmark"&&base.patchId===null&&["fixture","reviewed"].includes(base.source),"benchmark only");
  need(base.source!=="reviewed"||base.dataset?.server==="KR","KR research dataset required");
  if(input.target==="sapporo2600")need(eventMode==="LOH"&&base.source==="reviewed"&&base.config?.courseId==="course:10105","Sapporo requires reviewed course:10105 LOH");
@@ -29,7 +29,7 @@ function optionsFor(input){
  need(new Set(fields.map(f=>composition(f.runners))).size>=3,"three distinct opponent style distributions required");
  need(finite(worstWeight)&&worstWeight>=0&&worstWeight<=1,"worst weight 0–1");
  need(Number.isInteger(maxRaces)&&maxRaces>0&&maxRaces<=100000,"max race budget");
- if(eventMode==="LOH")need(Array.isArray(base.rankPoints)&&base.rankPoints.length===12&&base.rankPoints.every(v=>finite(v)&&v>=0),"explicit LoH rank score table");
+ if(eventMode==="LOH")need(Array.isArray(base.rankPoints)&&base.rankPoints.length===12&&base.rankPoints.every(v=>finite(v)&&v>=0)&&typeof input.pointEvidence==="string"&&input.pointEvidence.trim(),"explicit LoH rank score table and evidence");
  else need(base.rankPoints==null,"CM has no LoH rank scores");
  return {eventMode,base,fields,seeds,gateOffsets,worstWeight,maxRaces,n,metric:eventMode==="CM"?"teamWin":"expectedPoints",target:input.target??null,pointEvidence:input.pointEvidence??null}
 }
@@ -41,7 +41,7 @@ function makeField(team,field,offset,n){
 }
 
 function scoreRows(rows,worstWeight){
- const total=rows.reduce((s,r)=>s+r.weight,0),mean=rows.reduce((s,r)=>s+r.value*r.weight,0)/total;
+ const total=rows.reduce((s,r)=>s+r.weight,0);need(finite(total)&&total>0,"invalid total weight");const mean=rows.reduce((s,r)=>s+r.value*r.weight,0)/total;
  const worst=Math.min(...rows.map(r=>r.value)),best=Math.max(...rows.map(r=>r.value));
  return {mean,worst,best,spread:best-worst,weightedSD:Math.sqrt(rows.reduce((s,r)=>s+r.weight*(r.value-mean)**2,0)/total),robust:(1-worstWeight)*mean+worstWeight*worst}
 }

@@ -1,0 +1,176 @@
+{
+  "asOf": "2026-12-07",
+  "scope": "research-only; selected-field projection of private racetracks and previously reviewed skills, NOT full local dataset/byte rehash or current KR certification",
+  "sourceBase": "5dc7ce9e83aea25aa679d488db2c76f8b1cb2400",
+  "courseId": "course:10105",
+  "distanceM": 2600,
+  "terrain": "turf",
+  "eventId": "event:LOH:12",
+  "engineRevision": "cd2d8a2ea9a056ca30f818bbdce64f92df5c00bf",
+  "multiRevision": "d34bb8c3acda33de3d68ea85c256f76304f84124",
+  "profileRevision": "2ce6c126494744477332493a688d01414a7ed1fe",
+  "assumptions": {
+    "syntheticOwnStats": [
+      1500,
+      1250,
+      1200,
+      800,
+      1100
+    ],
+    "syntheticOpponentStats": [
+      1500,
+      1150,
+      1200,
+      800,
+      1100
+    ],
+    "statOrder": [
+      "speed",
+      "stamina",
+      "power",
+      "guts",
+      "wisdom"
+    ],
+    "rankPoints": [
+      100,
+      80,
+      60,
+      50,
+      40,
+      30,
+      20,
+      10,
+      0,
+      0,
+      0,
+      0
+    ],
+    "scoreStatus": "synthetic NOT official",
+    "weights": [
+      1,
+      1,
+      1
+    ],
+    "fields": [
+      "front-heavy firm",
+      "pace-heavy good",
+      "rear-heavy soft"
+    ],
+    "seeds": [
+      42,
+      20261207
+    ],
+    "trials": 2,
+    "gateOffsets": [
+      0
+    ],
+    "worstWeight": 0.5,
+    "activation": "forced 100% reviewed two skill candidates; not actual activation rate"
+  },
+  "actualExecution": {
+    "sourceExecution": "exact GitHub module function bodies; imports/exports connected in isolated JS runtime, not Node ESM CLI",
+    "teamRaces": 72,
+    "statRaces": 72,
+    "skillRaces": 72,
+    "cmFixtureRaces": 24,
+    "totalRaces": 240,
+    "distributionRaces": 156,
+    "representativeRaces": 84,
+    "failures": 0
+  },
+  "teamResults": [
+    {
+      "composition": "front/pace/end",
+      "mean": 91.6666666667,
+      "worst": 82.5,
+      "robust": 87.0833333333
+    },
+    {
+      "composition": "front/pace/late",
+      "mean": 74.1666666667,
+      "worst": 60,
+      "robust": 67.0833333333
+    },
+    {
+      "composition": "front/late/end",
+      "mean": 59.1666666667,
+      "worst": 50,
+      "robust": 54.5833333333
+    },
+    {
+      "composition": "pace/late/end",
+      "mean": 60,
+      "worst": 42.5,
+      "robust": 51.25
+    }
+  ],
+  "stamina": {
+    "strategy": "front",
+    "baseline": 1250,
+    "maxFieldLoss": 10,
+    "minimumTested": 1250,
+    "curves": [
+      {
+        "stamina": 950,
+        "mean": 66.6666666667,
+        "worst": 40,
+        "worstDelta": -42.5
+      },
+      {
+        "stamina": 1100,
+        "mean": 83.3333333333,
+        "worst": 80,
+        "worstDelta": -30
+      },
+      {
+        "stamina": 1250,
+        "mean": 91.6666666667,
+        "worst": 82.5,
+        "worstDelta": 0
+      },
+      {
+        "stamina": 1400,
+        "mean": 97.5,
+        "worst": 82.5,
+        "worstDelta": 0
+      }
+    ]
+  },
+  "skillRows": [
+    {
+      "skillIds": [
+        "skill:210292"
+      ],
+      "cost": 200,
+      "per100SP": 0.8333333333,
+      "worstDelta": -2.5
+    },
+    {
+      "skillIds": [
+        "skill:202792",
+        "skill:210292"
+      ],
+      "cost": 360,
+      "per100SP": -2.1990740741,
+      "worstDelta": -17.5
+    },
+    {
+      "skillIds": [
+        "skill:202792"
+      ],
+      "cost": 160,
+      "per100SP": -6.7708333333,
+      "worstDelta": -15
+    }
+  ],
+  "externalComparison": {
+    "compared": 0,
+    "mae": null
+  },
+  "limitations": [
+    "Four distribution races per field, one gate offset; ranking and thresholds unstable.",
+    "No empirical opponent mix or skill acquisition constraints; field ground and composition confounded.",
+    "No official LoH point table/patch or real room-match validation.",
+    "Only prior reviewed skill selected fields; raw/derived datasets and full configuration private."
+  ]
+}
