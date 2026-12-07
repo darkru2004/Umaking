@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B00 architecture baseline; existing deployed research beta",
+  "stage": "B01 training project implementation; real-data validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -27,7 +27,8 @@
     "GameTora browser CORS not verified; JP mirror fallback is catalog only; full P03 local data still required",
     "Full local preparation and browser E2E unverified; external KR TSV actual generation not completed; draft PRs retained; new engine and trainer recommendations pending",
     "T08 UI requires full P03; actual browser and real data end-to-end not yet verified",
-    "B01-B06 unified training project not implemented; full actual data CLI/browser validation open"
+    "B01-B06 unified training project not implemented; full actual data CLI/browser validation open",
+    "B01 actual full P03 and browser tests remain; B02-B06 not implemented"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -120,7 +121,7 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B00",
+    "current": "B01",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
     "next": "B01",
@@ -138,6 +139,14 @@
       20
     ],
     "workflowSteps": 14,
-    "firstCase": "course:10807"
+    "firstCase": "course:10807",
+    "b01": {
+      "model": "implemented",
+      "ui": "implemented",
+      "syntheticChecks": 18,
+      "actualP03": false,
+      "browserE2E": false,
+      "automaticRunnerSpecificSkillRecommendation": false
+    }
   }
 }

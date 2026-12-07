@@ -1,0 +1,69 @@
+import * as P from '../records/training-project.mjs';
+import * as Store from './storage.mjs';
+import {cachedReference} from './reference-cache.mjs';
+import {analyze} from '../apps/trainer.mjs';
+const E=(t,v,c)=>{const x=document.createElement(t);if(v!==null&&v!==undefined)x.textContent=String(v);if(c)x.className=c;return x};
+const add=(x,...y)=>{x.append(...y.filter(Boolean));return x},row=(...x)=>add(E('div',null,'row'),...x),note=t=>E('p',t,'muted'),panel=(t,...x)=>add(E('section',null,'panel'),E('h3',t),...x);
+const field=(t,x)=>add(E('label',null,'race-field'),E('span',t),x);
+const select=(opts,v)=>{const n=E('select');for(const [id,t] of opts){const o=E('option',t);o.value=id;n.append(o)}n.value=v??'';return n};
+const input=(v='',placeholder='')=>{const x=E('input');x.value=v;x.placeholder=placeholder;return x};
+const labels={front:'도주',pace:'선행',late:'선입',end:'추입',required:'필수',recommended:'권장',optional:'선택',start:'초반',middle:'중반',latePhase:'종반',late:'종반',finish:'최종 구간',multiple:'복합·전 구간',unknown:'미분류',empty:'미착수',draft:'작성 중',confirmed:'확정',stale:'재검토',blocked:'차단',released:'출처상 실장',unreleased:'미실장',unknownAvailability:'실장 미확인'};
+const styleLabel={front:'도주',pace:'선행',late:'선입',end:'추입'},phaseLabel={start:'초반',middle:'중반',late:'종반',finish:'최종 구간',multiple:'복합·전 구간',unknown:'미분류'},tierLabel={required:'필수',recommended:'권장',optional:'선택'};
+const KEY='training-projects-v1';
+let selectedProject=null,selectedRunner=null,selectedStep=2,collection=null,loadError=null,pendingLoad=null,saveBusy=false,reference=null,referenceKey=null,referenceError=null,referenceBusy=false;
+function table(h,rows){const t=E('table'),th=E('tr'),b=E('tbody');h.forEach(x=>th.append(E('th',x)));t.append(add(E('thead'),th));rows.forEach(x=>{const tr=E('tr');x.forEach(v=>tr.append(add(E('td'),v instanceof Node?v:E('span',v??'—'))));b.append(tr)});t.append(b);return add(E('div',null,'scroll'),t)}
+async function load(){if(collection)return collection;if(!pendingLoad)pendingLoad=Store.get(KEY).then(x=>{collection=x?P.validateCollection(x):P.emptyCollection();return collection}).catch(e=>{loadError=e.message;throw e}).finally(()=>{pendingLoad=null});return pendingLoad}
+function renderProjects(env){
+ const root=E('div',null,'training-project-workspace');let localError='',alive=true;
+ function draw(){if(!root.isConnected&&collection&&root.childNodes.length) return;root.replaceChildren();render()}
+ function btn(t,fn,cls=''){const b=E('button',t,cls);b.type='button';b.onclick=async()=>{try{localError='';await fn()}catch(e){localError=e.message;draw()}};return b}
+ function choice(opts,v,fn){const x=select(opts,v);x.onchange=async()=>{try{await fn(x.value)}catch(e){localError=e.message;draw()}};return x}
+ function active(){return collection?.projects.find(x=>x.projectId===selectedProject)??null}
+ async function save(next){if(saveBusy)throw Error('저장 중');saveBusy=true;try{await Store.compareAndSet(KEY,collection.revision,next);collection=next;loadError=null;env.status('육성 프로젝트 저장 완료')}catch(e){localError=e.message;throw e}finally{saveBusy=false}}
+ async function update(p){if(p===active())return;await save(P.upsert(collection,p));draw()}
+ function pick(items,placeholder,fn){const q=input('',placeholder),box=E('div',null,'picker-list');function show(){box.replaceChildren();const k=q.value.normalize('NFKC').trim().toLowerCase();for(const rec of items.filter(r=>(r.name+' '+r.id).normalize('NFKC').toLowerCase().includes(k)).slice(0,40)){box.append(row(E('span',rec.name+' · '+(rec.availability==='released'?'출처상 실장':rec.availability==='unreleased'?'미실장':'미확인')),btn('선택',()=>fn(rec))))}if(!box.childNodes.length)box.append(note('검색 결과 없음'))}q.oninput=show;show();return add(E('div'),q,box)}
+ function resetReference(){reference=null;referenceKey=null;referenceError=null}
+ async function loadRank(p,r,source){if(referenceBusy)return;const k=[p.projectId,p.revision,r.runnerPlanId,r.stages[1].data?.strategy,source].join('|');referenceBusy=true;referenceError=null;draw();try{if(!P.currentData(p,env.dataset)||r.stages[0].status!=='confirmed'||r.stages[1].status!=='confirmed'||!p.event.data.courseId)throw Error('일치하는 P03, 주자, 각질, 코스 확정 필요');const style=r.stages[1].data.strategy,context={courseId:p.event.data.courseId,strategy:style};const ref=source==='mirror'?await cachedReference(context.courseId.replace(/^course:/,''),({front:'runner',pace:'leader',late:'betweener',end:'chaser'})[style]):env.externalReports.find(x=>x.meta.sourceId===source);if(!ref)throw Error('외부표 미연결');const out=await analyze('T07.externalRank',{dataset:env.dataset,reference:ref,context,allowCrossRegion:source==='mirror'||ref.meta?.context?.server!=='KR',allowUnknownAvailability:true,limit:2000});if(active()?.revision!==p.revision||selectedRunner!==r.runnerPlanId)return;reference=out;referenceKey=[p.projectId,r.runnerPlanId,p.event.data.courseId,style].join('|')}catch(e){referenceError=e.message}finally{referenceBusy=false;draw()}}
+ function render(){
+  if(localError||loadError)root.append(E('p',localError||loadError,'error'));
+  if(!collection){root.append(panel('육성 프로젝트',note(loadError?'저장 데이터 오류. 자동 덮어쓰기 금지.':'보관함 불러오는 중'),btn('다시 불러오기',async()=>{loadError=null;await load();draw()})));return}
+  const eventChoices=env.events.map(e=>[e.id,e.dateLabel+' · '+e.label]),initial=env.initialEventId??env.nextEvent()?.id??env.events[0].id;
+  const create=select(eventChoices,initial),projects=collection.projects;
+  const head=panel('육성 프로젝트 보관함',note('대회별로 주자 1~3명. 모든 확정 결과를 기기 안에 저장한다.'),row(field('새 프로젝트 대회',create),btn('새 프로젝트 만들기',async()=>{const event=env.events.find(e=>e.id===create.value);const p=P.newProject(event,env.scheduleSource,env.dataset);await save(P.upsert(collection,p));selectedProject=p.projectId;selectedRunner=p.runners[0].runnerPlanId;selectedStep=2;resetReference();draw()},'primary')));
+  if(projects.length){const list=select([['','프로젝트 선택'],...projects.map(p=>[p.projectId,p.event.data.label+' · '+p.runners.map(r=>r.stages[0].data?.label??'미선택').join(' / ')+' · '+p.updatedAt.slice(0,10)])],selectedProject);list.onchange=()=>{selectedProject=list.value||null;selectedRunner=active()?.runners[0].runnerPlanId??null;selectedStep=2;resetReference();draw()};head.append(field('기존 프로젝트 열기',list),row(btn('전체 프로젝트 백업',()=>env.download(collection,'umaking-training-projects.json')),btn('저장소 다시 읽기',async()=>{collection=null;loadError=null;await load();draw()})))}
+  const restore=E('input');restore.type='file';restore.accept='.json,application/json';restore.onchange=async()=>{try{const file=restore.files?.[0];if(!file)return;if(file.size>10_000_000)throw Error('10MB 초과');await save(P.importProjects(collection,JSON.parse(await file.text())));draw()}catch(e){localError=e.message;draw()}};const backup=E('details');backup.append(E('summary','백업 복원'),note('동일 ID의 다른 내용은 덮어쓰지 않음.'),restore);head.append(backup);root.append(head);
+  const p=active();if(!p)return;
+  if(!p.runners.some(x=>x.runnerPlanId===selectedRunner))selectedRunner=p.runners[0].runnerPlanId;
+  const r=P.runner(p,selectedRunner),ds=env.dataset??env.catalog,matched=P.currentData(p,env.dataset);
+  const summary=panel(p.event.data.label,note(p.event.data.dateLabel+' · '+p.event.data.condition),note(matched?'한섭 P03 연결 · '+p.dataSnapshot.datasetId:'정규화 P03 미연결 또는 스냅샷 변경 · 초안만 가능'));
+  if(env.dataset&&!matched)summary.append(btn('현재 한섭 데이터로 재검토',()=>update(P.changeSnapshot(p,env.dataset)),'primary'));
+  if(!env.dataset)summary.append(btn('한섭 데이터 연결',env.openSettings));
+  summary.append(row(...p.runners.map((x,i)=>btn((i+1)+'. '+(x.stages[0].data?.label??'주자 미선택'),()=>{selectedRunner=x.runnerPlanId;selectedStep=2;resetReference();draw()},x.runnerPlanId===selectedRunner?'primary':'')),p.runners.length<3?btn('주자 추가',async()=>{const n=P.addRunner(p);await save(P.upsert(collection,n));selectedRunner=n.runners.at(-1).runnerPlanId;selectedStep=2;resetReference();draw()}):null));
+  root.append(summary);
+  const nav=E('div',null,'project-steps');P.STEPS.forEach((name,i)=>{const s=i===0?p.event:r.stages[i-1];const b=btn((i+1)+'. '+name+' · '+labels[s.status],()=>{selectedStep=i+1;draw()});b.setAttribute('aria-current',selectedStep===i+1?'step':'false');b.disabled=i>=4;nav.append(b)});root.append(nav);
+  const detail=panel(P.STEPS[selectedStep-1]);
+  if(selectedStep===1){detail.append(field('대회',choice(eventChoices,p.event.data.eventId,async v=>{const e=env.events.find(e=>e.id===v);if(!confirm('대회 변경 시 후속 설계가 재검토 상태가 된다. 변경할까?')){draw();return}resetReference();await update(P.changeEvent(p,e,env.scheduleSource))})),note(p.event.data.condition??'조건 미확정'));root.append(detail);return}
+  if(selectedStep===2){const v=r.stages[0];detail.append(note(v.data?'현재: '+v.data.label+' · '+labels[v.status]:'육성할 캐릭터의 의상/카드까지 선택.'));if(!ds)detail.append(note('한섭 데이터가 없어 선택 불가. 데이터 설정에서 연결.'),btn('데이터 설정',env.openSettings));else detail.append(pick(ds.records.filter(x=>x.kind==='character'&&x.availability!=='unreleased'),'육성마 이름 또는 ID',async x=>{resetReference();await update(P.setCharacter(p,r.runnerPlanId,x,ds));selectedStep=3;draw()}));if(p.runners.length>1)detail.append(btn('이 주자 삭제',async()=>{if(!confirm('선택한 주자 계획을 삭제할까?'))return;const n=P.removeRunner(p,r.runnerPlanId);await save(P.upsert(collection,n));selectedRunner=n.runners[0].runnerPlanId;resetReference();draw()}));root.append(detail);return}
+  if(selectedStep===3){const v=r.stages[1],ch=r.stages[0];detail.append(note(ch.data?.label??'먼저 주자 선택'),row(...Object.entries(styleLabel).map(([k,t])=>btn(t,async()=>{resetReference();await update(P.setStrategy(p,r.runnerPlanId,k));selectedStep=4;draw()},v.data?.strategy===k?'primary':''))));const card=ds?.records?.find(x=>x.id===ch.data?.cardId);if(card?.payload?.candidate?.aptitude)detail.append(note('원천 적성: '+JSON.stringify(card.payload.candidate.aptitude)));root.append(detail);return}
+  if(selectedStep!==4){root.append(detail,note('B02 이후 개발 예정'));return}
+  const ss=r.stages[2],goals=ss.data?.goals??[],byId=new Map(P.skillRecords(ds).map(x=>[x.id,x]));
+  detail.append(note((r.stages[0].data?.label??'주자 미선택')+' / '+(styleLabel[r.stages[1].data?.strategy]??'각질 미선택')+' · '+labels[ss.status]),note('스킬 구간과 우선순위를 직접 확정. 외부표는 연구 후보이며 필수 스킬로 자동 확정하지 않는다.'));
+  if(!r.stages[1].data||!ds){detail.append(note('주자·각질·한섭 데이터부터 선택'));root.append(detail);return}
+  async function editGoals(next){await update(P.setGoals(p,r.runnerPlanId,next,ds))}
+  function addGoal(rec,ext=null){if(goals.some(g=>g.skillId===rec.id))throw Error('이미 선택된 스킬');const evidence=ext?{source:reference.provenance.source,metric:reference.provenance.metric,sourceEffect:ext.sourceEffect,comparisonEligible:false,revision:reference.provenance.revision??null}:null;return editGoals([...goals,P.makeGoal(rec,{tier:'recommended',phase:'unknown',reason:ext?'외부 효과값 연구 후보 · 구간과 주자 적합성 검토 필요':'사용자 선택 · 구간 및 필요성 검토',origin:ext?'external-research':'user',evidence})])}
+  const sourceOpts=[['mirror','일섭 U-tools · 연구용'],...env.externalReports.filter(x=>x.meta.context.courseId===p.event.data.courseId&&x.meta.context.strategy===r.stages[1].data.strategy).map(x=>[x.meta.sourceId,x.meta.context.server+' '+x.meta.sourceId])],source=select(sourceOpts,'mirror');
+  detail.append(row(field('연구 후보 출처',source),btn(referenceBusy?'조회 중…':'코스·각질별 후보 조회',()=>loadRank(p,r,source.value)),btn('수동 스킬 검색',()=>{root.querySelector('.project-skill-picker')?.scrollIntoView({block:'nearest'})})));
+  if(referenceError)detail.append(E('p',referenceError,'error'));
+  const rk=[p.projectId,r.runnerPlanId,p.event.data.courseId,r.stages[1].data.strategy].join('|');
+  if(reference&&referenceKey===rk){detail.append(note('연구 후보 '+reference.coverage.eligible+'개 / '+reference.coverage.sourceRows+'행. 외부 효과값 및 한국 후보 SP의 상대 우선순위. 주자별 확정 아님.'),table(['후보 스킬','외부 효과','KR 후보 SP','추가'],reference.shortlist.slice(0,30).map(x=>[x.label,x.sourceEffect.toFixed(3),x.localSP,btn(goals.some(g=>g.skillId===x.skillId)?'선택됨':'추가',()=>{const rec=byId.get(x.skillId);if(!rec)throw Error('한섭 ID 미확인');return addGoal(rec,x)})])))}
+  const picker=pick([...byId.values()].filter(x=>x.availability!=='unreleased'),'스킬 이름 / ID (계승 후보 포함)',x=>addGoal(x));picker.classList.add('project-skill-picker');detail.append(picker);
+  for(const [phase,pl] of Object.entries(phaseLabel)){const group=goals.filter(g=>g.phase===phase);if(!group.length)continue;const block=panel(pl+' · '+group.length+'개');
+   for(const g of group){const card=E('div',null,'project-skill-card'),tier=select(Object.entries(tierLabel),g.tier),ph=select(Object.entries(phaseLabel),g.phase),reason=input(g.reason,'필요성 근거'),pre=input(g.prerequisites.join(','),'선행 스킬 ID (선택)'),review=E('input');review.type='checkbox';review.checked=g.evidence?.availabilityReviewed===true;
+    card.append(E('strong',g.label),note((g.availability==='unknown'?'실장 미확인':g.availability==='released'?'출처상 실장':'미실장')+' · SP '+(g.sp??'미상')+(g.inheritedFrom?' · 계승 후보':'')+(g.conditionConflict?' · 조건 충돌':'')),row(field('우선순위',tier),field('발동 구간',ph)),field('필요성 근거',reason),field('선행 스킬 (선택)',pre),add(E('label'),review,document.createTextNode(' 실제 한섭 습득 가능 여부를 확인함')),row(btn('수정 저장',()=>editGoals(goals.map(x=>x.skillId===g.skillId?{...g,tier:tier.value,phase:ph.value,reason:reason.value,prerequisites:pre.value.split(',').map(v=>v.trim()).filter(Boolean),evidence:{...(g.evidence??{}),availabilityReviewed:review.checked}}:x))),btn('삭제',()=>editGoals(goals.filter(x=>x.skillId!==g.skillId)))));block.append(card)}
+   detail.append(block)}
+  detail.append(note('필수 '+goals.filter(g=>g.tier==='required').length+' / 권장 '+goals.filter(g=>g.tier==='recommended').length+' / 선택 '+goals.filter(g=>g.tier==='optional').length),btn('목표 스킬 확정',()=>update(P.setGoals(p,r.runnerPlanId,goals,env.dataset,{confirm:true})),'primary'),note('확정 후 B02에서 본육성 서포트, 부족 스킬, 인자를 역산한다. 현재는 B01까지만 구현.'));
+  root.append(detail)
+ }
+ render();if(!collection)void load().then(draw).catch(draw);return root
+}
+export {renderProjects};

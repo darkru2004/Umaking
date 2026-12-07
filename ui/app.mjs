@@ -11,13 +11,14 @@ import {referenceRows,validateExternal} from './external-local.mjs';
 import {renderRaceWorkspace,configureEventRace} from './race-workspace.mjs';
 import {renderStrategyWorkspace,configureEventStrategy} from './strategy-workspace.mjs';
 import {renderRecommendations} from './recommend-workspace.mjs';
+import {renderProjects} from './project-workspace.mjs';
 import {events,eventStatus,nextEvent,source as scheduleSource} from './event-schedule.mjs';
 import {skillCoverage} from '../apps/skill-coverage.mjs';
 import {compareArchivedPrediction,compareResearchSession} from '../records/compare.mjs';
 import {readDirectory,chooseDirectory} from './data-folder.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['미래시','◷'],['기록','▣'],['데이터 설정','⚙']];
-let selectedEventId=nextEvent()?.id??events[0].id,eventSection='reference',eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
+let projectEventId=null,trainingAdvanced=false,selectedEventId=nextEvent()?.id??events[0].id,eventSection='reference',eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
 const displayDataset=server=>datasets[server]??publicCatalogs[server]??null;
 let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value',plannerAction='P09.targets',plannerInput=null,plannerResult=null,plannerResultAction=null,plannerBusy=false,folderHandle=null,folderInfo=null,folderBusy=false,roomReport=null,roomResult=null;
 const names={character:'육성마',skill:'스킬',support:'서포트',course:'코스',event:'대회',scenario:'시나리오',inheritance:'계승',rule:'규칙'};
@@ -287,6 +288,8 @@ function renderVisualTools(){
 }
 
 function renderTraining(){
+ main.append(toggle([['project','육성 프로젝트'],['advanced','고급 연구 도구']],trainingAdvanced?'advanced':'project',v=>{trainingAdvanced=v==='advanced';render()}));
+ if(!trainingAdvanced){main.append(renderProjects({events,nextEvent,scheduleSource,initialEventId:projectEventId,dataset:datasets.KR,catalog:publicCatalogs.KR,externalReports,download,status,openSettings:()=>go('데이터 설정')}));return}
  main.append(renderRecommendations(recommendEnv()));
  main.append(panel('육성 준비',note('도감에서 육성마·서포트를 검색하고, 마신표에서 SP 효율 후보를 확인한 뒤 대회 전략 연구실에서 내 편성을 평가한다. 신규 추천 API 연동 대기.'),row(button('육성마·서포트 도감',()=>go('도감')),button('스킬 효율표',()=>go('계산실')),button('자동 편성 연구',()=>{eventWorkspace='strategy';go('대회')}))));
  renderVisualTools();
@@ -312,8 +315,9 @@ function catalogPanel(){
 const recommendEnv=()=>({dataset:datasets.KR,training:trainerFiles.training,externalReports,download,openSettings:()=>go('데이터 설정')});
 
 function selectEvent(id){selectedEventId=id;eventSection='reference';go('대회')}
+function prepareEvent(id){projectEventId=id;trainingAdvanced=false;go('육성')}
 function scheduleLink(){const a=E('a','한섭 공식 계정 · 일정 출처');a.href=scheduleSource;a.target='_blank';a.rel='noopener noreferrer';return a}
-function eventCard(e,primary=false){return panel(e.name,note(e.dateLabel+' · '+eventStatus(e)),E('h2',e.label),note(e.condition),button(primary?'다음 대회 준비':'대회 상세',()=>selectEvent(e.id),primary?'primary':''))}
+function eventCard(e,primary=false){return panel(e.name,note(e.dateLabel+' · '+eventStatus(e)),E('h2',e.label),note(e.condition),button(primary?'다음 대회 준비':'대회 상세',()=>primary?prepareEvent(e.id):selectEvent(e.id),primary?'primary':''))}
 function renderHome(){
  const next=nextEvent(),current=events.filter(e=>eventStatus(e)==='진행 중'),future=events.filter(e=>eventStatus(e)==='예정'&&e.id!==next?.id);
  if(next)main.append(eventCard(next,true));else main.append(panel('다음 대회','새 일정 공지 확인 필요'));
@@ -324,7 +328,7 @@ function renderEvents(){
  const e=events.find(x=>x.id===selectedEventId)??nextEvent()??events[0];
  const selector=field('분석할 대회','event',e.id,'text',[...events].sort((a,b)=>Number(eventStatus(b)==='예정')-Number(eventStatus(a)==='예정')||Number(b.id===nextEvent()?.id)-Number(a.id===nextEvent()?.id)).map(x=>[x.id,eventStatus(x)+' · '+x.dateLabel+' · '+x.label]));
  selector.querySelector('select').onchange=v=>{selectedEventId=v.target.value;eventSection='reference';render()};
- main.append(panel('한섭 대회 선택',selector,note('공식 계정 공지 기준 · 2026-12-07 확인 · 세부 공지 변경 가능'),scheduleLink()),panel(e.name,E('h2',e.label),note(e.dateLabel+' · '+eventStatus(e)+' · '+e.condition)));
+ main.append(panel('한섭 대회 선택',selector,note('공식 계정 공지 기준 · 2026-12-07 확인 · 세부 공지 변경 가능'),scheduleLink()),panel(e.name,E('h2',e.label),note(e.dateLabel+' · '+eventStatus(e)+' · '+e.condition),button('이 대회 육성 프로젝트',()=>prepareEvent(e.id),'primary')));
  if(!e.courseId){main.append(panel('대회 준비 자료 확보 중',note('코스 ID 또는 검토 데이터가 아직 연결되지 않음. 다른 코스의 계산값을 대체해서 보여주지 않는다.'),row(button('미래시',()=>go('미래시')),button('육성 계획',()=>go('육성')))));return}
  const env={archive,dataset:datasets.KR,config:researchFiles.config,download,event:e};
  main.append(toggle([['reference','마신표'],['recommend','스킬·SP·서포트'],['race',e.mode==='CM'?'9인 레이스':'12인 레이스'],['strategy','3인 편성·목표 스탯']],eventSection,v=>{if(v==='race')configureEventRace(e);if(v==='strategy')configureEventStrategy(e);eventSection=v;render()}));
@@ -334,7 +338,7 @@ function renderEvents(){
  else main.append(renderStrategyWorkspace(env));
 }
 function renderFuture(){
- main.append(panel('향후 대회 일정',table(['일정','대회','조건'],events.filter(e=>eventStatus(e)==='예정').map(e=>[e.dateLabel,button(e.label,()=>selectEvent(e.id)),e.condition])),scheduleLink()),panel('가챠·육성 투자 연구',note('한섭 예정 자료와 일섭 미래시를 구분. 미확정 일정·실장 정보는 확정하지 않음.'),row(button('미래시 타임라인 연구',()=>{plannerAction='P14.timeline';go('육성')}),button('투자 예산 연구',()=>{plannerAction='P14.budget';go('육성')}))));
+ main.append(panel('향후 대회 일정',table(['일정','대회','조건'],events.filter(e=>eventStatus(e)==='예정').map(e=>[e.dateLabel,button(e.label,()=>selectEvent(e.id)),e.condition])),scheduleLink()),panel('가챠·육성 투자 연구',note('한섭 예정 자료와 일섭 미래시를 구분. 미확정 일정·실장 정보는 확정하지 않음.'),row(button('미래시 타임라인 연구',()=>{plannerAction='P14.timeline';trainingAdvanced=true;go('육성')}),button('투자 예산 연구',()=>{plannerAction='P14.budget';trainingAdvanced=true;go('육성')}))));
 }
 function render(){nav.replaceChildren();for(const [t,i] of tabs){const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');nav.append(b)}main.replaceChildren(E('h2',active));({홈:renderHome,대회:renderEvents,미래시:renderFuture,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords,'데이터 설정':()=>{main.append(catalogPanel(),folderPanel());main.append(panel('고급 데이터 가져오기',upload('P03 정규화 데이터',async x=>{const ds=M.assertDataset(x);datasets[ds.server]=ds;await persist('dataset:'+ds.server,ds)}),upload('J02 연구 설정',async x=>{if(x?.purpose!=='benchmark'||x.patchId!==null||x.server!=='KR')throw Error('연구 설정만 허용');researchFiles.config=x;await persist('research-config',x)})))}}[active])()}
 async function init(){

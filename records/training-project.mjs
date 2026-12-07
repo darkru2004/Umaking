@@ -1,0 +1,63 @@
+// B01: private training project; no race or inheritance formulas.
+const VERSION='0.1.0',STEPS=['대회 선택','주자 선택','각질 선택','목표 스킬 확정','본육성 서포트','부족 스킬','필요 인자','조부모·부모 설계','인자작 서포트','인자작 기록','인자 평가','본육성 기록','완성 주자 평가','최종 시뮬레이션'];
+const STATUSES=['empty','draft','confirmed','stale','blocked'],STYLES=['front','pace','late','end'],TIERS=['required','recommended','optional'],PHASES=['start','middle','late','finish','multiple','unknown'];
+const clone=x=>JSON.parse(JSON.stringify(x)),ok=(v,m)=>{if(!v)throw Error(m)},str=x=>typeof x==='string'&&x.trim().length>0,id=x=>str(x)&&/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(x),date=x=>str(x)&&Number.isFinite(Date.parse(x)),uid=()=>globalThis.crypto.randomUUID(),clock=()=>new Date().toISOString();
+const stage=(status='empty',data=null,revision=0,updatedAt=null)=>({status,data,revision,updatedAt});
+function snapshot(ds){return ds?.server==='KR'&&ds.type==='dataset'?{datasetId:ds.datasetId,asOf:ds.asOf,patchId:ds.patchId??null,sources:(ds.sources??[]).map(s=>({id:s.id??null,sha256:s.sha256??s.hash??null})),reason:ds.patchId?'source version':'official KR patch not certified'}:null}
+function key(s){return JSON.stringify(s)}
+function eventSnapshot(e,source){
+ ok(e&&id(e.id)&&['CM','LOH'].includes(e.mode)&&str(e.label)&&str(source),'대회 정보 필요');
+ return {eventId:e.id,mode:e.mode,label:e.label,name:e.name??e.label,courseId:e.courseId?'course:'+String(e.courseId).replace(/^course:/,''):null,dateLabel:e.dateLabel??null,start:e.start??e.startDate??null,end:e.end??null,condition:e.condition??null,source};
+}
+function newRunner(runnerPlanId){return {runnerPlanId,stages:Array.from({length:13},()=>stage()),observations:{factorAttempts:[],mainTrainingAttempts:[]}}}
+function newProject(e,source,ds,{projectId=uid(),runnerId=uid(),now=clock()}={}){
+ return validateProject({type:'umakingTrainingProject',schemaVersion:VERSION,projectId,revision:1,updatedAt:now,server:'KR',event:stage('confirmed',eventSnapshot(e,source),1,now),dataSnapshot:snapshot(ds),runners:[newRunner(runnerId)]});
+}
+function validStage(s){return s&&STATUSES.includes(s.status)&&Number.isInteger(s.revision)&&s.revision>=0&&(s.updatedAt===null||date(s.updatedAt))&&(s.data===null||typeof s.data==='object'&&!Array.isArray(s.data))}
+function validateGoal(g){ok(g&&/^skill:[1-9]\d*$/.test(g.skillId??'')&&str(g.label)&&TIERS.includes(g.tier)&&PHASES.includes(g.phase)&&str(g.reason)&&['user','external-research'].includes(g.origin)&&['released','unknown','unreleased'].includes(g.availability)&&(g.sp===null||Number.isSafeInteger(g.sp)&&g.sp>=0)&&Array.isArray(g.prerequisites)&&g.prerequisites.every(x=>/^skill:[1-9]\d*$/.test(x))&&new Set(g.prerequisites).size===g.prerequisites.length,'스킬 목표 형식 오류');if(g.origin==='external-research')ok(g.evidence&&str(g.evidence.source)&&str(g.evidence.metric)&&Number.isFinite(g.evidence.sourceEffect)&&g.evidence.comparisonEligible===false,'외부 연구 근거 오류');return g}
+function validateProject(p){
+ ok(p?.type==='umakingTrainingProject'&&p.schemaVersion===VERSION&&p.server==='KR'&&id(p.projectId)&&Number.isSafeInteger(p.revision)&&p.revision>=1&&date(p.updatedAt),'육성 프로젝트 형식 오류');
+ ok(validStage(p.event)&&p.event.status==='confirmed'&&p.event.data&&id(p.event.data.eventId)&&['CM','LOH'].includes(p.event.data.mode)&&str(p.event.data.label)&&str(p.event.data.source)&&(p.event.data.courseId===null||/^course:\d+$/.test(p.event.data.courseId)),'대회 스냅샷 오류');
+ ok(p.dataSnapshot===null||p.dataSnapshot&&id(p.dataSnapshot.datasetId)&&date(p.dataSnapshot.asOf)&&(p.dataSnapshot.patchId===null||str(p.dataSnapshot.patchId))&&Array.isArray(p.dataSnapshot.sources)&&str(p.dataSnapshot.reason),'데이터 스냅샷 오류');
+ ok(Array.isArray(p.runners)&&p.runners.length>=1&&p.runners.length<=3,'주자 1~3명 필요');
+ const ids=new Set(),confirmedCards=new Set();for(const r of p.runners){
+  ok(id(r.runnerPlanId)&&!ids.has(r.runnerPlanId)&&Array.isArray(r.stages)&&r.stages.length===13&&r.stages.every(validStage)&&Array.isArray(r.observations?.factorAttempts)&&Array.isArray(r.observations?.mainTrainingAttempts),'주자 형식 오류');ids.add(r.runnerPlanId);
+  const [character,style,skills]=r.stages;
+  if(character.data){ok(/^character:[1-9]\d*$/.test(character.data.cardId??'')&&str(character.data.label)&&['released','unknown','unreleased'].includes(character.data.availability),'주자 카드 오류');if(character.status==='confirmed'){ok(character.data.availability==='released'&&!confirmedCards.has(character.data.cardId),'미실장/미확인 또는 중복 주자');confirmedCards.add(character.data.cardId)}}
+  if(style.data)ok(STYLES.includes(style.data.strategy),'각질 오류');
+  if(skills.data){ok(Array.isArray(skills.data.goals)&&skills.data.goals.length<=250,'스킬 목록 오류');skills.data.goals.forEach(validateGoal);ok(new Set(skills.data.goals.map(g=>g.skillId)).size===skills.data.goals.length,'중복 스킬');if(skills.status==='confirmed')ok(skills.data.goals.length&&skills.data.goals.every(g=>g.availability!=='unreleased')&&skills.data.goals.some(g=>g.tier==='required'),'필수 스킬 및 한섭 상태 확인 필요')}
+  if(style.status==='confirmed')ok(character.status==='confirmed','주자 먼저 확정');
+  if(skills.status==='confirmed')ok(style.status==='confirmed'&&p.dataSnapshot!==null&&p.event.data.courseId!==null,'각질·코스·정규화 데이터 필요');
+ }
+ return p;
+}
+function mutate(p,now,fn){const n=clone(validateProject(p));n.revision++;n.updatedAt=now;fn(n);return validateProject(n)}
+function invalidate(r,after){for(let i=after-1;i<r.stages.length;i++){const s=r.stages[i];if(s.status!=='empty')s.status='stale'}}
+function runner(p,rid){const r=p.runners.find(x=>x.runnerPlanId===rid);ok(r,'주자 없음');return r}
+function addRunner(p,{runnerId=uid(),now=clock()}={}){return mutate(p,now,n=>{ok(n.runners.length<3,'최대 3명');n.runners.push(newRunner(runnerId))})}
+function removeRunner(p,rid,now=clock()){return mutate(p,now,n=>{const r=runner(n,rid);ok(n.runners.length>1,'최소 1명');ok(!r.observations.factorAttempts.length&&!r.observations.mainTrainingAttempts.length,'실제 육성 기록 보존');n.runners=n.runners.filter(x=>x.runnerPlanId!==rid)})}
+function changeEvent(p,e,source,now=clock()){const data=eventSnapshot(e,source);if(key(data)===key(p.event.data))return p;return mutate(p,now,n=>{n.event=stage('confirmed',data,n.revision,now);for(const r of n.runners)invalidate(r,1)})}
+function changeSnapshot(p,ds,now=clock()){const s=snapshot(ds);if(!s||key(s)===key(p.dataSnapshot))return p;return mutate(p,now,n=>{n.dataSnapshot=s;for(const r of n.runners)invalidate(r,1)})}
+function currentData(p,ds){return !!p.dataSnapshot&&key(p.dataSnapshot)===key(snapshot(ds))}
+function findRecord(ds,kind,id){return ds?.server==='KR'?ds.records?.find(r=>r.kind===kind&&r.id===id)??null:null}
+function skillRecords(ds){if(ds?.server!=='KR')return [];const items=(ds.records??[]).filter(r=>r.kind==='skill'),seen=new Set(items.map(r=>r.id)),genes=new Map();for(const r of items){const g=r.payload?.candidate?.gene_version;if(!g||!Number.isSafeInteger(g.id)||g.id<1)continue;const id='skill:'+g.id;if(!genes.has(id))genes.set(id,[]);genes.get(id).push({r,g})}for(const [id,rs] of genes){if(seen.has(id)||rs.length!==1)continue;const {r,g}=rs[0];items.push({id,kind:'skill',name:g.name_ko??g.jpname??id,availability:r.availability==='unreleased'?'unreleased':'unknown',payload:{candidate:g,inheritedFrom:r.id,conditionConflict:r.payload?.conditionConflict===true}})}return items}
+function setCharacter(p,rid,rec,ds,now=clock()){
+ ok(rec?.kind==='character'&&/^character:[1-9]\d*$/.test(rec.id)&&str(rec.name),'육성마 선택 필요');const actual=findRecord(ds,'character',rec.id);ok(actual&&actual.name===rec.name,'한섭 데이터에서 주자 선택');
+ const confirmed=currentData(p,ds)&&actual.availability==='released'&&ds.type==='dataset';
+ return mutate(p,now,n=>{const r=runner(n,rid);r.stages[0]=stage(confirmed?'confirmed':'draft',{cardId:actual.id,label:actual.name,availability:actual.availability},n.revision,now);invalidate(r,2)})
+}
+function setStrategy(p,rid,strategy,now=clock()){ok(STYLES.includes(strategy),'각질 선택 필요');return mutate(p,now,n=>{const r=runner(n,rid);ok(r.stages[0].data,'주자 선택 필요');r.stages[1]=stage(r.stages[0].status==='confirmed'?'confirmed':'draft',{strategy},n.revision,now);invalidate(r,3)})}
+function makeGoal(rec,{tier='required',phase='unknown',reason,origin='user',evidence=null,prerequisites=[]}={}){
+ const cost=rec.payload?.candidate?.cost??rec.payload?.cost;return validateGoal({skillId:rec.id,label:rec.name,tier,phase,reason,origin,evidence,availability:rec.availability,sp:Number.isSafeInteger(cost)&&cost>=0?cost:null,prerequisites:[...prerequisites],conditionConflict:rec.payload?.conditionConflict===true,inheritedFrom:rec.payload?.inheritedFrom??null})
+}
+function setGoals(p,rid,goals,ds,{confirm=false,now=clock()}={}){
+ ok(Array.isArray(goals)&&goals.length<=250,'스킬 목표 최대 250개');const byId=new Map(skillRecords(ds).map(x=>[x.id,x]));
+ const checked=goals.map(g=>{validateGoal(g);const rec=byId.get(g.skillId);ok(rec,'한섭 데이터의 스킬 필요: '+g.label);return makeGoal(rec,g)});
+ if(confirm){ok(currentData(p,ds)&&ds.type==='dataset'&&p.event.data.courseId!==null,'대회 코스 및 일치하는 P03 한섭 데이터 필요');ok(checked.length&&checked.some(g=>g.tier==='required')&&checked.every(g=>g.availability!=='unreleased'&&!g.conditionConflict&&g.phase!=='unknown'),'필수 스킬·구간·실장/조건 충돌 검토 필요');ok(checked.every(g=>g.availability==='released'||g.evidence?.availabilityReviewed===true),'실장 미확인 스킬은 실제 습득 가능 여부 검토 필요')}
+ return mutate(p,now,n=>{const r=runner(n,rid);ok(r.stages[1].data,'각질 선택 필요');if(confirm)ok(r.stages[1].status==='confirmed','주자와 각질 먼저 확정');r.stages[2]=stage(confirm?'confirmed':'draft',{goals:checked},n.revision,now);invalidate(r,4)})
+}
+function validateCollection(x){ok(x?.type==='umakingTrainingProjects'&&x.schemaVersion===VERSION&&Number.isSafeInteger(x.revision)&&x.revision>=0&&Array.isArray(x.projects)&&x.projects.length<=100,'프로젝트 보관함 형식 오류');x.projects.forEach(validateProject);ok(new Set(x.projects.map(p=>p.projectId)).size===x.projects.length,'프로젝트 ID 중복');return x}
+function emptyCollection(){return {type:'umakingTrainingProjects',schemaVersion:VERSION,revision:0,projects:[]}}
+function upsert(c,p){validateCollection(c);validateProject(p);const n=clone(c),i=n.projects.findIndex(x=>x.projectId===p.projectId);if(i<0)n.projects.push(p);else{ok(p.revision>n.projects[i].revision,'이전 프로젝트 버전 덮어쓰기 차단');n.projects[i]=p}n.revision++;return validateCollection(n)}
+function importProjects(c,other){validateCollection(c);validateCollection(other);const n=clone(c);for(const p of other.projects){if(n.projects.some(x=>x.projectId===p.projectId)){if(key(n.projects.find(x=>x.projectId===p.projectId))!==key(p))throw Error('동일 프로젝트 ID 충돌: 기존 프로젝트 유지');continue}n.projects.push(clone(p))}n.revision++;return validateCollection(n)}
+export {VERSION,STEPS,STYLES,TIERS,PHASES,validateProject,newProject,addRunner,removeRunner,changeEvent,changeSnapshot,currentData,setCharacter,setStrategy,makeGoal,setGoals,skillRecords,validateCollection,emptyCollection,upsert,importProjects,runner};
