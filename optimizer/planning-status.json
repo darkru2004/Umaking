@@ -71,5 +71,59 @@
       "official LoH event scoring",
       "external comparison"
     ]
+  },
+  "T07_4": {
+    "status": "research-implemented",
+    "api": [
+      "T07.externalRank",
+      "T07.externalPlan"
+    ],
+    "productReady": false,
+    "base": "e41b3c32a8874202b01050b8bca4e344b947ed47",
+    "mirror": {
+      "revision": "8f6f60d94ff9e803ad1ef70643c946257d7499ea",
+      "pages": 8,
+      "rows": 939,
+      "rankedCount": 3490,
+      "eligibleResearchRows": 662,
+      "blockedRows": 277
+    },
+    "originalFlight": {
+      "courseId": "course:10105",
+      "strategy": "front",
+      "sourceDateModified": "2026-11-30T09:32:56+09:00",
+      "rows": 388,
+      "eligibleResearchRows": 250,
+      "blockedRows": 138,
+      "identityCounts": {
+        "direct": 223,
+        "uniqueNested": 148,
+        "ambiguousNested": 16,
+        "unresolved": 1
+      }
+    },
+    "tests": {
+      "regressions": 14,
+      "execution": "exact function bodies in JS runtime; real source selected-field projections",
+      "sourceBytesRehash": false,
+      "actualNodeESM": false,
+      "browser": false,
+      "synthetic400SP": {
+        "options": 5,
+        "chosen": 3,
+        "cost": 400
+      }
+    },
+    "externalComparison": {
+      "compared": 0,
+      "mae": null
+    },
+    "blockers": [
+      "source patch and metric equivalence",
+      "actual user acquisition/cost review",
+      "P07 unresolved identities",
+      "full canonical CLI and browser integration",
+      "official KR validation"
+    ]
   }
 }

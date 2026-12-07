@@ -1,0 +1,40 @@
+import {rankExternalSkills,buildExternalPlan} from './external-recommend.mjs';
+import {optimizeSkills,buildTrainingPlan,optimizeSupports} from './training-plans.mjs';
+import {optimizeParents} from './inheritance.mjs';
+const casesPassed=(()=>{
+
+const check=(x,msg)=>{if(!x)throw Error(msg)};
+const sid=n=>'skill:'+n;
+const raw=n=>({id:n,name_ko:'스킬'+n,cost:100});
+const rec=(n,status='released',payload={})=>({id:sid(n),name:'스킬'+n,kind:'skill',availability:status,payload:{candidate:raw(n),...payload}});
+const dataset={type:'dataset',schemaVersion:'0.1.0',datasetId:'fixture',server:'KR',patchId:null,asOf:'2026-12-07T00:00:00Z',records:[rec(1),rec(2),rec(3,'unknown'),rec(4,'unreleased'),rec(5,'released',{conditionConflict:true}),rec(6,'released',{candidate:{...raw(6),gene_version:{...raw(61),cost:200}}}),rec(7,'released',{candidate:{...raw(7),gene_version:raw(71)}}),rec(8,'released',{candidate:{...raw(8),gene_version:raw(71)}})]};
+const context={courseId:'course:10105',strategy:'front'};
+const reference={schema:'utools-public-flight/1',sourceUrl:'https://xn--gck1f423k.xn--1bvt37a.tools/race/courses/10105/effects/runner',sourceDateModified:'2026-11-30T09:32:56+09:00',htmlSHA256:'a'.repeat(64),course:{id:10105},typeId:'runner',comparisonEligible:false,simulationReady:false,patchId:null,rankedSkills:[1,2,3,4,5,61,71,99].map((id,i)=>({id,skillName:'test'+id,expectedEffect:1-i*.1,needSkillPoint:100,groupId:i<2?11:id,groupRate:i===1?2:1}))};
+const training={server:'KR',asOf:'2026-12-07',characters:{10:{availability:'source_released',releaseDate:'2026-01-01',characterId:'100',skills:{}}},supports:{},skillSources:{'1':[{owner:'support:101',via:'hint'}]}};
+for(let n=101;n<=106;n++)training.supports[n]={availability:'source_released',releaseDate:'2026-01-01',characterId:String(n),type:'speed',skills:{hint:n===101?['1']:[]}};
+const input={dataset,reference,context,training,targetCardId:'10',deckSupportIds:['101'],supportInventory:['101','102','103','104','105','106'],allowCrossRegion:true,allowUnknownAvailability:true};
+const review={cost:100,evidence:'fixture reviewed cost'};
+const purchaseOptions=[1,2,3,4].map(n=>({skillId:sid(n),requires:n===3?[sid(4)]:[],reviewEvidence:'fixture'}));
+const basePlan={...input,budget:200,confirmedSkillIds:[sid(1),sid(2),sid(3),sid(4)],costOverrides:Object.fromEntries([1,2,3,4].map(n=>[sid(n),review])),purchaseOptions};
+const run=x=>buildExternalPlan(x,optimizeSkills,buildTrainingPlan,optimizeSupports,optimizeParents);
+const cases=[];
+const test=(name,fn)=>{fn();cases.push(name)};
+test('strict foreign and unknown block',()=>check(rankExternalSkills({...input,allowCrossRegion:false,allowUnknownAvailability:false}).coverage.eligible===0,'strict'));
+const ranked=rankExternalSkills(input);
+test('rank positive, conflicts and unreleased blocked',()=>check(ranked.coverage.eligible===4&&ranked.coverage.blocked===4,'coverage'));
+test('inherited exact own ID and own cost',()=>{let x=ranked.shortlist.find(x=>x.skillId===sid(61));check(x.identityKind==='unique-nested-inherited'&&x.localSP===200&&x.parentSkillIds[0]===sid(6),'nested')});
+test('ambiguous inherited not mapped to parent',()=>check(ranked.sourceRows.find(x=>x.skillId===sid(71)).blockedReasons.includes('ambiguous-inherited-id'),'ambiguity'));
+test('source and local cost distinct',()=>{let x=rankExternalSkills({...input,costOverrides:{[sid(1)]:{cost:80,evidence:'review'}}}).shortlist[0];check(x.sourceSP===100&&x.localSP===80&&x.referencePer100KRSP===1.25,'cost')});
+test('one course/style only',()=>{let caught=false;try{rankExternalSkills({...input,context:{...context,strategy:'late'}})}catch{caught=true}check(caught,'mismatch')});
+test('potential and owned support path only',()=>check(ranked.sourceRows.find(x=>x.skillId===sid(1)).acquisition==='potential-current-build'&&ranked.supportPriorities[0].cardId==='101','support path'));
+test('group exclusivity and unavailable prerequisite',()=>{let p=run(basePlan).plan;check(p.status==='research'&&p.results[0].skillIds.length===1&&p.results[0].skillIds[0]===sid(1)&&p.excluded.some(x=>x.skillId===sid(3)),'group/prereq')});
+test('unreviewed SP does not buy',()=>check(run({...basePlan,costOverrides:{}}).plan.status==='blocked','cost gate'));
+test('already learned source group not valued as incremental upgrade',()=>check(run({...basePlan,alreadyLearned:[sid(1)],purchaseOptions:[purchaseOptions[1]]}).plan.status==='blocked','upgrade'));
+test('required unavailable fails closed',()=>check(run({...basePlan,required:[sid(4)]}).plan.status==='blocked','required'));
+test('support and training plan reuse',()=>{const p=run({...basePlan,supportPlan:{scenarioId:'fixture',profiles:[101,102,103,104,105,106].map(n=>({profileId:String(n),cardId:String(n),borrowed:false,level:50,limitBreak:4,scenarioId:'fixture',evidence:'fixture',metrics:{speed:1}})),goals:['speed'],weights:{speed:1}},trainingPlan:{scenarioId:'fixture',targets:{stats:{speed:1500}},current:{stats:{speed:1200}}}}).plan;check(p.deck.results[0].cards.length===6&&p.training.steps.length===5&&p.training.gaps[0].gap===300,'P11')});
+test('P07 unresolved candidate is not approved identity',()=>{const ref={kind:'external-bashin-reference',meta:{sourceId:'p07',sourceUrl:'https://example.com',retrievedAt:'2026-12-07T00:00:00Z',context:{...context,server:'KR',patchId:null}},rows:[{rowId:'row1',name:'fixture',expectedLengths:1,candidateIds:[sid(1)],resolvedSkillId:null},{rowId:'row2',name:'fixture2',expectedLengths:.5,candidateIds:[sid(2)],resolvedSkillId:sid(2),resolutionEvidence:'reviewed fixture'}]};const out=rankExternalSkills({...input,reference:ref});check(out.coverage.eligible===1&&out.shortlist[0].skillId===sid(2),'P07 identity')});
+test('no engine certification or margin calibration',()=>check(!ranked.simulationReady&&!ranked.comparisonEligible&&ranked.externalComparison.compared===0&&ranked.externalComparison.mae===null,'certification'));
+return cases;
+
+})();
+console.log(JSON.stringify({passed:casesPassed.length,cases:casesPassed},null,2));
