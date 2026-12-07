@@ -47,4 +47,20 @@ function tests(table){
  const ext=A.externalReadiness(ref,gen,{contextVerified:false},table);c(ext.compared===0&&ext.metrics===null&&ext.blockers.length>0&&!ext.accuracyValidated,"P07 guard");}
  return {checks,solo:{finishTimeS:solo.finishTimeS,rushSeconds:solo.mechanics.rushSeconds,powerRelease:solo.mechanics.powerReleaseAccelMps2},cm:{runners:r.runners.length,reposition:r.runners.reduce((n,u)=>n+u.mechanics.repositionCount,0),secureLead:r.runners.reduce((n,u)=>n+u.mechanics.secureLeadCount,0),pursuitSeconds:r.runners.reduce((n,u)=>n+u.mechanics.pursuitSeconds,0)},loh:{runners:l.runners.length,contest:l.runners.filter(u=>u.mechanics.staminaContestCount).length},low:{conserve:q.runners.reduce((n,u)=>n+u.mechanics.conserveCount,0)},tracePoints:r.distanceTrace.runners.reduce((n,u)=>n+u.points.length,0)+l.distanceTrace.runners.reduce((n,u)=>n+u.points.length,0),sweep:sweep.rows.map(x=>({stat:x.changedStat,meanTimeGainS:x.timeGainS.mean,meanHpDelta:x.remainingHpDelta.mean}))};
 }
-export {fixtureCourse,multiFixture,tests};
+function stress({start=0,count=100,seed=20261207}={}){
+ assert(Number.isInteger(start)&&start>=0&&Number.isInteger(count)&&count>=1&&count<=1000,"stress batch");const out={start,count,seed,completed:0,runnerFinishes:0,cm:0,loh:0,failures:[],rush:0,powerRelease:0,contest:0,conserve:0,reposition:0,secureLead:0,pursuit:0,traceRaces:0};
+ for(let i=start;i<start+count;i++){try{const rs=Math.floor(E.random(seed,"t05-stress:"+i)()*4294967296),draw=E.random(rs,"stats"),n=i%2?12:9,d=[1200,1600,2000,2600,3200][Math.floor(i/2)%5],a=multiFixture(n,d),moods=["great","good","normal","bad","awful"],grades=["S","A","B"];
+  const runners=a.runners.map((u,j)=>{const strategy=i%10===0&&(j===0||j===4)?"runaway":u.strategy;
+   const s=A.makeDisplayedStratum({id:"stress:"+i+":"+j,course:a.course,strategy,displayed:{speed:900+Math.floor(draw()*850),stamina:350+Math.floor(draw()*1350),power:950+Math.floor(draw()*800),guts:350+Math.floor(draw()*850),wisdom:350+Math.floor(draw()*850)},mood:moods[Math.floor(draw()*5)],aptitudes:{distance:grades[Math.floor(draw()*3)],surface:grades[Math.floor(draw()*3)],strategy:grades[Math.floor(draw()*3)]},ground:["firm","good","soft","heavy"][i%4],mechanics:true,mechanicsEvidence:"synthetic stress explicit displayed stats",dt:1/15}).base,skills=[];
+   if(j%3===0)skills.push({id:"synthetic:natural",condition:{op:"eq",field:"racePhase",value:2},activationProbability:.9,effects:[{kind:"naturalSpeed",amount:.2,durationS:2*d/1000}]});
+   if(j%3===1)skills.push({id:"synthetic:recover",condition:{op:"eq",field:"racePhase",value:1},activationProbability:.9,effects:[{kind:"recovery",amount:.055}]});
+   if(j%4===2)skills.push({id:"synthetic:nav",condition:{op:"gte",field:"distanceRatio",value:.45},activationProbability:.9,effects:[{kind:"visionM",amount:8,durationS:3},{kind:"laneChangeSpeedMps",amount:.04,durationS:3}]});
+   return {...u,strategy,runawayResearch:strategy==="runaway",stats:s.stats,rules:s.rules,skills,teamId:n===9?"team:"+Math.floor(j/3):j<3?"player":"npc:"+j};});
+  const trace=i%10===0,run=M.runMulti({...a,seed:rs,dt:1/15,runners,recordEvents:false,distanceTraceM:trace?100:undefined});
+  assert(run.runners.length===n&&new Set(run.runners.map(u=>u.id)).size===n&&run.runners.every((u,j)=>u.rank===j+1&&Number.isFinite(u.finishTimeS)&&u.remainingHp>=0&&u.remainingHp<=u.initialHp&&(!j||u.finishTimeS>=run.runners[j-1].finishTimeS))&&run.simulationReady===false,"stress invariant");
+  if(trace){const by=new Map(run.runners.map(u=>[u.id,u]));assert(run.distanceTrace.runners.every(u=>u.points.at(-1).rank===by.get(u.id).rank&&Math.abs(u.points.at(-1).timeS-by.get(u.id).finishTimeS)<1e-7),"stress trace rank");out.traceRaces++;}
+  out.completed++;out.runnerFinishes+=n;out[n===9?"cm":"loh"]++;
+  for(const u of run.runners){const m=u.mechanics;out.rush+=m.rushCount;out.powerRelease+=Number(m.powerReleaseAccelMps2>0);out.contest+=m.staminaContestCount;out.conserve+=m.conserveCount;out.reposition+=m.repositionCount;out.secureLead+=m.secureLeadCount;out.pursuit+=Number(m.pursuitSeconds>0);}
+ }catch(e){out.failures.push({index:i,reason:String(e.message??e)})}}return out;
+}
+export {fixtureCourse,multiFixture,tests,stress};
