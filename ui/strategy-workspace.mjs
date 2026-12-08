@@ -11,7 +11,7 @@ const table=(hs,rs)=>{const t=E('table'),head=E('tr'),b=E('tbody');hs.forEach(h=
 const styles=['front','pace','late','end'],statKeys=['speed','stamina','power','guts','wisdom'],statNames=['스피드','스태미나','파워','근성','지능'];
 const styleNames={front:'도주',pace:'선행',late:'선입',end:'추입'};
 const defaultPatterns=[['front','front','pace','pace','late','late','end','end','pace'],['front','pace','late','late','late','end','end','late','end'],['front','front','front','front','pace','pace','late','end','pace']];
-const state={action:'T05.teams',source:'reviewed',mode:'CM',target:null,mechanics:'legacy',candidates:[],baseline:[],runnerId:'',trials:'1',seed:'42',gates:'0,3',worst:'.5',maxRaces:'240',points:Array(12).fill(''),pointEvidence:'',ground:'firm',patterns:defaultPatterns.map(x=>[...x]),weights:['1','1','1'],oppStats:{speed:1200,stamina:1400,power:1100,guts:600,wisdom:800},stat:'stamina',statValues:'1000,1200,1400',maxLoss:'0',options:[{ids:'',cost:'',requires:'',evidence:''}],budget:'1800',result:null,busy:false,error:null,worker:null};
+const defaultState={action:'T05.teams',source:'reviewed',mode:'CM',target:null,mechanics:'legacy',candidates:[],baseline:[],runnerId:'',trials:'1',seed:'42',gates:'0,3',worst:'.5',maxRaces:'240',points:Array(12).fill(''),pointEvidence:'',ground:'firm',patterns:defaultPatterns.map(x=>[...x]),weights:['1','1','1'],oppStats:{speed:1200,stamina:1400,power:1100,guts:600,wisdom:800},stat:'stamina',statValues:'1000,1200,1400',maxLoss:'0',options:[{ids:'',cost:'',requires:'',evidence:''}],budget:'1800',result:null,busy:false,error:null,worker:null};
 function profile(b){
  if(!b||b.server!=='KR'||!b.characterId||!b.skillsComplete||!Array.isArray(b.skillIds)||!statKeys.every(k=>Number.isFinite(b.stats?.[k])&&b.stats[k]>0)||!['surface','distance','strategy'].every(k=>['S','A','B','C','D','E','F','G'].includes(b.aptitudes?.[k]))||!styles.includes(b.strategy))throw Error('육성마 '+(b?.characterLabel??'')+'의 캐릭터 ID/스탯/적성/각질/전체 스킬 기록 필요');
  return {id:'own:'+b.id,buildId:b.id,characterId:b.characterId,name:b.characterLabel,strategy:b.strategy,displayed:{...b.stats},aptitudes:{...b.aptitudes},mood:'normal',skillIds:[...b.skillIds]};
@@ -34,6 +34,7 @@ function buildStrategyInput(s,env){
  return q;
 }
 function renderStrategyWorkspace(env){
+ const state=env.projectStrategyState??defaultState;
  const root=E('div',null,'race-workspace');
  function redraw(){root.replaceChildren();draw()}
  function change(x,k){x.onchange=()=>{state[k]=x.value;state.result=null;state.error=null;redraw()};return x}
@@ -72,5 +73,6 @@ function renderStrategyWorkspace(env){
  }
  draw();return root;
 }
-function configureEventStrategy(e){if(state.busy)throw Error('진행 중인 전략 연구 먼저 종료');if(state.target===e.id&&state.mode===e.mode&&state.source==='reviewed')return;state.mode=e.mode;state.source='reviewed';state.target=e.id;state.result=null;state.error=null}
-export {renderStrategyWorkspace,buildStrategyInput,configureEventStrategy};
+function configureEventStrategy(e){const state=defaultState;if(state.busy)throw Error('진행 중인 전략 연구 먼저 종료');if(state.target===e.id&&state.mode===e.mode&&state.source==='reviewed')return;state.mode=e.mode;state.source='reviewed';state.target=e.id;state.result=null;state.error=null}
+function createProjectStrategyState(event,builds){const ids=builds.map(b=>b.id);return {...JSON.parse(JSON.stringify(defaultState)),mode:event.mode,source:'reviewed',target:event.id,candidates:[...ids],baseline:[...ids],runnerId:ids[0]??'',result:null,busy:false,error:null,worker:null}}
+export {renderStrategyWorkspace,buildStrategyInput,configureEventStrategy,createProjectStrategyState};
