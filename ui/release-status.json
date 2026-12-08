@@ -138,7 +138,7 @@
       20
     ],
     "workflowSteps": 14,
-    "firstCase": "course:10807",
+    "firstCase": "course:10105",
     "b01": {
       "model": "implemented",
       "ui": "implemented",
@@ -277,6 +277,18 @@
       "browserE2E": false,
       "visualBrowserVerified": false,
       "actualP03": false
+    },
+    "b06_7": {
+      "validationEventId": "loh-2026-12",
+      "validationCourseId": "course:10105",
+      "mode": "LOH",
+      "fieldSize": 12,
+      "preparationNextCourseId": "course:10807",
+      "scope": "validation only",
+      "status": "planned",
+      "actualP03": false,
+      "actualUserBuilds": false,
+      "browserE2E": false
     }
   }
 }
