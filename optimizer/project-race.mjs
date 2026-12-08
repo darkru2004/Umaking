@@ -8,7 +8,7 @@ function projectRaceInputs(p,ds,config){
  P.validateProject(p);
  need(P.currentData(p,ds),'육성 프로젝트와 동일한 한섭 P03 필요');
  const event=p.event.data;
- need(event.courseId&&config?.courseId===event.courseId&&config.engineRevision===ENGINE_REVISION&&Array.isArray(config.cases)&&config.cases.length>0,'대회 코스와 일치하는 최신 J02 검토 설정 필요');
+ need(event.courseId&&config?.courseId===event.courseId&&config.datasetId===ds.datasetId&&config.engineRevision===ENGINE_REVISION&&Array.isArray(config.cases)&&config.cases.length>0,'대회 코스와 일치하는 최신 J02 검토 설정 필요');
  need(p.runners.length===3,'3명 모두 육성 및 채택 필요');
  const reviewed=new Set(config.cases.map(x=>x.skillId));
  const runners=p.runners.map(r=>{
