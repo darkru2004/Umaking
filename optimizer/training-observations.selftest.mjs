@@ -51,4 +51,11 @@ reject('B05 changed data blocked',()=>projectRaceInputs(team,{...ds,datasetId:'o
 check('B05 missing skills not omitted',projectRaceInputs(team,ds,{...config,cases:[{skillId:'skill:2'}]}).limitations.length===3);
 const stale=P.setMainTargets(team,'r',{...rawTargets,stats:{...rawTargets.stats,speed:1600}},now);
 reject('B05 stale runner blocked',()=>projectRaceInputs(stale,ds,config));
+const report={type:'umakingTeamResearch',purpose:'benchmark',patchId:null,simulationReady:false,eventMode:'CM',course:{id:'course:10807',source:'reviewed'},datasetId:ds.datasetId,engineRevision:ENGINE_REVISION,seed:42,trials:1,ground:'firm',runners:[...x.runners,...Array.from({length:6},(_,i)=>({id:'op:'+i,own:false}))],team:{teamWin:.5,expectedTop3:1},distribution:{runners:[]},sample:{fixture:true}};
+const saved=P.saveSimulation(team,report,'fixture field',{config,simulationId:'sim1',now});
+check('B05 save marks all team stages confirmed',saved.runners.every(r=>r.stages[12].status==='confirmed')&&saved.simulations[0].report.sample===undefined);
+check('B05 roundtrip saved',P.simulationHistory(P.validateProject(JSON.parse(JSON.stringify(saved))))[0].current);
+const edited=P.setMainTargets(saved,'r',{...rawTargets,stats:{...rawTargets.stats,speed:1600}},now);
+check('B05 any runner change stales all and preserves history',edited.runners.every(r=>r.stages[12].status==='stale')&&!P.simulationHistory(edited)[0].current&&edited.simulations.length===1);
+reject('B05 changed observed stats rejected',()=>P.saveSimulation(team,{...report,runners:report.runners.map((r,i)=>i===0?{...r,displayed:{...r.displayed,speed:1}}:r)},'wrong',{config,simulationId:'sim2',now}));
 console.log(JSON.stringify({passed:tests.length,tests}));
