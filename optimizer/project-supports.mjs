@@ -28,7 +28,7 @@ function profileMetrics(card,decoded,statWeights){
  // Explicit adjustable planning units, not an expected-stat or training formula.
  const base=m.training+m.mood*.2+m.bond*.15+m.energyReduction*.25+m.failureProtection*.15;
  const specialty=stat?w*(m.friendship*.5+m.specialty*.15+typed*8):0;
- const statBonus=STATS.reduce((s,k,i)=>s+statWeights[k]*(m[k+'Bonus']??0)*2+s*0,0);
+ const statBonus=STATS.reduce((s,k,i)=>s+statWeights[k]*(m[k+'Bonus']??0)*2,0);
  const initial=STATS.reduce((s,k)=>s+statWeights[k]*(m['initial'+k[0].toUpperCase()+k.slice(1)]??0)*.08,0);
  return {training:base+specialty+statBonus+initial,sp:m.skillPoint*5+m.initialSP*.08,hints:m.hintLevel*2+m.hintRate*.05,race:m.race,energy:m.wisdomRecovery+m.eventRecovery*.1};
 }
