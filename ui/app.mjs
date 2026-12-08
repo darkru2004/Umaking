@@ -59,7 +59,7 @@ async function reloadFolder(request=false){
   const entries={},ds={...datasets},tf={...trainerFiles},rf={...researchFiles};let nextReport=report;
   for(const [key,value] of Object.entries(info.loaded)){
    let x=value,cacheKey;
-   if(key==='KR'||key==='JP'){if(info.bundle.sourceSetSha256)x={...x,bundleSourceSetSha256:info.bundle.sourceSetSha256};ds[key]=x;cacheKey='dataset:'+key}
+   if(key==='KR'||key==='JP'){if(info.bundle.sourceSetSha256)x={...x,bundleSourceSetSha256:info.bundle.sourceSetSha256,bundleOutputSetSha256:info.bundle.outputSetSha256};ds[key]=x;cacheKey='dataset:'+key}
    else if(key==='config'){rf.config=x;cacheKey='research-config'}
    else if(key==='report'){nextReport=x;cacheKey='report'}
    else{tf[key]=x;cacheKey='training:'+key}
@@ -67,8 +67,8 @@ async function reloadFolder(request=false){
   }
   if(activeBundle?.verifiedBundle&&!info.bundle.verifiedBundle)throw Error('검증 묶음에서 구형 파일로 자동 전환 금지 · 기존 캐시 유지');
   if(activeBundle?.asOf&&info.bundle.asOf<activeBundle.asOf)throw Error('이전 기준일 데이터로 자동 교체 금지 · 기존 캐시 유지');
-  if(rf.config&&rf.config.datasetId!==ds.KR.datasetId){rf.config=null;entries['research-config']=null;info.errors.push('J02 설정 데이터셋 불일치 · 재검토 필요')}
-  if(activeBundle?.sourceSetSha256&&activeBundle.sourceSetSha256!==info.bundle.sourceSetSha256){rf.config=null;entries['research-config']=null;info.errors.push('원천 변경 · 기존 J02 설정 자동 사용 중단')}
+  if(rf.config&&rf.config.datasetId!==ds.KR.datasetId){entries['research-config:previous']=rf.config;rf.config=null;entries['research-config']=null;info.errors.push('J02 설정 데이터셋 불일치 · 재검토 필요')}
+  if((info.bundle.sourceSetSha256&&activeBundle?.sourceSetSha256!==info.bundle.sourceSetSha256)||(activeBundle?.outputSetSha256&&activeBundle.outputSetSha256!==info.bundle.outputSetSha256)){if(rf.config){entries['research-config:previous']=rf.config;rf.config=null;entries['research-config']=null;info.errors.push('원천 또는 정규화 결과 변경 · J02 재검토 필요. 기존 설정 별도 보존')}}
   if(info.external?.present)entries['external-reports']=info.external.reports;
   entries['active-data-bundle']=info.bundle;
   await Store.setMany(entries);
@@ -81,7 +81,7 @@ async function reloadFolder(request=false){
 function folderPanel(){
  const p=panel('데이터 폴더 · 최초 1회 연결',note(folderInfo?'연결: '+folderInfo.name+' / '+folderInfo.loaded.join(', '):folderHandle?'저장된 폴더 · 권한 확인 필요':'정규화된 데이터가 있는 PC 폴더 지정. 권한 유지 시 다음 접속부터 자동 로딩.'));
  p.append(row(button('폴더 연결',async()=>{folderHandle=await chooseDirectory();await persist('data-folder',folderHandle);await reloadFolder(true);render()},'primary'),button('새로고침',async()=>{if(!folderHandle)throw Error('폴더 먼저 연결');await reloadFolder(true);render()}),button('연결 해제',async()=>{folderHandle=null;folderInfo=null;await Store.remove('data-folder');render()})));
- if(activeBundle){p.append(note('기준일 '+activeBundle.asOf+' · '+(activeBundle.verifiedBundle?'23개 원천 지문 및 출력 파일 확인':'구형 묶음 · 기준일/ID 일치만 확인')+' · 공식 패치 미인증'),table(['스킬','육성마','서포트','코스','대회'],[[...['skill','character','support','course','event'].map(k=>activeBundle.counts[k])]]),note('출처상 실장 '+activeBundle.availability.released+' / 미확인 '+activeBundle.availability.unknown+' / 미실장 '+activeBundle.availability.unreleased));}
+ if(activeBundle){p.append(note('기준일 '+activeBundle.asOf+' · '+(activeBundle.verifiedBundle?'23개 원천 지문 및 출력 파일 확인':'구형 묶음 · 기준일/ID 일치만 확인')+' · 공식 패치 미인증'),table(['스킬','육성마','서포트','코스','대회'],[[...['skill','character','support','course','event'].map(k=>activeBundle.counts[k])]]),table(['분류','출처상 실장','미확인','미실장'],Object.entries(activeBundle.byKind??{}).map(([k,v])=>[({skill:'스킬',character:'육성마',support:'서포트'})[k],v.released,v.unknown,v.unreleased])));}
  if(folderInfo?.missing?.length)p.append(note('없는 선택 파일: '+folderInfo.missing.join(', ')));
  if(folderInfo?.errors?.length)p.append(E('p',folderInfo.errors.join(' / '),'error'));
  p.append(note('PC에서 최초 실행: python tools/ingest/prepare_online.py C:/UmakingData · 이후 이 폴더 1회 연결. 한국 마신표 변환 JSON은 external 하위 폴더에 두면 자동 읽기. 원천 외부 전송 없음.'));
