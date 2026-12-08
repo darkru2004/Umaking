@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B05 integrated research workflow; real runtime validation open",
+  "stage": "B06-1 coherent local data bundle; real acquisition and browser validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -123,12 +123,18 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B05",
+    "current": "B06-1",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B06",
+    "next": "B06-2",
     "future": [
-      "B06"
+      "B06-2",
+      "B06-3",
+      "B06-4",
+      "B06-5",
+      "B06-6",
+      "B06-7",
+      "B06-8"
     ],
     "baseline": "e6b30c34678fb7d3b3633cf0d3d85acc6566e775",
     "drafts": [
@@ -190,6 +196,19 @@
         "strategy reports not in project persistent history",
         "no real race certification"
       ]
+    },
+    "b06_1": {
+      "localBundle": "implemented",
+      "requiredSourceCount": 23,
+      "canonicalOutputs": 5,
+      "atomicIndexedDB": "implemented; browser untested",
+      "sourceAndOutputIdentity": "implemented",
+      "syntheticPassed": 12,
+      "actualSourceDownload": false,
+      "pythonCLI": false,
+      "browserE2E": false,
+      "officialKRReleaseVerified": false,
+      "standaloneBrowserNormalization": false
     }
   }
 }
