@@ -11,6 +11,7 @@ function validate(key,x){
 }
 const required={'kr-dataset.json':'KR','kr-training.json':'training','training-extra.json':'extra'};
 const complete={...required,'jp-dataset.json':'JP','jp-training.json':'jpTraining'};
+const sourceKeys=["ko/skills","skills","racetracks","racetracks_extended","ko/layout_data","ko/events/champions-meeting","ko/events/league-of-heroes","static/skill_conditions","static/skill_condition_values","static/skill_effect_values","character-cards","support-cards","support_effects","ko/db-files/succession_relation","ko/db-files/succession_relation_member","db-files/succession_relation","db-files/succession_relation_member","factors","evolutions","scenarios","static/scenario_factors","ko/foresight/timeline","ko/foresight/predicted_releases"];
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x));
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -26,13 +27,14 @@ function validateBundle(loaded,manifest=null){
  if(!!loaded.JP!==!!loaded.jpTraining)throw Error('일섭 데이터·육성 파일은 한 쌍으로 연결해야 함');
  if(loaded.JP&&(loaded.JP.asOf?.slice(0,10)!==asOf||loaded.jpTraining.asOf!==asOf))throw Error('일섭 기준일 불일치');
  if(manifest){
-  if(manifest.type!=='umakingDataBundle'||manifest.version!==1||manifest.asOf!==asOf||manifest.patchCertified!==false||!hash(manifest.manifestSha256)||!hash(manifest.sourceSetSha256)||Object.keys(manifest.sources??{}).length!==23||Object.values(manifest.sources).some(x=>!hash(x))||Object.keys(complete).some(n=>!hash(manifest.files?.[n]?.sha256)||!Number.isSafeInteger(manifest.files[n].bytes)||manifest.files[n].bytes<1))throw Error('원천/출력 지문 목록 오류');
+  if(manifest.type!=='umakingDataBundle'||manifest.version!==1||manifest.asOf!==asOf||manifest.patchCertified!==false||!hash(manifest.manifestSha256)||!hash(manifest.sourceSetSha256)||Object.keys(manifest.sources??{}).length!==23||sourceKeys.some(k=>!hash(manifest.sources[k]))||Object.keys(complete).some(n=>!hash(manifest.files?.[n]?.sha256)||!Number.isSafeInteger(manifest.files[n].bytes)||manifest.files[n].bytes<1))throw Error('원천/출력 지문 목록 오류');
   if(!loaded.JP||!loaded.jpTraining)throw Error('묶음 파일 누락');
  }
  const fingerprint=manifest?.sourceSetSha256??null;
  const counts=Object.fromEntries(['skill','character','support','course','event'].map(kind=>[kind,k.records.filter(x=>x.kind===kind).length]));
  const availability=Object.fromEntries(['released','unknown','unreleased'].map(s=>[s,k.records.filter(x=>x.availability===s).length]));
- return {asOf,sourceSetSha256:fingerprint,verifiedBundle:!!manifest,sourceCount:manifest?23:null,patchCertified:false,counts,availability};
+ const byKind=Object.fromEntries(['skill','character','support'].map(kind=>[kind,Object.fromEntries(['released','unknown','unreleased'].map(s=>[s,k.records.filter(x=>x.kind===kind&&x.availability===s).length]))]));
+ return {asOf,sourceSetSha256:fingerprint,verifiedBundle:!!manifest,sourceCount:manifest?23:null,patchCertified:false,counts,availability,byKind};
 }
 async function readDirectory(dir,{request=false}={}){
  const mode={mode:'read'};let permission=await dir.queryPermission(mode);
@@ -47,6 +49,7 @@ async function readDirectory(dir,{request=false}={}){
  if(manifest){const canonical=JSON.stringify(Object.fromEntries(Object.entries(manifest.sources??{}).sort(([a],[b])=>a<b?-1:a>b?1:0)));if(await digest(new TextEncoder().encode(canonical))!==manifest.sourceSetSha256)throw Error('원천 세트 지문 불일치')}
  if(errors.some(x=>Object.keys(complete).some(n=>x.startsWith(n+':'))))throw Error('데이터 묶음 오류 · 기존 캐시 유지: '+errors.join(' / '));
  const bundle=validateBundle(loaded,manifest);
+ if(manifest)bundle.outputSetSha256=await digest(new TextEncoder().encode(JSON.stringify(Object.fromEntries(Object.entries(manifest.files).sort(([a],[b])=>a<b?-1:a>b?1:0)))));
  const ext=await readExternalDirectory(dir);errors.push(...ext.errors);return {loaded,missing,errors,folder:dir.name,external:ext,bundle,manifest};
 }
 async function chooseDirectory(){if(typeof showDirectoryPicker!=='function')throw Error('Chrome/Edge PC에서 폴더 연결을 지원함');return showDirectoryPicker({mode:'read',id:'umaking-private-data'})}
