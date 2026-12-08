@@ -67,6 +67,7 @@ function renderResults(out,env,redraw,state){
  const log=E('div');function draw(){const q=events.filter(e=>state.showEvents==='all'||e.type===state.showEvents);log.replaceChildren(note(q.length+'건 · 마지막 150건 표시'),table(['시각(초)','출전마','이벤트','세부'],q.slice(-150).map(e=>[fmt(e.t,3),name(e.runnerId),e.type,JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k])=>!['t','runnerId','type'].includes(k))))])))}
  f.onchange=()=>{state.showEvents=f.value;draw()};draw();
  root.append(E('h3','레이스 이벤트 로그'),label('이벤트 필터',f),log,note('이벤트 기록과 시계열 데이터는 별개다.'));
+ if(env.saveProjectRace){const name=input('편성 '+new Date().toLocaleDateString('ko-KR'));const feedback=E('p',null,'error');root.append(label('저장할 상대 편성 이름',name),button('육성 프로젝트에 저장',async()=>{try{await env.saveProjectRace(out,name.value)}catch(e){feedback.textContent=e.message}},'primary'),feedback);}
  root.append(button('연구 결과 JSON 백업',()=>env.download(out,'umaking-team-research.json')),note(out.limitations.join(' · ')));
  return root;
 }
