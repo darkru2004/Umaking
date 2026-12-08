@@ -57,7 +57,7 @@ function recommendProjectSkills({dataset,training,extra,courseId,strategy,charac
   const groups=(v?.condition_groups??[]).map(g=>inspectGroup(g,geo,strategy)),valid=groups.filter(g=>!g.excluded);
   if(groups.length&&!valid.length){reject('코스·각질 조건 불일치');continue}
   const groupPhases=[...new Set(valid.map(g=>g.phase))],phase=groupPhases.length===1?groupPhases[0]:groupPhases.length>1&&!groupPhases.includes('unknown')?'multiple':'unknown';
-  const types=[...new Set(valid.flatMap(g=>g.types))],simple=valid.length===1&&groups.length===1&&!valid[0].complex&&v?.activation===1;
+  const types=[...new Set(valid.flatMap(g=>g.types))],simple=valid.length===1&&groups.length===1&&!valid[0].complex&&v?.activation===1&&types.every(t=>Object.hasOwn(effects,t));
   const earlyAcceleration=simple&&valid[0].earlyAcceleration,already=via==='skills_unique'||via==='skills_innate';
   const prereq=evo?.raw?.old!=null?[sid(evo.raw.old)]:[];
   if(prereq.some(x=>!byId.has(x)||byId.get(x).availability==='unreleased'||byId.get(x).payload?.conditionConflict)){reject('진화 선행 스킬 미확인');continue}
@@ -66,7 +66,7 @@ function recommendProjectSkills({dataset,training,extra,courseId,strategy,charac
   let tier='optional';
   if(!already&&ext&&phase!=='unknown'&&simple&&earlyAcceleration&&ext.sourceRank<=30)tier='required';
   else if(!already&&phase!=='unknown'&&(earlyAcceleration||ext&&ext.sourceRank<=60||evo&&simple))tier='recommended';
-  if(acquisition==='습득 경로 미확인'||phase==='unknown'||evo?.owner.startsWith('scenario:'))tier='optional';
+  if(acquisition==='습득 경로 미확인'||phase==='unknown'||evo?.owner.startsWith('scenario:')||types.some(t=>!Object.hasOwn(effects,t)))tier='optional';
   const reasons=[acquisition,types.map(t=>effects[t]??'효과 코드 '+t).join('·')||'효과 미확인',earlyAcceleration?'종반 시작 조건 후보(발동·스퍼트 미검증)':types.includes(31)&&phase==='finish'?'최종 구간 가속 · 유효 시점 검토':null,...valid.flatMap(g=>g.why),ext?'외부 순위 '+ext.sourceRank+' · '+ext.referencePer100KRSP?.toFixed(3)+'/100SP (출처 단위)':null,!simple?'복합·동적 조건 검토':null,r.availability==='unknown'?'한섭 실장 확인 필요':null].filter(Boolean);
   rows.push({skillId:id,label:r.name,tier,phase,already,acquisition,parents:[...new Set(parents)],prerequisites:prereq,availability:r.availability,external:ext??null,sp:Number.isSafeInteger(v?.cost)?v.cost:null,earlyAcceleration,reason:reasons.join(' / '),effectTypes:types});
  }
