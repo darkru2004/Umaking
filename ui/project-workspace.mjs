@@ -28,7 +28,8 @@ function renderProjects(env){
  const root=E('div',null,'training-project-workspace project-shell');let localError='';
  function draw(){if(!root.isConnected&&collection&&root.childNodes.length) return;root.replaceChildren();render()}
  function jump(n){selectedStep=n;draw();root.querySelector('.project-stage-title')?.scrollIntoView({block:'start'});}
- function btn(t,fn,cls=''){const b=E('button',t,cls);b.type='button';b.onclick=async()=>{try{localError='';await fn()}catch(e){localError=e.message;draw()}};return b}
+ function displayError(message){localError=message;const box=root.querySelector('.project-error');if(box){box.hidden=!message;box.textContent=message;if(message)box.scrollIntoView({block:'nearest'})}}
+ function btn(t,fn,cls=''){const b=E('button',t,cls);b.type='button';b.onclick=async()=>{if(b.disabled)return;try{displayError('');await fn()}catch(e){displayError(e.message??String(e))}};return b}
  function choice(opts,v,fn){const x=select(opts,v);x.onchange=async()=>{try{await fn(x.value)}catch(e){localError=e.message;draw()}};return x}
  function active(){return collection?.projects.find(x=>x.projectId===selectedProject)??null}
  async function save(next){if(saveBusy)throw Error('저장 중');saveBusy=true;try{await Store.compareAndSet(KEY,collection.revision,next);collection=next;loadError=null;env.status('육성 프로젝트 저장 완료')}catch(e){localError=e.message;throw e}finally{saveBusy=false}}
@@ -37,7 +38,7 @@ function renderProjects(env){
  function resetReference(){reference=null;referenceKey=null;referenceError=null;autoRankKey=null}
  async function loadRank(p,r,source){if(referenceBusy)return;referenceBusy=true;referenceError=null;draw();try{if(!P.currentData(p,env.dataset)||r.stages[0].status!=='confirmed'||r.stages[1].status!=='confirmed'||!p.event.data.courseId)throw Error('일치하는 P03, 주자, 각질, 코스 확정 필요');const style=r.stages[1].data.strategy,context={courseId:p.event.data.courseId,strategy:style};const ref=source==='mirror'?await cachedReference(context.courseId.replace(/^course:/,''),({front:'runner',pace:'leader',late:'betweener',end:'chaser'})[style]):env.externalReports.find(x=>x.meta.sourceId===source);if(!ref)throw Error('외부표 미연결');const out=await analyze('T07.externalRank',{dataset:env.dataset,reference:ref,context,training:env.training,extra:env.extra,targetCardId:r.stages[0].data.cardId,allowCrossRegion:source==='mirror'||ref.meta?.context?.server!=='KR',allowUnknownAvailability:true,limit:2000});if(active()?.revision!==p.revision||selectedRunner!==r.runnerPlanId)return;reference=out;referenceKey=[p.projectId,r.runnerPlanId,p.event.data.courseId,style,r.stages[0].data.cardId,JSON.stringify(p.dataSnapshot)].join('|')}catch(e){referenceError=e.message}finally{referenceBusy=false;draw()}}
  function render(){
-  if(localError||loadError)root.append(E('p',localError||loadError,'error'));
+  const error=E('p',localError||loadError||'','error project-error');error.hidden=!(localError||loadError);error.setAttribute('role','alert');root.append(error);
   if(!collection){root.append(panel('육성 프로젝트',note(loadError?'저장 데이터 오류. 자동 덮어쓰기 금지.':'보관함 불러오는 중'),btn('다시 불러오기',async()=>{loadError=null;await load();draw()})));return}
   const eventChoices=env.events.map(e=>[e.id,e.dateLabel+' · '+e.label]),initial=env.initialEventId??env.nextEvent()?.id??env.events[0].id;
   const create=select(eventChoices,initial),projects=collection.projects;
