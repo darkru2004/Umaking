@@ -1,4 +1,4 @@
-import {factorMatches,suggestFactors,recommendLineages} from './project-lineage.mjs';
+import {factorMatches,suggestFactors,redFactorCandidates,recommendLineages} from './project-lineage.mjs';
 const day='2026-12-07',chars=Array.from({length:7},(_,i)=>({id:'character:'+(i+1),kind:'character',name:'주자 '+(i+1),availability:'released'})),skills=[{id:'skill:11',kind:'skill',name:'직선 달인',availability:'released',payload:{candidate:{id:11,name_ko:'직선 달인'}}},{id:'skill:12',kind:'skill',name:'코너 달인',availability:'released',payload:{candidate:{id:12,name_ko:'코너 달인'}}},{id:'skill:13',kind:'skill',name:'미실장',availability:'unreleased',payload:{candidate:{id:13}}}],ds={type:'dataset',server:'KR',asOf:day+'T00:00:00+09:00',records:[...chars,...skills,{id:'support:1',kind:'support',name:'서포트',availability:'released'}]};
 const t={server:'KR',asOf:day,characters:Object.fromEntries(chars.map((x,i)=>[String(i+1),{characterId:String(i+101),availability:'source_released',releaseDate:'2026-01-01',skills:{skills_innate:i===2?['11']:[]}}])),supports:{1:{characterId:'999',availability:'source_released',releaseDate:'2026-01-01',type:'speed',skills:{hint:['11']}}},skillSources:{11:[{owner:'support:1',via:'hint'}]},inheritanceParents:{}};
 const e={asOf:day,shared:{factors:{1:{category:'skill',raw:{name_ko:'직선 달인',skill_id:11}},2:{category:'skill',raw:{name_ko:'코너 달인'}},3:{category:'skill',raw:{name_ko:'코너 달인'}},4:{category:'skill',raw:{name_ko:'직선 달인',skill_id:99}},5:{category:'stat',raw:{name_ko:'스피드'}},6:{category:'aptitude',raw:{name_ko:'중거리'}}},scenarios:{}},KR:{membership:Object.fromEntries(chars.map((x,i)=>[String(i+101),['a',...(i%2?['b']:[])]])),relationWeights:{a:10,b:5}}};
@@ -24,4 +24,7 @@ check('required goals fulfilled',best.requiredMissing===0);
 reject('required parent missing',()=>recommendLineages(ds,t,e,'character:1',goals,pool.filter(x=>x!=='character:2')));
 const unknown={...e,KR:{...e.KR,membership:{...e.KR.membership}}};delete unknown.KR.membership['102'];
 check('unknown required parent affinity blocks',recommendLineages(ds,t,unknown,'character:1',goals,pool).results.length===0);
+const redDs={...ds,records:[...ds.records,{id:'course:1',kind:'course',payload:{geometry:{distance:3,terrain:1}}}]};
+check('contextual red distance',redFactorCandidates(redDs,e,'course:1','pace')[0].matches[0].id==='6');
+check('unmapped course not fabricated',redFactorCandidates(ds,e,'course:9','pace').length===0);
 console.log(JSON.stringify({passed:tests.length,tests}));
