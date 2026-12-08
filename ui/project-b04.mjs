@@ -1,3 +1,4 @@
+import {renderTargetResearch} from './project-targets.mjs';
 import * as P from '../records/training-project.mjs';
 import * as D from '../optimizer/training-observations.mjs';
 import {factorCatalog} from '../optimizer/training-paths.mjs';
@@ -33,6 +34,7 @@ function renderB04({p,r,env,step,update,btn,table,next}){
  const t=stage[10].data?.targets;
  if(step===12){
   const s=Object.fromEntries(D.STATS.map(k=>[k,input(t?.stats[k],'number')])),a=Object.fromEntries(D.APTS.map(k=>[k,select([['','선택'],...[...D.GRADES].map(g=>[g,g])],t?.aptitudes[k])])),ev=input(t?.evidence??'');
+  root.append(renderTargetResearch({p,r,env,btn,table,onApply:v=>{for(const k of D.STATS)s[k].value=v.stats[k];for(const k of D.APTS)a[k].value=v.aptitudes[k];ev.value='B06-5 연구 후보 · '+v.courseId+' · '+v.races+'경기 · 공동 후보 '+(v.jointAccepted?'허용 충족':'미충족, 기준 유지')+' · 미검토 제외 '+v.excluded.join(', ')+' · 실제 인증 아님'}}));
   root.append(panel('본육성 목표',note('수치는 직접 확정한 목표. 엔진이 검증한 적정 스탯 아님.'),row(...D.STATS.map(k=>field(stat[k],s[k]))),row(...D.APTS.map(k=>field(apt[k],a[k]))),field('목표 근거',ev),btn('목표 저장',()=>{if(D.STATS.some(k=>!s[k].value))throw Error('5스탯 목표 입력 필요');return update(P.setMainTargets(p,rid,{stats:Object.fromEntries(D.STATS.map(k=>[k,Number(s[k].value)])),aptitudes:Object.fromEntries(D.APTS.map(k=>[k,a[k].value])),evidence:ev.value}))},'primary')));
   root.append(panel('본육성 구성',note(stage[3].data.deck.map(x=>x.label+' '+x.level+'Lv').join(' / ')),note(stage[2].data.goals.filter(x=>x.tier==='required').map(x=>x.label).join(' / '))));
   if(!t||stage[10].status==='stale'||!P.currentData(p,ds)){root.append(note('현재 목표 및 데이터 확정 후 실제 결과를 입력한다.'));return root}
