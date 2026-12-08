@@ -1,5 +1,6 @@
 import * as P from '../records/training-project.mjs';
 import * as B from '../optimizer/training-paths.mjs';
+import {supportInventoryPanel} from './project-supports.mjs';
 const E=(t,v,c)=>{const x=document.createElement(t);if(v!==undefined&&v!==null)x.textContent=String(v);if(c)x.className=c;return x};
 const add=(x,...y)=>{x.append(...y.filter(Boolean));return x},row=(...x)=>add(E('div',null,'row'),...x),note=t=>E('p',t,'muted'),field=(t,x)=>add(E('label',null,'race-field'),E('span',t),x),panel=(t,...x)=>add(E('section',null,'panel'),E('h3',t),...x);
 function select(opts,v){const x=E('select');for(const [id,t] of opts){const o=E('option',t);o.value=id;x.append(o)}x.value=v??'';return x}
@@ -16,6 +17,7 @@ function renderB02({p,r,env,step,update,btn,table,next}){
  function showCount(){count.textContent=deck.length+'/6장 · 대여 '+deck.filter(x=>x.ownership==='borrowed').length+'/1'}
  function search(){list.replaceChildren();for(const x of cards.filter(x=>!deck.some(y=>y.supportId===x.supportId)&&(x.label+' '+x.supportId).toLowerCase().includes(q.value.toLowerCase())).slice(0,40))list.append(row(E('span',x.label+' · '+x.type+' · 필수 '+x.required+' / 권장 '+x.recommended),btn('추가',()=>{if(deck.length>=6)throw Error('최대 6장');deck.push({...x,ownership:'owned',level:1,limitBreak:0});show();search()})))}
  q.placeholder='서포트 이름 검색';q.oninput=search;show();search();
+ root.append(supportInventoryPanel({env,p,r,cards,scenario,deck,onApply:proposed=>{deck.splice(0,deck.length,...proposed.map(x=>({...x})));show();search()},btn,table}));
  root.append(panel('본육성 서포트',note('목표 스킬 제공 경로 순으로 후보 표시. 훈련 성능 최적화나 실제 힌트 획득 보장은 아님.'),field('시나리오',scenario),count,selected,q,list,row(btn('초안 저장',()=>update(P.setDeck(p,rid,deck,scenario.value||null,ds,t,e))),btn('6장 확정',async()=>{await update(P.setDeck(p,rid,deck,scenario.value||null,ds,t,e,{confirm:true}));next(6)},'primary'))));return root}
  if(r.stages[3].status!=='confirmed'){root.append(panel('본육성 덱 확정 필요',btn('5단계 이동',()=>next(5))));return root}
  const names=new Map(ds.records.map(x=>[x.id,x.name]));

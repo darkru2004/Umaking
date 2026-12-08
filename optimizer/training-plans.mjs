@@ -12,7 +12,7 @@ function combinations(a,k,bound){
  go(0,[]);return out
 }
 
-function optimizeSupports({training,targetCardId,scenarioId,profiles,goals,weights,requiredSkills=[],typeLimits={},slots=6,limit=10,maxDecks=100000}){
+function optimizeSupports({training,targetCardId,scenarioId,profiles,goals,weights,requiredSkills=[],skillWeights={},coveragePriority=false,typeLimits={},slots=6,limit=10,maxDecks=100000}){
  check(training?.server==="KR"&&day(training.asOf)&&training.characters&&training.supports,"KR training candidate index required");
  const target=training.characters[targetCardId];check(target?.availability==="source_released"&&day(target.releaseDate)&&target.releaseDate<=training.asOf,"Target not source released");
  check(typeof scenarioId==="string"&&scenarioId.length>0,"Scenario ID required");
@@ -21,6 +21,7 @@ function optimizeSupports({training,targetCardId,scenarioId,profiles,goals,weigh
  check(Array.isArray(goals)&&goals.length>0&&uniq(goals),"Explicit metric keys required");
  for(const k of goals)check(num(weights?.[k])&&weights[k]>=0,"Explicit metric weight required: "+k);
  check(Array.isArray(requiredSkills)&&uniq(requiredSkills),"Duplicate required skill");
+ check(typeof coveragePriority==='boolean'&&Object.values(skillWeights).every(v=>num(v)&&v>=0),"Invalid coverage weights");
  for(const v of Object.values(typeLimits))check(Number.isInteger(v.min)&&Number.isInteger(v.max)&&v.min>=0&&v.min<=v.max&&v.max<=slots,"Invalid type limits");
  const valid=[],rejected=[];
  for(const p of profiles){try{
@@ -29,7 +30,7 @@ function optimizeSupports({training,targetCardId,scenarioId,profiles,goals,weigh
   check(typeof p.profileId==="string"&&p.profileId&&typeof p.borrowed==="boolean"&&Number.isInteger(p.level)&&p.level>=1&&Number.isInteger(p.limitBreak)&&p.limitBreak>=0&&p.limitBreak<=4,"Invalid support profile");
   check(p.scenarioId===scenarioId&&typeof p.evidence==="string"&&p.evidence.length>0,"Scenario-specific reviewed score evidence required");
   check(goals.every(k=>num(p.metrics?.[k])&&p.metrics[k]>=0),"Missing reviewed metric");
-  const skills=[...new Set(Object.values(c.skills??{}).flat())];valid.push({...p,characterId:c.characterId,type:String(c.type),skills});
+  const skills=[...new Set(Object.values(c.skills??{}).flat().map(String))];valid.push({...p,characterId:c.characterId,type:String(c.type),skills});
  }catch(e){rejected.push({profileId:p.profileId,reason:e.message})}}
  const best=[];let evaluated=0,eligible=0;
  for(const deck of combinations(valid,slots,maxDecks)){
@@ -39,9 +40,9 @@ function optimizeSupports({training,targetCardId,scenarioId,profiles,goals,weigh
   if(Object.entries(typeLimits).some(([k,v])=>(counts[k]??0)<v.min||(counts[k]??0)>v.max))continue;
   const skills=[...new Set(deck.flatMap(p=>p.skills))];if(requiredSkills.some(s=>!skills.includes(s)))continue;
   const metrics=Object.fromEntries(goals.map(k=>[k,deck.reduce((s,p)=>s+p.metrics[k],0)]));
-  const score=goals.reduce((s,k)=>s+weights[k]*metrics[k],0);eligible++;
-  best.push({profiles:deck.map(p=>p.profileId),cards:deck.map(p=>p.cardId),types:counts,metrics,score,skillCoverage:skills,borrowed:deck.find(p=>p.borrowed)?.profileId??null,evidence:deck.map(p=>p.evidence)});
-  best.sort((a,b)=>b.score-a.score||a.profiles.join("|").localeCompare(b.profiles.join("|")));if(best.length>limit)best.pop();
+  const trainingScore=goals.reduce((s,k)=>s+weights[k]*metrics[k],0),coverageScore=skills.reduce((s,k)=>s+(Object.hasOwn(skillWeights,k)?skillWeights[k]:0),0),score=trainingScore;eligible++;
+  best.push({profiles:deck.map(p=>p.profileId),cards:deck.map(p=>p.cardId),types:counts,metrics,score,trainingScore,coverageScore,skillCoverage:skills,borrowed:deck.find(p=>p.borrowed)?.profileId??null,evidence:deck.map(p=>p.evidence)});
+  best.sort((a,b)=>(coveragePriority?b.coverageScore-a.coverageScore:0)||b.score-a.score||a.profiles.join("|").localeCompare(b.profiles.join("|")));if(best.length>limit)best.pop();
  }
  return {status:"planning",researchOnly:true,server:"KR",asOf:training.asOf,scenarioId,evaluated,eligible,rejected,results:best,limitations:["Source release only; official patch not certified.","Additive reviewed profile metrics are user-selected planning proxies, not training simulation or expected stats.","Skill coverage is a potential source, not guaranteed skill acquisition."]};
 }

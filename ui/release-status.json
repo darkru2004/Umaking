@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B06-2 contextual skill recommendation candidates; actual quality validation open",
+  "stage": "B06-3 inventory and support deck research; real effect layout and training model unverified",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -123,12 +123,11 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B06-2",
+    "current": "B06-3",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B06-3",
+    "next": "B06-4",
     "future": [
-      "B06-3",
       "B06-4",
       "B06-5",
       "B06-6",
@@ -222,6 +221,22 @@
       "actualP03": false,
       "browserE2E": false,
       "actualRecommendationQuality": false
+    },
+    "b06_3": {
+      "inventory": true,
+      "loanLimit": 1,
+      "selectedPoolMax": 18,
+      "existingOptimizerReused": true,
+      "coveragePriority": true,
+      "levelCheckpoints": true,
+      "rawLayoutVerified": false,
+      "uniqueEffects": false,
+      "scenarioMechanics": false,
+      "trainingPrediction": false,
+      "syntheticPassed": 15,
+      "syntaxChecks": 8,
+      "browserE2E": false,
+      "actualP03": false
     }
   }
 }
