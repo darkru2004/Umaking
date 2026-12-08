@@ -15,7 +15,7 @@ def load(root):
         valid=[p for p in matches if hashlib.sha256(p.read_bytes()).hexdigest().startswith(h)]
         if not valid: raise ValueError('missing or hash mismatch: '+key)
         raw=valid[0].read_bytes(); data[key]=json.loads(raw)
-        sources[key]={'id':'gametora:'+key,'title':key,'url':'https://gametora.com/data/umamusume/'+key+'.'+h+'.json','retrievedAt':'2026-12-07T00:00:00+09:00','license':None,'redistribution':'unknown','notes':'Upload date only; SHA256 '+hashlib.sha256(raw).hexdigest()}
+        sources[key]={'id':'gametora:'+key,'title':key,'url':'https://gametora.com/data/umamusume/'+key+'.'+h+'.json','retrievedAt':datetime.fromtimestamp(valid[0].stat().st_mtime,timezone.utc).isoformat(),'license':None,'redistribution':'unknown','notes':'Local file mtime, not official publication date; SHA256 '+hashlib.sha256(raw).hexdigest()}
     return data,sources
 
 def overlay(base, override):
