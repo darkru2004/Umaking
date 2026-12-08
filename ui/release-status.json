@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B06-1 coherent local data bundle; real acquisition and browser validation open",
+  "stage": "B06-2 contextual skill recommendation candidates; actual quality validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -123,12 +123,11 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B06-1",
+    "current": "B06-2",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B06-2",
+    "next": "B06-3",
     "future": [
-      "B06-2",
       "B06-3",
       "B06-4",
       "B06-5",
@@ -209,6 +208,20 @@
       "browserE2E": false,
       "officialKRReleaseVerified": false,
       "standaloneBrowserNormalization": false
+    },
+    "b06_2": {
+      "localContextCandidates": true,
+      "externalAutoLookup": true,
+      "ownUniqueSeparated": true,
+      "inheritedParentCandidates": true,
+      "evolutionPrerequisites": true,
+      "availabilityCertification": false,
+      "heuristicPriorityOnly": true,
+      "syntheticPassed": 15,
+      "syntaxChecks": 7,
+      "actualP03": false,
+      "browserE2E": false,
+      "actualRecommendationQuality": false
     }
   }
 }
