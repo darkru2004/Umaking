@@ -1,0 +1,14 @@
+import {GROUPS,workflowProgress,runnerOverview,skillGoalOverview} from './project-layout.mjs';
+const ok=(v,m)=>{if(!v)throw Error(m);checks.push(m)},checks=[],stage=(status='empty',data=null)=>({status,data}),p={event:stage('confirmed')},r={stages:Array.from({length:13},()=>stage())};
+ok(GROUPS.flatMap(x=>x.steps).join(',')===Array.from({length:14},(_,i)=>i+1).join(','),'all 14 stages once in order');
+ok(workflowProgress(p,r).next===2&&workflowProgress(p,r).confirmed===1,'new project resumes runner selection');
+r.stages[0]=stage('confirmed',{label:'주자 A'});r.stages[1]=stage('confirmed',{strategy:'late'});
+const goals=[{tier:'required',phase:'late',sp:100,availability:'released'},{tier:'recommended',phase:'unknown',sp:null,availability:'unknown'},{tier:'optional',phase:'middle',sp:80,availability:'unknown',evidence:{availabilityReviewed:true}}];
+r.stages[2]=stage('confirmed',{goals});r.stages[3]=stage('draft',{deck:[{},{}]});
+ok(workflowProgress(p,r).next===5,'resume first incomplete');
+const a=runnerOverview(p,r);ok(a.name==='주자 A'&&a.style==='선입'&&a.required===1&&a.deck===2&&a.missing===null,'runner context and unfinished coverage');
+const g=skillGoalOverview(goals);ok(g.total===3&&g.tiers.required===1&&g.review===1&&g.sp===180&&g.unknownSP===1,'goal tier, review and known SP count');
+r.stages[4]=stage('confirmed',{rows:[{tier:'required',status:'no-indexed-path'},{tier:'required',status:'conditional'}]});ok(runnerOverview(p,r).missing===1,'missing required coverage count');
+r.stages[2].status='stale';ok(workflowProgress(p,r).next===4&&workflowProgress(p,r).stale===1,'stale plan resumes review');
+r.stages=r.stages.map(()=>stage('confirmed'));r.stages[11].data={ready:true};ok(workflowProgress(p,r).next===14&&runnerOverview(p,r).ready,'adopted all complete');
+console.log(JSON.stringify({passed:checks.length,checks}));
