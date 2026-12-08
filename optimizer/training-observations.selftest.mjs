@@ -1,3 +1,5 @@
+import {projectRaceInputs} from './project-race.mjs';
+import {ENGINE_REVISION} from '../apps/multi-research.mjs';
 import * as C from '../optimizer/factor-workflow.mjs';
 import * as P from '../records/training-project.mjs';
 import * as D from '../optimizer/training-observations.mjs';
@@ -37,4 +39,24 @@ p=P.recordMainAttempt(p,'r',ds,result,{attemptId:'good-main',now});p=P.setMainEv
 const a=p.runners[0].observations.mainTrainingAttempts.at(-1),build=D.archiveBuild(p,p.runners[0],a);check('archive mapping',build.id==='good-main'&&build.skillsComplete&&build.stats.speed===1500&&build.supportIds.length===6);
 const changed2=P.setMainTargets(p,'r',{...rawTargets,stats:{...rawTargets.stats,speed:1600}},now);check('main target invalidation and history',changed2.runners[0].stages[11].status==='stale'&&changed2.runners[0].observations.mainTrainingAttempts.length===2);
 check('roundtrip B04',P.validateProject(JSON.parse(JSON.stringify(p))).runners[0].stages[11].status==='confirmed');
+const config={courseId:'course:10807',engineRevision:ENGINE_REVISION,cases:[{skillId:'skill:1'}]};
+reject('B05 blocks incomplete team',()=>projectRaceInputs(p,ds,config));
+const team=JSON.parse(JSON.stringify(p));
+for(let i=1;i<3;i++){const r=JSON.parse(JSON.stringify(team.runners[0]));r.runnerPlanId='runner-'+i;r.stages[0].data.cardId=chars[i].id;r.stages[0].data.label=chars[i].name;for(const a of r.observations.mainTrainingAttempts){a.cardId=chars[i].id;a.characterLabel=chars[i].name}team.runners.push(r)}
+const x=projectRaceInputs(team,ds,config);
+check('B05 actual builds mapped',x.runners.length===3&&x.runners.every(r=>r.displayed.speed===1500&&r.buildId==='good-main'&&r.skillIds[0]==='skill:1'));
+check('B05 correct course',x.event.courseId==='10807'&&x.event.mode==='CM');
+reject('B05 wrong course blocked',()=>projectRaceInputs(team,ds,{...config,courseId:'course:999'}));
+reject('B05 changed data blocked',()=>projectRaceInputs(team,{...ds,datasetId:'other'},config));
+check('B05 missing skills not omitted',projectRaceInputs(team,ds,{...config,cases:[{skillId:'skill:2'}]}).limitations.length===3);
+const stale=P.setMainTargets(team,'r',{...rawTargets,stats:{...rawTargets.stats,speed:1600}},now);
+reject('B05 stale runner blocked',()=>projectRaceInputs(stale,ds,config));
+const report={type:'umakingTeamResearch',purpose:'benchmark',patchId:null,simulationReady:false,eventMode:'CM',course:{id:'course:10807',source:'reviewed'},datasetId:ds.datasetId,engineRevision:ENGINE_REVISION,seed:42,trials:1,ground:'firm',runners:[...x.runners,...Array.from({length:6},(_,i)=>({...x.runners[0],id:'op:'+i,name:'상대 '+i,own:false,buildId:null}))],team:{teamWin:.5,expectedTop3:1},distribution:{runners:[]},sample:{fixture:true}};
+report.distribution.runners=report.runners.map(u=>({id:u.id,winRate:1/9,rankProbabilities:Array.from({length:9},(_,i)=>({rank:i+1,probability:1/9}))}));
+const saved=P.saveSimulation(team,report,'fixture field',{config,simulationId:'sim1',now});
+check('B05 save marks all team stages confirmed',saved.runners.every(r=>r.stages[12].status==='confirmed')&&saved.simulations[0].report.sample===undefined);
+check('B05 roundtrip saved',P.simulationHistory(P.validateProject(JSON.parse(JSON.stringify(saved))))[0].current);
+const edited=P.setMainTargets(saved,'r',{...rawTargets,stats:{...rawTargets.stats,speed:1600}},now);
+check('B05 any runner change stales all and preserves history',edited.runners.every(r=>r.stages[12].status==='stale')&&!P.simulationHistory(edited)[0].current&&edited.simulations.length===1);
+reject('B05 changed observed stats rejected',()=>P.saveSimulation(team,{...report,runners:report.runners.map((r,i)=>i===0?{...r,displayed:{...r.displayed,speed:1}}:r)},'wrong',{config,simulationId:'sim2',now}));
 console.log(JSON.stringify({passed:tests.length,tests}));

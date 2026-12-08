@@ -1,6 +1,7 @@
 import * as B from '../optimizer/training-paths.mjs';
 import * as C from '../optimizer/factor-workflow.mjs';
 import * as D from '../optimizer/training-observations.mjs';
+import {calculateRows} from './compare.mjs';
 // B01: private training project; no race or inheritance formulas.
 const VERSION='0.1.0',STEPS=['대회 선택','주자 선택','각질 선택','목표 스킬 확정','본육성 서포트','부족 스킬','필요 인자','조부모·부모 설계','인자작 서포트','인자작 기록','인자 평가','본육성 기록','완성 주자 평가','최종 시뮬레이션'];
 const STATUSES=['empty','draft','confirmed','stale','blocked'],STYLES=['front','pace','late','end'],TIERS=['required','recommended','optional'],PHASES=['start','middle','late','finish','multiple','unknown'];
@@ -18,6 +19,19 @@ function newProject(e,source,ds,{projectId=uid(),runnerId=uid(),now=clock()}={})
 }
 function validStage(s){return s&&STATUSES.includes(s.status)&&Number.isInteger(s.revision)&&s.revision>=0&&(s.updatedAt===null||date(s.updatedAt))&&(s.data===null||typeof s.data==='object'&&!Array.isArray(s.data))&&(s.status!=='confirmed'||s.data!==null)}
 function validateGoal(g){ok(g&&/^skill:[1-9]\d*$/.test(g.skillId??'')&&str(g.label)&&TIERS.includes(g.tier)&&PHASES.includes(g.phase)&&str(g.reason)&&['user','external-research'].includes(g.origin)&&['released','unknown','unreleased'].includes(g.availability)&&(g.sp===null||Number.isSafeInteger(g.sp)&&g.sp>=0)&&Array.isArray(g.prerequisites)&&g.prerequisites.every(x=>/^skill:[1-9]\d*$/.test(x))&&new Set(g.prerequisites).size===g.prerequisites.length&&!g.prerequisites.includes(g.skillId),'스킬 목표 형식 오류');if(g.origin==='external-research')ok(g.evidence&&str(g.evidence.source)&&str(g.evidence.metric)&&Number.isFinite(g.evidence.sourceEffect)&&g.evidence.comparisonEligible===false,'외부 연구 근거 오류');return g}
+function teamBasis(p){return JSON.stringify([p.event.revision,p.dataSnapshot,p.runners.map(r=>[r.runnerPlanId,r.stages[11].status,r.stages[11].revision,r.stages[11].data?.attemptId])])}
+function validateStoredReport(r){
+ const n=r?.eventMode==='CM'?9:r?.eventMode==='LOH'?12:0;
+ ok(n&&r.type==='umakingTeamResearch'&&r.patchId===null&&r.simulationReady===false&&r.course?.source==='reviewed'&&str(r.datasetId)&&str(r.engineRevision)&&Number.isInteger(r.trials)&&r.trials>=1&&r.trials<=32&&Number.isInteger(r.seed)&&r.seed>=0&&r.seed<=4294967295&&Array.isArray(r.runners)&&r.runners.length===n&&r.runners.filter(x=>x.own===true).length===3&&new Set(r.runners.map(x=>x.id)).size===n,'연구 보고서 형식 오류');
+ ok(r.runners.every(x=>id(x.id)&&str(x.name)&&STYLES.includes(x.strategy)&&Array.isArray(x.skillIds)&&x.displayed&&x.aptitudes)&&Array.isArray(r.distribution?.runners)&&r.distribution.runners.length===n&&r.distribution.runners.every(x=>r.runners.some(y=>y.id===x.id)),'출전마 분포 오류');
+ calculateRows(r.distribution.runners.map(x=>({runnerId:x.id,winRate:x.winRate,rankProbabilities:x.rankProbabilities})),[]);
+ ok(Number.isFinite(r.team?.teamWin)&&r.team.teamWin>=0&&r.team.teamWin<=1+1e-9&&Number.isFinite(r.team.expectedTop3)&&r.team.expectedTop3>=0&&r.team.expectedTop3<=3+1e-9,'팀 지표 오류');
+}
+function validateRaceHistory(p){
+ const h=p.simulations??[];ok(Array.isArray(h)&&h.length<=100&&new Set(h.map(x=>x.id)).size===h.length,'시뮬레이션 이력 오류');
+ for(const x of h){ok(id(x.id)&&date(x.savedAt)&&str(x.basis)&&str(x.label)&&x.report?.type==='umakingTeamResearch'&&x.report.patchId===null&&x.report.simulationReady===false&&x.report.course?.source==='reviewed'&&Array.isArray(x.report.runners)&&x.report.runners.length===(x.report.eventMode==='CM'?9:x.report.eventMode==='LOH'?12:0)&&Array.isArray(x.report.distribution?.runners),'연구 기록 오류');validateStoredReport(x.report);if(x.comparisons)ok(Array.isArray(x.comparisons)&&x.comparisons.every(y=>date(y.savedAt)&&y.result?.type==='researchRoomComparison'&&y.result.certified===false),'룸매치 대조 기록 오류')}
+ for(const r of p.runners){const s=r.stages[12];if(s.status==='confirmed')ok(r.stages[11].status==='confirmed'&&h.some(x=>x.id===s.data?.simulationId&&x.basis===teamBasis(p)),'현재 팀과 시뮬레이션 불일치')}
+}
 function validateProject(p){
  ok(p?.type==='umakingTrainingProject'&&p.schemaVersion===VERSION&&p.server==='KR'&&id(p.projectId)&&Number.isSafeInteger(p.revision)&&p.revision>=1&&date(p.updatedAt),'육성 프로젝트 형식 오류');
  ok(validStage(p.event)&&p.event.status==='confirmed'&&p.event.data&&id(p.event.data.eventId)&&['CM','LOH'].includes(p.event.data.mode)&&str(p.event.data.label)&&str(p.event.data.source)&&(p.event.data.courseId===null||/^course:\d+$/.test(p.event.data.courseId)),'대회 스냅샷 오류');
@@ -48,9 +62,9 @@ function validateProject(p){
   if(main.status==='confirmed')ok(evaluation.status==='confirmed'&&observations.mainTrainingAttempts.some(x=>x.attemptId===main.data.latestAttemptId),'본육성 기록 확정 오류');
   if(final.status==='confirmed')ok(main.status==='confirmed'&&final.data.ready===true&&observations.mainTrainingAttempts.some(x=>x.attemptId===final.data.attemptId),'최종 주자 확정 오류');
  }
- return p;
+ validateRaceHistory(p);return p;
 }
-function mutate(p,now,fn){const n=clone(validateProject(p));n.revision++;n.updatedAt=now;fn(n);return validateProject(n)}
+function mutate(p,now,fn){const n=clone(validateProject(p));n.revision++;n.updatedAt=now;fn(n);if(teamBasis(n)!==teamBasis(p))for(const r of n.runners)invalidate(r,13);return validateProject(n)}
 function invalidate(r,after){for(let i=after-1;i<r.stages.length;i++){const s=r.stages[i];if(s.status!=='empty')s.status='stale'}}
 function runner(p,rid){const r=p.runners.find(x=>x.runnerPlanId===rid);ok(r,'주자 없음');return r}
 function addRunner(p,{runnerId=uid(),now=clock()}={}){return mutate(p,now,n=>{ok(n.runners.length<3,'최대 3명');n.runners.push(newRunner(runnerId))})}
@@ -121,8 +135,23 @@ function setMainEvaluation(p,rid,attemptId,{confirm=false,now=clock()}={}){
  const r=runner(p,rid);ok(r.stages[10].status==='confirmed','본육성 기록 필요');const a=r.observations.mainTrainingAttempts.find(x=>x.attemptId===attemptId);const data=D.assessMain(r,a);if(confirm)ok(data.ready,'목표 미충족 또는 미확인 기록');
  return mutate(p,now,n=>{const r=runner(n,rid);r.stages[11]=stage(confirm?'confirmed':'draft',data,n.revision,now);invalidate(r,13)})
 }
+function saveSimulation(p,report,label,{config=null,simulationId=uid(),now=clock()}={}){
+ ok(p.runners.length===3&&p.runners.every(r=>r.stages[11].status==='confirmed'),'채택 주자 3명 필요');
+ ok(report?.type==='umakingTeamResearch'&&report.patchId===null&&report.simulationReady===false&&report.course?.source==='reviewed'&&report.course.id===p.event.data.courseId&&report.eventMode===p.event.data.mode&&report.datasetId===p.dataSnapshot?.datasetId,'대회/데이터/연구 보고서 불일치');
+ validateStoredReport(report);
+ const own=report.runners.filter(x=>x.own===true);ok(own.length===3&&new Set(own.map(x=>x.id)).size===3,'내 팀 3명 필요');
+ for(const r of p.runners){const a=r.observations.mainTrainingAttempts.find(x=>x.attemptId===r.stages[11].data.attemptId),u=own.find(x=>x.id===r.runnerPlanId);ok(a&&u&&u.buildId===a.attemptId&&u.strategy===a.strategy&&['speed','stamina','power','guts','wisdom'].every(k=>u.displayed[k]===a.stats[k])&&['surface','distance','strategy'].every(k=>u.aptitudes[k]===a.aptitudes[k])&&key([...u.skillIds].sort())===key([...a.skillIds].sort()),'채택 완성마 불일치')}
+ ok(str(label)&&config?.courseId===report.course.id&&config.engineRevision===report.engineRevision,'편성 이름과 일치하는 검토 설정 필요');
+ const compact=clone(report);delete compact.sample;
+ return mutate(p,now,n=>{n.simulations??=[];ok(!n.simulations.some(x=>x.id===simulationId)&&n.simulations.length<100,'시뮬레이션 ID 중복 또는 100건 한도');n.simulations.push({id:simulationId,savedAt:now,label:label.trim(),basis:teamBasis(p),report:compact,reviewedConfig:clone(config),comparisons:[]});for(const r of n.runners)r.stages[12]=stage('confirmed',{simulationId,researchOnly:true},n.revision,now)})
+}
+function saveRoomComparison(p,simulationId,result,now=clock()){
+ ok(result?.type==='researchRoomComparison'&&result.certified===false,'탐색 대조만 저장 가능');
+ return mutate(p,now,n=>{const x=n.simulations?.find(x=>x.id===simulationId);ok(x,'시뮬레이션 기록 없음');x.comparisons??=[];x.comparisons.push({savedAt:now,result:clone(result)})})
+}
+function simulationHistory(p){return (p.simulations??[]).map(x=>({...x,current:x.basis===teamBasis(p)}))}
 function validateCollection(x){ok(x?.type==='umakingTrainingProjects'&&x.schemaVersion===VERSION&&Number.isSafeInteger(x.revision)&&x.revision>=0&&Array.isArray(x.projects)&&x.projects.length<=100,'프로젝트 보관함 형식 오류');x.projects.forEach(validateProject);ok(new Set(x.projects.map(p=>p.projectId)).size===x.projects.length,'프로젝트 ID 중복');return x}
 function emptyCollection(){return {type:'umakingTrainingProjects',schemaVersion:VERSION,revision:0,projects:[]}}
 function upsert(c,p){validateCollection(c);validateProject(p);const n=clone(c),i=n.projects.findIndex(x=>x.projectId===p.projectId);if(i<0)n.projects.push(p);else{ok(p.revision>n.projects[i].revision,'이전 프로젝트 버전 덮어쓰기 차단');n.projects[i]=p}n.revision++;return validateCollection(n)}
 function importProjects(c,other){validateCollection(c);validateCollection(other);const n=clone(c);for(const p of other.projects){if(n.projects.some(x=>x.projectId===p.projectId)){if(key(n.projects.find(x=>x.projectId===p.projectId))!==key(p))throw Error('동일 프로젝트 ID 충돌: 기존 프로젝트 유지');continue}n.projects.push(clone(p))}n.revision++;return validateCollection(n)}
-export {VERSION,STEPS,STYLES,TIERS,PHASES,validateProject,newProject,addRunner,removeRunner,changeEvent,changeSnapshot,currentData,setCharacter,setStrategy,makeGoal,setGoals,skillRecords,validateCollection,emptyCollection,upsert,importProjects,runner,skillPhaseHint,setDeck,setCoverage,setFactors,setLineage,setFactorJobs,recordFactorAttempt,setFactorEvaluation,setMainTargets,recordMainAttempt,setMainEvaluation};
+export {VERSION,STEPS,STYLES,TIERS,PHASES,validateProject,newProject,addRunner,removeRunner,changeEvent,changeSnapshot,currentData,setCharacter,setStrategy,makeGoal,setGoals,skillRecords,validateCollection,emptyCollection,upsert,importProjects,runner,skillPhaseHint,setDeck,setCoverage,setFactors,setLineage,setFactorJobs,recordFactorAttempt,setFactorEvaluation,setMainTargets,recordMainAttempt,setMainEvaluation,saveSimulation,saveRoomComparison,simulationHistory};

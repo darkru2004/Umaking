@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B04 observed factor/main training evaluation; actual data verification open",
+  "stage": "B05 integrated research workflow; real runtime validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -27,11 +27,10 @@
     "GameTora browser CORS not verified; JP mirror fallback is catalog only; full P03 local data still required",
     "Full local preparation and browser E2E unverified; external KR TSV actual generation not completed; draft PRs retained; new engine and trainer recommendations pending",
     "T08 UI requires full P03; actual browser and real data end-to-end not yet verified",
-    "B01-B06 unified training project not implemented; full actual data CLI/browser validation open",
-    "B01 actual full P03 and browser tests remain; B02-B06 not implemented",
     "B02 actual P03/browser tests remain; deck path candidates only, manual factor evidence",
     "B03 actual data/browser verification open; planned factors and user-stated existing values not automatic observations",
-    "B04 observation/evaluation uses user input, no browser E2E or actual P03 verification"
+    "B04 observation/evaluation uses user input, no browser E2E or actual P03 verification",
+    "B05 all three accepted builds and matching J02 required; unsupported or >16 skills block entire run; persistent result saving pending"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -124,15 +123,11 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B04",
+    "current": "B05",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B05",
+    "next": "B06",
     "future": [
-      "B02",
-      "B03",
-      "B04",
-      "B05",
       "B06"
     ],
     "baseline": "e6b30c34678fb7d3b3633cf0d3d85acc6566e775",
@@ -175,6 +170,26 @@
       "actualP03": false,
       "browserE2E": false,
       "automaticStatTargets": false
+    },
+    "b05": {
+      "handoff": "implemented",
+      "multiResearchUI": "existing worker connected",
+      "strategyUI": "integrated",
+      "syntheticCasesAdded": 11,
+      "syntheticExecuted": true,
+      "syntheticPassedInCombinedFile": 34,
+      "otherSyntheticPassed": 23,
+      "execution": "transformed static ESM in isolated JS runtime",
+      "actualP03": false,
+      "browserE2E": false,
+      "storedResults": true,
+      "roomMatchComparison": "implemented; actual observations unverified",
+      "futurePlanning": "timeline and user-input budget; tentative dates",
+      "limitations": [
+        "16 reviewed skills max",
+        "strategy reports not in project persistent history",
+        "no real race certification"
+      ]
     }
   }
 }

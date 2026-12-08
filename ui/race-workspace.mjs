@@ -19,36 +19,37 @@ const button=(t,fn,cls='')=>{const b=E('button',t,cls);b.type='button';b.onclick
 const table=(hs,rs)=>{const t=E('table'),head=E('tr'),b=E('tbody');for(const h of hs)head.append(E('th',h));t.append(add(E('thead'),head));for(const rr of rs){const tr=E('tr');for(const v of rr){const td=E('td');if(v instanceof Node)td.append(v);else td.textContent=String(v??'—');tr.append(td)}b.append(tr)}t.append(b);return add(E('div',null,'scroll'),t)};
 const metric=(t,v)=>panel(t,E('div',v,'big'));
 function sampleRunner(i){return {id:'runner:'+i,name:(i<3?'내 말 ':'상대 ')+(i<3?i+1:i-2),own:i<3,strategy:['front','pace','late','end'][i%4],displayed:{speed:1200,stamina:1400,power:1100,guts:600,wisdom:800},mood:'normal',aptitudes:{surface:'A',distance:'A',strategy:'A'},skillIds:[],buildId:null}}
-const state={mode:'CM',source:'fixture',ground:'firm',seed:'42',trials:'8',runners:Array.from({length:12},(_,i)=>sampleRunner(i)),points:Array(12).fill(''),result:null,worker:null,error:null,busy:false,showEvents:'all',mechanics:'legacy',target:null};
-function invalidate(){state.result=null;state.error=null;document.querySelectorAll('.race-results').forEach(x=>x.remove())}
-function halt(){if(state.worker){state.worker.terminate();state.worker=null}state.busy=false}
-function control(node,on){node.addEventListener('change',()=>{invalidate();on(node.value)});return node}
-function raceRunnerEditor(u,i,env,redraw){
+const defaultState={mode:'CM',source:'fixture',ground:'firm',seed:'42',trials:'8',runners:Array.from({length:12},(_,i)=>sampleRunner(i)),points:Array(12).fill(''),result:null,worker:null,error:null,busy:false,showEvents:'all',mechanics:'legacy',target:null};
+function invalidate(state){state.result=null;state.error=null;document.querySelectorAll('.race-results').forEach(x=>x.remove())}
+function halt(state){if(state.worker){state.worker.terminate();state.worker=null}state.busy=false}
+function control(node,on,state){node.addEventListener('change',()=>{invalidate(state);on(node.value)});return node}
+function raceRunnerEditor(u,i,env,redraw,state){
  const card=panel((i<3?'내 팀 ':'상대 ')+(i<3?i+1:i-2));
  card.classList.toggle('race-own',i<3);
+ if(env.projectState&&i<3){const mood=select(Object.entries(moods),u.mood);mood.onchange=()=>{u.mood=mood.value;invalidate(state)};card.append(E('strong',u.name),note('13단계 채택 기록 · '+u.buildId),note(styles[u.strategy]+' / '+statKeys.map((k,j)=>statLabels[j]+' '+u.displayed[k]).join(' · ')),note('적성 '+Object.values(u.aptitudes).join(' / ')+' · 전체 스킬 '+u.skillIds.length+'개'),label('연구 컨디션 (가정)',mood));return card;}
  const name=input(u.name),style=select([['','미상 · 선택 필요'],...Object.entries(styles)],u.strategy),mood=select(Object.entries(moods),u.mood);
- name.oninput=()=>{u.name=name.value;invalidate()};style.onchange=()=>{u.strategy=style.value;invalidate()};mood.onchange=()=>{u.mood=mood.value;invalidate()};
+ name.oninput=()=>{u.name=name.value;invalidate(state)};style.onchange=()=>{u.strategy=style.value;invalidate(state)};mood.onchange=()=>{u.mood=mood.value;invalidate(state)};
  card.append(add(E('div',null,'race-field-grid'),label('이름',name),label('각질',style),label('컨디션',mood)));
- const stats=E('div',null,'race-stat-grid');for(let j=0;j<statKeys.length;j++){const k=statKeys[j],x=input(u.displayed[k],'number');x.min='1';x.max='5000';x.step='1';x.oninput=()=>{u.displayed[k]=x.value===''?null:Number(x.value);invalidate()};stats.append(label(statLabels[j],x))}card.append(stats);
- const apt=E('div',null,'race-field-grid');for(const [k,t] of [['surface','마장 적성'],['distance','거리 적성'],['strategy','각질 적성']]){const x=select([['','미상 · 선택 필요'],...grades.map(g=>[g,g])],u.aptitudes[k]??'');x.onchange=()=>{u.aptitudes[k]=x.value;invalidate()};apt.append(label(t,x))}card.append(apt);
+ const stats=E('div',null,'race-stat-grid');for(let j=0;j<statKeys.length;j++){const k=statKeys[j],x=input(u.displayed[k],'number');x.min='1';x.max='5000';x.step='1';x.oninput=()=>{u.displayed[k]=x.value===''?null:Number(x.value);invalidate(state)};stats.append(label(statLabels[j],x))}card.append(stats);
+ const apt=E('div',null,'race-field-grid');for(const [k,t] of [['surface','마장 적성'],['distance','거리 적성'],['strategy','각질 적성']]){const x=select([['','미상 · 선택 필요'],...grades.map(g=>[g,g])],u.aptitudes[k]??'');x.onchange=()=>{u.aptitudes[k]=x.value;invalidate(state)};apt.append(label(t,x))}card.append(apt);
  const builds=env.archive?.builds?.filter(b=>b.server==='KR')??[];
  if(builds.length){
   const choose=select([['','직접 입력'],...builds.map(b=>[b.id,b.characterLabel])],u.buildId??'');
-  choose.onchange=()=>{const b=builds.find(b=>b.id===choose.value);if(!b){u.buildId=null;invalidate();return}u.buildId=b.id;u.name=b.characterLabel;for(const k of statKeys)u.displayed[k]=b.stats?.[k]??null;u.strategy=Object.hasOwn(styles,b.strategy)?b.strategy:'';for(const k of ['surface','distance','strategy'])u.aptitudes[k]=grades.includes(b.aptitudes?.[k])?b.aptitudes[k]:'';u.skillIds=[...(b.skillIds??[])];u.incompleteBuild=!b.skillsComplete;invalidate();redraw()};
+  choose.onchange=()=>{const b=builds.find(b=>b.id===choose.value);if(!b){u.buildId=null;invalidate(state);return}u.buildId=b.id;u.name=b.characterLabel;for(const k of statKeys)u.displayed[k]=b.stats?.[k]??null;u.strategy=Object.hasOwn(styles,b.strategy)?b.strategy:'';for(const k of ['surface','distance','strategy'])u.aptitudes[k]=grades.includes(b.aptitudes?.[k])?b.aptitudes[k]:'';u.skillIds=[...(b.skillIds??[])];u.incompleteBuild=!b.skillsComplete;invalidate(state);redraw()};
   card.append(label('보관 육성마 불러오기',choose));if(u.incompleteBuild)card.append(note('보관 스킬 목록 미완전 · 입력된 스킬만 연구 계산. 누락 스킬은 반영되지 않음.'));
  }
  if(state.source==='reviewed'){
   const cases=env.config?.cases??[],reviewed=new Set(cases.map(c=>c.skillId)),ds=env.dataset;
   const detail=E('details');detail.append(E('summary','검토 스킬 선택 · '+u.skillIds.length+'개'));
   const list=E('div',null,'race-skill-list');
-  for(const c of cases){const cb=E('input');cb.type='checkbox';cb.checked=u.skillIds.includes(c.skillId);const l=E('label');const rec=ds?.records?.find(x=>x.id===c.skillId);l.append(cb,document.createTextNode(' '+(rec?.name??c.skillId)+' · '+c.skillId));cb.onchange=()=>{if(cb.checked&&!u.skillIds.includes(c.skillId))u.skillIds.push(c.skillId);if(!cb.checked)u.skillIds=u.skillIds.filter(id=>id!==c.skillId);invalidate();detail.querySelector('summary').textContent='검토 스킬 선택 · '+u.skillIds.length+'개'};list.append(l)}
+  for(const c of cases){const cb=E('input');cb.type='checkbox';cb.checked=u.skillIds.includes(c.skillId);const l=E('label');const rec=ds?.records?.find(x=>x.id===c.skillId);l.append(cb,document.createTextNode(' '+(rec?.name??c.skillId)+' · '+c.skillId));cb.onchange=()=>{if(cb.checked&&!u.skillIds.includes(c.skillId))u.skillIds.push(c.skillId);if(!cb.checked)u.skillIds=u.skillIds.filter(id=>id!==c.skillId);invalidate(state);detail.querySelector('summary').textContent='검토 스킬 선택 · '+u.skillIds.length+'개'};list.append(l)}
   const unknown=u.skillIds.filter(id=>!reviewed.has(id));
-  if(unknown.length){detail.append(E('p','미검토 스킬 '+unknown.length+'개 · 실행 차단','error'),button('미검토 스킬만 명시 제외',()=>{u.skillIds=u.skillIds.filter(id=>reviewed.has(id));invalidate();redraw()}))}
+  if(unknown.length){detail.append(E('p','미검토 스킬 '+unknown.length+'개 · 실행 차단','error'),button('미검토 스킬만 명시 제외',()=>{u.skillIds=u.skillIds.filter(id=>reviewed.has(id));invalidate(state);redraw()}))}
   detail.append(list);card.append(detail);
- }else if(u.skillIds.length)card.append(E('p','가상 코스 무스킬 조건과 충돌 · 현재 '+u.skillIds.length+'개','error'),button('스킬 전체 명시 제외',()=>{u.skillIds=[];invalidate();redraw()}));
+ }else if(u.skillIds.length)card.append(E('p','가상 코스 무스킬 조건과 충돌 · 현재 '+u.skillIds.length+'개','error'),button('스킬 전체 명시 제외',()=>{u.skillIds=[];invalidate(state);redraw()}));
  return card;
 }
-function renderResults(out,env,redraw){
+function renderResults(out,env,redraw,state){
  const labels=new Map(out.runners.map(x=>[x.id,x]));
  const titleName=id=>labels.get(id)?.name??id;
  const name=id=>(labels.get(id)?.own?'★ ':'')+titleName(id);
@@ -66,35 +67,39 @@ function renderResults(out,env,redraw){
  const log=E('div');function draw(){const q=events.filter(e=>state.showEvents==='all'||e.type===state.showEvents);log.replaceChildren(note(q.length+'건 · 마지막 150건 표시'),table(['시각(초)','출전마','이벤트','세부'],q.slice(-150).map(e=>[fmt(e.t,3),name(e.runnerId),e.type,JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k])=>!['t','runnerId','type'].includes(k))))])))}
  f.onchange=()=>{state.showEvents=f.value;draw()};draw();
  root.append(E('h3','레이스 이벤트 로그'),label('이벤트 필터',f),log,note('이벤트 기록과 시계열 데이터는 별개다.'));
+ if(env.saveProjectRace){const name=input('편성 '+new Date().toLocaleDateString('ko-KR'));const feedback=E('p',null,'error');root.append(label('저장할 상대 편성 이름',name),button('육성 프로젝트에 저장',async()=>{try{await env.saveProjectRace(out,name.value)}catch(e){feedback.textContent=e.message}},'primary'),feedback);}
  root.append(button('연구 결과 JSON 백업',()=>env.download(out,'umaking-team-research.json')),note(out.limitations.join(' · ')));
  return root;
 }
 function renderRaceWorkspace(env){
+ const state=env.projectState??defaultState;
  const root=E('div',null,'race-workspace');
  const redraw=()=>{root.replaceChildren();draw()};
  function draw(){
   const n=state.mode==='CM'?9:12,mode=select([['CM','챔피언스 미팅 · 9인'],['LOH','리그 오브 히어로즈 · 12인']],state.mode),source=select([['fixture','가상 코스 · 무스킬 연구'],['reviewed','KR 후보 코스 · J02 검토 config']],state.source);
-  mode.onchange=()=>{state.mode=mode.value;invalidate();redraw()};source.onchange=()=>{state.source=source.value;invalidate();redraw()};
-  const ground=control(select([['firm','양호'],['good','다습'],['soft','포화'],['heavy','불량']],state.ground),v=>state.ground=v);
+  mode.onchange=()=>{state.mode=mode.value;invalidate(state);redraw()};source.onchange=()=>{state.source=source.value;invalidate(state);redraw()};
+  const ground=control(select([['firm','양호'],['good','다습'],['soft','포화'],['heavy','불량']],state.ground),v=>state.ground=v,state);
   const seed=input(state.seed,'number'),trials=input(state.trials,'number');seed.min='0';seed.max='4294967295';trials.min='1';trials.max='32';
-  seed.oninput=()=>{state.seed=seed.value;invalidate()};trials.oninput=()=>{state.trials=trials.value;invalidate()};
+  seed.oninput=()=>{state.seed=seed.value;invalidate(state)};trials.oninput=()=>{state.trials=trials.value;invalidate(state)};
   const configId=env.config?.courseId;
-  const mech=control(select([['legacy','기존 연구 기준'],['t05-candidate-v1','T05 후보 기믹 포함']],state.mechanics),v=>state.mechanics=v);
+  const mech=control(select([['legacy','기존 연구 기준'],['t05-candidate-v1','T05 후보 기믹 포함']],state.mechanics),v=>state.mechanics=v,state);
   const p=panel('대회 연구 편성',E('p','연구 전용 · 실제 한섭 패치 및 상대 스킬 미인증','error'),add(E('div',null,'race-config-grid'),label('대회',mode),label('코스 출처',source),label('마장 상태',ground),label('시드',seed),label('반복 경기 수 (최대 32)',trials),label('연구 기믹',mech)));
   if(state.source==='reviewed')p.append(note('연결된 데이터: '+(env.dataset?.datasetId??'없음')+' / 검토 코스: '+(configId??'없음')+' / config의 엔진 버전 확인 필수. 홈 데이터 폴더 또는 계산실에서 검토 config를 가져와.'));
   else p.append(note('가상 2000m 코스 · 합성 편성 · 모든 스킬 제외. 이 모드의 숫자는 실제 챔미/말오스 분석값이 아님.'));
   if(env.event){mode.disabled=true;source.disabled=true;p.append(note('선택 대회: '+env.event.label+' · 일치하는 검토 config 필요'))}
+  if(env.projectState)p.append(note('채택 완성마 입력은 고정. 상대 초기값은 합성 가정이며 직접 수정 가능. 컨디션은 연구 가정.'),label('상대 편성 가정 확인',(()=>{const x=E('input');x.type='checkbox';x.checked=state.opponentsReviewed===true;x.onchange=()=>{state.opponentsReviewed=x.checked;invalidate(state)};return x})()));
   root.append(p);
-  const ownGrid=E('div',null,'race-runner-grid'),oppGrid=E('div',null,'race-runner-grid');state.runners.slice(0,n).forEach((u,i)=>(i<3?ownGrid:oppGrid).append(raceRunnerEditor(u,i,env,redraw)));root.append(E('h3','내 팀 3명'),ownGrid);const opponents=E('details');opponents.open=true;opponents.append(E('summary','상대 편성 '+(n-3)+'명'),oppGrid);root.append(opponents);
+  const ownGrid=E('div',null,'race-runner-grid'),oppGrid=E('div',null,'race-runner-grid');state.runners.slice(0,n).forEach((u,i)=>(i<3?ownGrid:oppGrid).append(raceRunnerEditor(u,i,env,redraw,state)));root.append(E('h3','내 팀 3명'),ownGrid);const opponents=E('details');opponents.open=true;opponents.append(E('summary','상대 편성 '+(n-3)+'명'),oppGrid);root.append(opponents);
   if(state.mode==='LOH'){
    const points=E('div',null,'race-point-grid');
-   for(let i=0;i<12;i++){const x=input(state.points[i],'number');x.min='0';x.step='any';x.oninput=()=>{state.points[i]=x.value;invalidate()};points.append(label((i+1)+'위 점수',x))}
+   for(let i=0;i<12;i++){const x=input(state.points[i],'number');x.min='0';x.step='any';x.oninput=()=>{state.points[i]=x.value;invalidate(state)};points.append(label((i+1)+'위 점수',x))}
    root.append(panel('말오스 순위점수표 (선택)',note('공식 점수표 미확정. 12개 전부 입력하거나 전부 비워 둬. 추가 보너스 제외.'),points));
   }
   const controls=panel('연구 실행');
-  if(state.busy){controls.append(note('계산 중 · 현재 페이지에서 Worker 실행'),button('계산 중단',()=>{halt();state.error='계산을 중단했어.';redraw()}))}
+  if(state.busy){controls.append(note('계산 중 · 현재 페이지에서 Worker 실행'),button('계산 중단',()=>{halt(state);state.error='계산을 중단했어.';redraw()}))}
   else controls.append(row(button('연구 시뮬레이션 실행',()=>{
    try{
+    if(env.projectState&&!state.opponentsReviewed)throw Error('상대 편성 가정 확인 필요');
     const pts=state.mode==='LOH'&&state.points.some(v=>v!=='')?state.points.map(v=>v===''?NaN:Number(v)):null;
     if(pts?.some(v=>!Number.isFinite(v)||v<0))throw Error('12개 점수 모두 입력하거나 비워 둬');
     if(state.seed===''||state.trials==='')throw Error('시드와 반복 횟수 입력 필요');
@@ -102,15 +107,16 @@ function renderRaceWorkspace(env){
     const payload={mechanics:state.mechanics,distanceTrace:true,purpose:'benchmark',patchId:null,source:state.source,seed:Number(state.seed),trials:Number(state.trials),ground:state.ground,runners:JSON.parse(JSON.stringify(state.runners.slice(0,n))),rankPoints:pts,...(state.source==='reviewed'?{dataset:env.dataset,config:env.config}:{})};
     state.result=null;state.error=null;state.busy=true;
     const w=new Worker(new URL('./race-worker.mjs',import.meta.url),{type:'module'});state.worker=w;
-    w.onmessage=e=>{halt();if(e.data.ok)state.result=e.data.result;else state.error=e.data.error;redraw()};
-    w.onerror=e=>{halt();state.error=e.message||'Worker 실행 오류';redraw()};w.postMessage({action:state.mode==='CM'?'P12.research':'P13.research',input:payload});redraw();
-   }catch(e){halt();state.error=e.message;redraw()}
-  },'primary'),button('합성 입력 초기화',()=>{state.runners=Array.from({length:12},(_,i)=>sampleRunner(i));state.points=Array(12).fill('');invalidate();redraw()})));
+    w.onmessage=e=>{halt(state);if(e.data.ok)state.result=e.data.result;else state.error=e.data.error;redraw()};
+    w.onerror=e=>{halt(state);state.error=e.message||'Worker 실행 오류';redraw()};w.postMessage({action:state.mode==='CM'?'P12.research':'P13.research',input:payload});redraw();
+   }catch(e){halt(state);state.error=e.message;redraw()}
+  },'primary'),button(env.projectState?'상대 합성 입력 초기화':'합성 입력 초기화',()=>{state.runners=Array.from({length:12},(_,i)=>env.projectState&&i<3?state.runners[i]:sampleRunner(i));state.opponentsReviewed=false;state.points=Array(12).fill('');invalidate(state);redraw()})));
   if(state.error)controls.append(E('p',state.error,'error'));root.append(controls);
   if(state.busy){for(const x of root.querySelectorAll('input,select,button'))if(x.textContent!=='계산 중단')x.disabled=true}
-  if(state.result)root.append(renderResults(state.result,env,redraw));
+  if(state.result)root.append(renderResults(state.result,env,redraw,state));
  }
  draw();return root;
 }
-function configureEventRace(e){if(state.busy)throw Error('진행 중인 연구 먼저 종료');if(state.target===e.id&&state.mode===e.mode&&state.source==='reviewed')return;state.mode=e.mode;state.source='reviewed';state.target=e.id;invalidate()}
-export {renderRaceWorkspace,configureEventRace};
+function configureEventRace(e){const state=defaultState;if(state.busy)throw Error('진행 중인 연구 먼저 종료');if(state.target===e.id&&state.mode===e.mode&&state.source==='reviewed')return;state.mode=e.mode;state.source='reviewed';state.target=e.id;invalidate(state)}
+function createProjectRaceState(input){return {...defaultState,mode:input.event.mode,source:'reviewed',target:input.event.id,runners:[...JSON.parse(JSON.stringify(input.runners)),...Array.from({length:9},(_,i)=>sampleRunner(i+3))],points:Array(12).fill(''),result:null,worker:null,error:null,busy:false,opponentsReviewed:false}}
+export {renderRaceWorkspace,configureEventRace,createProjectRaceState};
