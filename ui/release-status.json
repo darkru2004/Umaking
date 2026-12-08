@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B02 implementation; real-data validation open",
+  "stage": "B03 pedigree and factor farming implementation; real-data validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -29,7 +29,8 @@
     "T08 UI requires full P03; actual browser and real data end-to-end not yet verified",
     "B01-B06 unified training project not implemented; full actual data CLI/browser validation open",
     "B01 actual full P03 and browser tests remain; B02-B06 not implemented",
-    "B02 actual P03/browser tests remain; deck path candidates only, manual factor evidence"
+    "B02 actual P03/browser tests remain; deck path candidates only, manual factor evidence",
+    "B03 actual data/browser verification open; planned factors and user-stated existing values not automatic observations"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -122,10 +123,10 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B02",
+    "current": "B03",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B03",
+    "next": "B04",
     "future": [
       "B02",
       "B03",
@@ -157,6 +158,14 @@
       "browserE2E": false,
       "automaticTrainingPerformanceDeck": false,
       "completeFactorMapping": false
+    },
+    "b03": {
+      "model": "implemented",
+      "ui": "implemented",
+      "syntheticChecks": 13,
+      "actualP03": false,
+      "browserE2E": false,
+      "fullAutomaticPedigree": false
     }
   }
 }
