@@ -289,7 +289,7 @@ function renderVisualTools(){
 
 function renderTraining(){
  main.append(toggle([['project','육성 프로젝트'],['advanced','고급 연구 도구']],trainingAdvanced?'advanced':'project',v=>{trainingAdvanced=v==='advanced';render()}));
- if(!trainingAdvanced){main.append(renderProjects({events,nextEvent,scheduleSource,initialEventId:projectEventId,dataset:datasets.KR,catalog:publicCatalogs.KR,training:trainerFiles.training,extra:trainerFiles.extra,externalReports,download,status,openSettings:()=>go('데이터 설정')}));return}
+ if(!trainingAdvanced){main.append(renderProjects({events,nextEvent,scheduleSource,initialEventId:projectEventId,dataset:datasets.KR,catalog:publicCatalogs.KR,training:trainerFiles.training,extra:trainerFiles.extra,externalReports,download,status,addBuild:async b=>{const old=archive.builds.find(x=>x.id===b.id);if(old){if(JSON.stringify(old)!==JSON.stringify(b))throw Error('동일 기록 ID 충돌');status('이미 기록됨');return}const next=M.changeArchive(archive,schema,'builds',b);if(!await persist('archive',next))throw Error('개인 기록 저장 실패');archive=next;status('개인 육성마 기록 추가 완료')},openSettings:()=>go('데이터 설정')}));return}
  main.append(renderRecommendations(recommendEnv()));
  main.append(panel('육성 준비',note('도감에서 육성마·서포트를 검색하고, 마신표에서 SP 효율 후보를 확인한 뒤 대회 전략 연구실에서 내 편성을 평가한다. 신규 추천 API 연동 대기.'),row(button('육성마·서포트 도감',()=>go('도감')),button('스킬 효율표',()=>go('계산실')),button('자동 편성 연구',()=>{eventWorkspace='strategy';go('대회')}))));
  renderVisualTools();

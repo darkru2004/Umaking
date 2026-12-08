@@ -1,5 +1,6 @@
 import * as B from '../optimizer/training-paths.mjs';
 import * as C from '../optimizer/factor-workflow.mjs';
+import * as D from '../optimizer/training-observations.mjs';
 // B01: private training project; no race or inheritance formulas.
 const VERSION='0.1.0',STEPS=['대회 선택','주자 선택','각질 선택','목표 스킬 확정','본육성 서포트','부족 스킬','필요 인자','조부모·부모 설계','인자작 서포트','인자작 기록','인자 평가','본육성 기록','완성 주자 평가','최종 시뮬레이션'];
 const STATUSES=['empty','draft','confirmed','stale','blocked'],STYLES=['front','pace','late','end'],TIERS=['required','recommended','optional'],PHASES=['start','middle','late','finish','multiple','unknown'];
@@ -24,7 +25,8 @@ function validateProject(p){
  ok(Array.isArray(p.runners)&&p.runners.length>=1&&p.runners.length<=3,'주자 1~3명 필요');
  const ids=new Set(),confirmedCards=new Set();for(const r of p.runners){
   ok(id(r.runnerPlanId)&&!ids.has(r.runnerPlanId)&&Array.isArray(r.stages)&&r.stages.length===13&&r.stages.every(validStage)&&Array.isArray(r.observations?.factorAttempts)&&Array.isArray(r.observations?.mainTrainingAttempts),'주자 형식 오류');ids.add(r.runnerPlanId);
-  const [character,style,skills,deck,coverage,factors,lineage,jobs]=r.stages;
+  const [character,style,skills,deck,coverage,factors,lineage,jobs,attempts,evaluation,main,final]=r.stages;
+  const observations=r.observations; if(observations.factorAttempts.length||observations.mainTrainingAttempts.length){observations.factorAttempts.forEach(D.validateFactorAttempt);observations.mainTrainingAttempts.forEach(D.validateMainAttempt);ok(new Set([...observations.factorAttempts,...observations.mainTrainingAttempts].map(x=>x.attemptId)).size===observations.factorAttempts.length+observations.mainTrainingAttempts.length,'실제 기록 ID 중복')}
   if(character.data){ok(/^character:[1-9]\d*$/.test(character.data.cardId??'')&&str(character.data.label)&&['released','unknown','unreleased'].includes(character.data.availability),'주자 카드 오류');if(character.status==='confirmed'){ok(character.data.availability==='released'&&!confirmedCards.has(character.data.cardId),'미실장/미확인 또는 중복 주자');confirmedCards.add(character.data.cardId)}}
   if(style.data)ok(STYLES.includes(style.data.strategy),'각질 오류');
   if(skills.data){ok(Array.isArray(skills.data.goals)&&skills.data.goals.length<=250,'스킬 목록 오류');skills.data.goals.forEach(validateGoal);ok(new Set(skills.data.goals.map(g=>g.skillId)).size===skills.data.goals.length,'중복 스킬');if(skills.status==='confirmed')ok(skills.data.goals.length&&skills.data.goals.every(g=>g.availability!=='unreleased'&&!g.conditionConflict&&g.phase!=='unknown'&&(g.availability==='released'||g.evidence?.availabilityReviewed===true))&&skills.data.goals.some(g=>g.tier==='required'),'필수 스킬 및 한섭 상태 확인 필요')}
@@ -40,6 +42,11 @@ function validateProject(p){
   if(lineage.status==='confirmed')ok(factors.status==='confirmed'&&lineage.data.factorRevision===factors.revision&&lineage.data.slots.every(s=>s.cardId&&s.characterId)&&lineage.data.tally.every(x=>x.priority!=='required'||x.met)&&lineage.data.unique.every(x=>x.priority!=='required'||x.met),'계보 확정 조건 오류');
   if(jobs.data)ok(Array.isArray(jobs.data.jobs)&&Array.isArray(jobs.data.order)&&new Set(jobs.data.jobs.map(x=>x.slot)).size===jobs.data.jobs.length&&jobs.data.jobs.every(x=>C.SLOTS.includes(x.slot)&&Array.isArray(x.deck)&&x.deck.length<=6&&Array.isArray(x.coverage)),'인자작 작업 오류');
   if(jobs.status==='confirmed')ok(lineage.status==='confirmed'&&jobs.data.lineageRevision===lineage.revision&&lineage.data.order.every(x=>jobs.data.jobs.some(j=>j.slot===x.slot&&j.deck.length===6)),'인자작 덱 확정 조건 오류');
+  if(attempts.status==='confirmed')ok(jobs.status==='confirmed'&&attempts.data.jobsRevision===jobs.revision,'인자작 기록 계획 불일치');
+  if(evaluation.status==='confirmed')ok(attempts.status==='confirmed'&&evaluation.data.ready===true&&evaluation.data.attemptRevision===attempts.revision,'인자 평가 확정 오류');
+  if(main.data?.targets)D.targets(main.data.targets);
+  if(main.status==='confirmed')ok(evaluation.status==='confirmed'&&observations.mainTrainingAttempts.some(x=>x.attemptId===main.data.latestAttemptId),'본육성 기록 확정 오류');
+  if(final.status==='confirmed')ok(main.status==='confirmed'&&final.data.ready===true&&observations.mainTrainingAttempts.some(x=>x.attemptId===final.data.attemptId),'최종 주자 확정 오류');
  }
  return p;
 }
@@ -91,8 +98,31 @@ function setFactorJobs(p,rid,ds,t,e,jobs,{confirm=false,now=clock()}={}){
  ok(currentData(p,ds),'P03 데이터 재검토 필요');const r=runner(p,rid);ok(r.stages[6].status==='confirmed','조부모·부모 계보 확정 필요');const data=C.normalizeJobs(ds,t,e,r.stages[6].data,jobs,skillRecords(ds),confirm);
  return mutate(p,now,n=>{const r=runner(n,rid);r.stages[7]=stage(confirm?'confirmed':'draft',{...data,lineageRevision:r.stages[6].revision},n.revision,now);invalidate(r,9)})
 }
+function recordFactorAttempt(p,rid,ds,t,e,raw,{attemptId=uid(),now=clock()}={}){
+ ok(currentData(p,ds),'P03 데이터 재검토 필요');B.checkData(ds,t,e);const r=runner(p,rid);ok(r.stages[7].status==='confirmed','인자작 계획 확정 필요');
+ const catalog=new Map(B.factorCatalog(e).map(x=>[x.id,x.kind]));ok(raw.factors.every(f=>catalog.get(f.factorId)===f.kind),'실제 인자 카탈로그 확인 필요');
+ const a=D.factorAttempt(r.stages[6].data,r.stages[7].revision,r.stages[6].revision,r.observations.factorAttempts,raw,attemptId);
+ return mutate(p,now,n=>{const r=runner(n,rid);r.observations.factorAttempts.push(a);const all=C.SLOTS.every(s=>r.observations.factorAttempts.some(x=>x.slot===s&&x.complete&&x.jobsRevision===r.stages[7].revision&&x.lineageRevision===r.stages[6].revision));r.stages[8]=stage(all?'confirmed':'draft',{jobsRevision:r.stages[7].revision,lineageRevision:r.stages[6].revision},n.revision,now);invalidate(r,10)})
+}
+function setFactorEvaluation(p,rid,accepted,{confirm=false,now=clock()}={}){
+ const r=runner(p,rid);ok(r.stages[7].status==='confirmed','인자작 계획 필요');const data=D.assessFactors(r.stages[6].data,r.stages[5].data.goals,r.observations.factorAttempts,accepted,r.stages[6].revision,r.stages[7].revision);
+ if(confirm)ok(r.stages[8].status==='confirmed'&&data.ready,'필수 인자/실제 계보 미충족 또는 기록 미완료');
+ return mutate(p,now,n=>{const r=runner(n,rid);r.stages[9]=stage(confirm?'confirmed':'draft',{...data,attemptRevision:r.stages[8].revision},n.revision,now);invalidate(r,11)})
+}
+function setMainTargets(p,rid,raw,now=clock()){
+ const r=runner(p,rid);ok(r.stages[9].status==='confirmed','채택 인자 먼저 확정');const targets=D.targets(raw);
+ return mutate(p,now,n=>{const r=runner(n,rid);r.stages[10]=stage('draft',{targets,targetRevision:n.revision,latestAttemptId:null},n.revision,now);invalidate(r,12)})
+}
+function recordMainAttempt(p,rid,ds,raw,{attemptId=uid(),now=clock()}={}){
+ ok(currentData(p,ds),'P03 데이터 재검토 필요');const r=runner(p,rid),available=new Set(skillRecords(ds).map(x=>x.id));ok(raw.skillIds.every(id=>available.has(id)),'실제 스킬 ID 확인 필요');
+ const a=D.mainAttempt(r,raw,attemptId);return mutate(p,now,n=>{const r=runner(n,rid);r.observations.mainTrainingAttempts.push(a);r.stages[10]=stage('confirmed',{...r.stages[10].data,latestAttemptId:a.attemptId},n.revision,now);invalidate(r,12)})
+}
+function setMainEvaluation(p,rid,attemptId,{confirm=false,now=clock()}={}){
+ const r=runner(p,rid);ok(r.stages[10].status==='confirmed','본육성 기록 필요');const a=r.observations.mainTrainingAttempts.find(x=>x.attemptId===attemptId);const data=D.assessMain(r,a);if(confirm)ok(data.ready,'목표 미충족 또는 미확인 기록');
+ return mutate(p,now,n=>{const r=runner(n,rid);r.stages[11]=stage(confirm?'confirmed':'draft',data,n.revision,now);invalidate(r,13)})
+}
 function validateCollection(x){ok(x?.type==='umakingTrainingProjects'&&x.schemaVersion===VERSION&&Number.isSafeInteger(x.revision)&&x.revision>=0&&Array.isArray(x.projects)&&x.projects.length<=100,'프로젝트 보관함 형식 오류');x.projects.forEach(validateProject);ok(new Set(x.projects.map(p=>p.projectId)).size===x.projects.length,'프로젝트 ID 중복');return x}
 function emptyCollection(){return {type:'umakingTrainingProjects',schemaVersion:VERSION,revision:0,projects:[]}}
 function upsert(c,p){validateCollection(c);validateProject(p);const n=clone(c),i=n.projects.findIndex(x=>x.projectId===p.projectId);if(i<0)n.projects.push(p);else{ok(p.revision>n.projects[i].revision,'이전 프로젝트 버전 덮어쓰기 차단');n.projects[i]=p}n.revision++;return validateCollection(n)}
 function importProjects(c,other){validateCollection(c);validateCollection(other);const n=clone(c);for(const p of other.projects){if(n.projects.some(x=>x.projectId===p.projectId)){if(key(n.projects.find(x=>x.projectId===p.projectId))!==key(p))throw Error('동일 프로젝트 ID 충돌: 기존 프로젝트 유지');continue}n.projects.push(clone(p))}n.revision++;return validateCollection(n)}
-export {VERSION,STEPS,STYLES,TIERS,PHASES,validateProject,newProject,addRunner,removeRunner,changeEvent,changeSnapshot,currentData,setCharacter,setStrategy,makeGoal,setGoals,skillRecords,validateCollection,emptyCollection,upsert,importProjects,runner,skillPhaseHint,setDeck,setCoverage,setFactors,setLineage,setFactorJobs};
+export {VERSION,STEPS,STYLES,TIERS,PHASES,validateProject,newProject,addRunner,removeRunner,changeEvent,changeSnapshot,currentData,setCharacter,setStrategy,makeGoal,setGoals,skillRecords,validateCollection,emptyCollection,upsert,importProjects,runner,skillPhaseHint,setDeck,setCoverage,setFactors,setLineage,setFactorJobs,recordFactorAttempt,setFactorEvaluation,setMainTargets,recordMainAttempt,setMainEvaluation};
