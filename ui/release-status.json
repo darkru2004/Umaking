@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B06-3 inventory and support deck research; real effect layout and training model unverified",
+  "stage": "B06-4 factor and lineage proposal baseline; actual source validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -123,12 +123,11 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B06-3",
+    "current": "B06-4",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B06-4",
+    "next": "B06-5",
     "future": [
-      "B06-4",
       "B06-5",
       "B06-6",
       "B06-7",
@@ -237,6 +236,22 @@
       "syntaxChecks": 8,
       "browserE2E": false,
       "actualP03": false
+    },
+    "b06_4": {
+      "factorCandidateMapping": true,
+      "contextRedCandidates": true,
+      "blueManual": true,
+      "ownedCharacterPool": true,
+      "maxPool": 30,
+      "branchLimit": 8,
+      "hypotheticalNewLineage": true,
+      "existingLineageManual": true,
+      "sharedSupportInventory": true,
+      "syntheticPassed": 18,
+      "syntaxChecks": 10,
+      "actualP03": false,
+      "actualMappingQuality": false,
+      "browserE2E": false
     }
   }
 }
