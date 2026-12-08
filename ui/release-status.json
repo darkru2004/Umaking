@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B05-A/B partial: adopted runner handoff; runtime verification open",
+  "stage": "B05 integrated research workflow; real runtime validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -126,9 +126,8 @@
     "current": "B05",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B05-C/D/E",
+    "next": "B06",
     "future": [
-      "B05-C/D/E",
       "B06"
     ],
     "baseline": "e6b30c34678fb7d3b3633cf0d3d85acc6566e775",
@@ -175,13 +174,22 @@
     "b05": {
       "handoff": "implemented",
       "multiResearchUI": "existing worker connected",
-      "syntheticCasesAdded": 7,
-      "syntheticExecuted": false,
+      "strategyUI": "integrated",
+      "syntheticCasesAdded": 11,
+      "syntheticExecuted": true,
+      "syntheticPassedInCombinedFile": 34,
+      "otherSyntheticPassed": 23,
+      "execution": "transformed static ESM in isolated JS runtime",
       "actualP03": false,
       "browserE2E": false,
-      "storedResults": false,
-      "roomMatchComparison": false,
-      "futurePlanning": false
+      "storedResults": true,
+      "roomMatchComparison": "implemented; actual observations unverified",
+      "futurePlanning": "timeline and user-input budget; tentative dates",
+      "limitations": [
+        "16 reviewed skills max",
+        "strategy reports not in project persistent history",
+        "no real race certification"
+      ]
     }
   }
 }
