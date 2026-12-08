@@ -1,3 +1,4 @@
+import {MAX_RESEARCH_SKILLS} from '../contracts/research-limits.mjs';
 // T05 strategy search: aggregation only, T04 is the sole race authority.
 const STYLES=["front","pace","late","end"], STATS=["speed","stamina","power","guts","wisdom"];
 function need(v,m){if(!v)throw Error("T05: "+m)}
@@ -10,7 +11,7 @@ function profile(x){
  need(x&&typeof x.id==="string"&&x.id&&typeof x.name==="string"&&x.name.trim(),"runner identity");
  need(STYLES.includes(x.strategy)&&STATS.every(k=>finite(x.displayed?.[k])&&x.displayed[k]>0&&x.displayed[k]<=5000),"runner strategy/stats");
  need(["great","good","normal","bad","awful"].includes(x.mood)&&["surface","distance","strategy"].every(k=>["S","A","B","C","D","E","F","G"].includes(x.aptitudes?.[k])),"runner aptitude/mood");
- need(Array.isArray(x.skillIds)&&x.skillIds.length<=16&&uniq(x.skillIds)&&x.skillIds.every(k=>typeof k==="string"&&k),"runner skills");return x
+ need(Array.isArray(x.skillIds)&&x.skillIds.length<=MAX_RESEARCH_SKILLS&&uniq(x.skillIds)&&x.skillIds.every(k=>typeof k==="string"&&k),"runner skills");return x
 }
 
 function composition(rows){return STYLES.map(s=>rows.filter(x=>x.strategy===s).length).join("-")}
@@ -131,7 +132,7 @@ function compareSkills(input,runTeamResearch){
  for(const p of options){
   need(typeof p.id==="string"&&p.id&&Array.isArray(p.skillIds)&&p.skillIds.length>0&&uniq(p.skillIds)&&p.skillIds.every(k=>typeof k==="string"&&k&&!existing.includes(k)),"invalid skill bundle");
   need(Number.isInteger(p.cost)&&p.cost>0&&typeof p.evidence==="string"&&p.evidence.trim()&&Array.isArray(p.requires??[]),"explicit reviewed SP cost/evidence");
-  if(p.cost>budget||[...existing,...p.skillIds].length>16||!(p.requires??[]).every(k=>existing.includes(k)||p.skillIds.includes(k))){excluded.push({id:p.id,reason:"budget, prerequisite or T04 skill count"});continue}
+  if(p.cost>budget||[...existing,...p.skillIds].length>MAX_RESEARCH_SKILLS||!(p.requires??[]).every(k=>existing.includes(k)||p.skillIds.includes(k))){excluded.push({id:p.id,reason:"budget, prerequisite or T04 skill count"});continue}
   variants.push(p);
  }
  need(variants.length>0,"no feasible skill variants");s.checkBudget(1+variants.length);
