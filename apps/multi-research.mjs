@@ -1,3 +1,4 @@
+import {MAX_RESEARCH_SKILLS} from '../contracts/research-limits.mjs';
 import * as solo from '../core/race-benchmark.mjs';
 import * as multi from '../core/race-multi.mjs';
 import {candidateMechanics} from '../core/race-mechanics.mjs';
@@ -34,7 +35,7 @@ function buildResearchField(input,eventMode){
   need(keys.every(k=>Number.isFinite(x.displayed?.[k])&&x.displayed[k]>0&&x.displayed[k]<=5000),'표시 스탯 1~5000');
   need(['great','good','normal','bad','awful'].includes(x.mood),'컨디션');
   need(['surface','distance','strategy'].every(k=>grades.includes(x.aptitudes?.[k])),'적성');
-  need(Array.isArray(x.skillIds)&&new Set(x.skillIds).size===x.skillIds.length&&x.skillIds.length<=16,'스킬 최대 16개');
+  need(Array.isArray(x.skillIds)&&new Set(x.skillIds).size===x.skillIds.length&&x.skillIds.length<=MAX_RESEARCH_SKILLS,'스킬 최대 '+MAX_RESEARCH_SKILLS+'개');
   need(useReal||x.skillIds.length===0,'가상 코스는 스킬 없이 실행');
   const adjustment=adjustResearchStats({displayed:x.displayed,mood:x.mood,aptitudes:x.aptitudes,surface:course.terrain,ground:input.ground,thresholdStats:[],passiveBonuses:{}},{id:'p06-stats-candidate-v1',certified:false,evidence:'P06 research profile; no threshold/passive adjustments'});
   const rules=makeResearchRules(baseRules,{strategy:x.strategy,courseDistanceM:course.distanceM,adjustment,advancedSpurt:true});
