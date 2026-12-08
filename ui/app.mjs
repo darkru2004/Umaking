@@ -20,7 +20,7 @@ const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('no
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['미래시','◷'],['기록','▣'],['데이터 설정','⚙']];
 let projectEventId=null,trainingAdvanced=false,selectedEventId=nextEvent()?.id??events[0].id,eventSection='reference',eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
 const displayDataset=server=>datasets[server]??publicCatalogs[server]??null;
-let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value',plannerAction='P09.targets',plannerInput=null,plannerResult=null,plannerResultAction=null,plannerBusy=false,folderHandle=null,folderInfo=null,folderBusy=false,roomReport=null,roomResult=null;
+let active='홈',sub='builds',archive,schema,storageOK=true,report=null,datasets={},datasetServer='KR',search={query:'',kind:'',availability:'',offset:0,limit:30},edit=null,trainerFiles={},trainerResult=null,researchFiles={},researchBusy=false,reportRowSort='value',plannerAction='P09.targets',plannerInput=null,plannerResult=null,plannerResultAction=null,plannerBusy=false,folderHandle=null,folderInfo=null,folderBusy=false,activeBundle=null,roomReport=null,roomResult=null;
 const names={character:'육성마',skill:'스킬',support:'서포트',course:'코스',event:'대회',scenario:'시나리오',inheritance:'계승',rule:'규칙'};
 const modes={CM:'챔미',LOH:'말오스',ROOM:'룸매치'},strategies={front:'도주',pace:'선행',late:'선입',end:'추입'},avail={released:'출처상 실장',unreleased:'미실장',unknown:'미확인'};
 const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined&&value!==null)n.textContent=String(value);if(cls)n.className=cls;return n};
@@ -54,23 +54,34 @@ async function reloadFolder(request=false){
  if(folderBusy||!folderHandle)return;
  folderBusy=true;
  try{
-  const info=await readDirectory(folderHandle,{request});let saved=true;
-  for(const [key,x] of Object.entries(info.loaded)){
-   let cacheKey;
-   if(key==='KR'||key==='JP'){datasets[key]=x;cacheKey='dataset:'+key}
-   else if(key==='config'){researchFiles.config=x;cacheKey='research-config'}
-   else if(key==='report'){report=x;cacheKey='report'}
-   else{trainerFiles[key]=x;cacheKey='training:'+key}
-   if(!await persist(cacheKey,x))saved=false;
+  const info=await readDirectory(folderHandle,{request});
+  if(!storageOK)throw Error('저장소 오류 · 기존 데이터 유지');
+  const entries={},ds={...datasets},tf={...trainerFiles},rf={...researchFiles};let nextReport=report;
+  for(const [key,value] of Object.entries(info.loaded)){
+   let x=value,cacheKey;
+   if(key==='KR'||key==='JP'){if(info.bundle.sourceSetSha256)x={...x,bundleSourceSetSha256:info.bundle.sourceSetSha256};ds[key]=x;cacheKey='dataset:'+key}
+   else if(key==='config'){rf.config=x;cacheKey='research-config'}
+   else if(key==='report'){nextReport=x;cacheKey='report'}
+   else{tf[key]=x;cacheKey='training:'+key}
+   entries[cacheKey]=x;
   }
-  if(info.external?.present){externalReports=info.external.reports;await persist('external-reports',externalReports)}
+  if(activeBundle?.verifiedBundle&&!info.bundle.verifiedBundle)throw Error('검증 묶음에서 구형 파일로 자동 전환 금지 · 기존 캐시 유지');
+  if(activeBundle?.asOf&&info.bundle.asOf<activeBundle.asOf)throw Error('이전 기준일 데이터로 자동 교체 금지 · 기존 캐시 유지');
+  if(rf.config&&rf.config.datasetId!==ds.KR.datasetId){rf.config=null;entries['research-config']=null;info.errors.push('J02 설정 데이터셋 불일치 · 재검토 필요')}
+  if(activeBundle?.sourceSetSha256&&activeBundle.sourceSetSha256!==info.bundle.sourceSetSha256){rf.config=null;entries['research-config']=null;info.errors.push('원천 변경 · 기존 J02 설정 자동 사용 중단')}
+  if(info.external?.present)entries['external-reports']=info.external.reports;
+  entries['active-data-bundle']=info.bundle;
+  await Store.setMany(entries);
+  datasets=ds;trainerFiles=tf;researchFiles=rf;report=nextReport;activeBundle=info.bundle;
+  if(info.external?.present)externalReports=info.external.reports;
   folderInfo={name:info.folder,loaded:Object.keys(info.loaded),missing:info.missing,errors:info.errors};
-  status(!saved?'메모리에 로드 · 캐시 저장 실패':info.errors.length?'일부 파일 오류 · 이전 데이터 유지':'폴더 데이터 갱신 완료',!saved||!!info.errors.length);
+  status(info.errors.length?'데이터 묶음 연결 · 선택 자료 검토 필요':'데이터 묶음 검증 및 캐시 저장 완료',!!info.errors.length);
  }finally{folderBusy=false}
 }
 function folderPanel(){
  const p=panel('데이터 폴더 · 최초 1회 연결',note(folderInfo?'연결: '+folderInfo.name+' / '+folderInfo.loaded.join(', '):folderHandle?'저장된 폴더 · 권한 확인 필요':'정규화된 데이터가 있는 PC 폴더 지정. 권한 유지 시 다음 접속부터 자동 로딩.'));
  p.append(row(button('폴더 연결',async()=>{folderHandle=await chooseDirectory();await persist('data-folder',folderHandle);await reloadFolder(true);render()},'primary'),button('새로고침',async()=>{if(!folderHandle)throw Error('폴더 먼저 연결');await reloadFolder(true);render()}),button('연결 해제',async()=>{folderHandle=null;folderInfo=null;await Store.remove('data-folder');render()})));
+ if(activeBundle){p.append(note('기준일 '+activeBundle.asOf+' · '+(activeBundle.verifiedBundle?'23개 원천 지문 및 출력 파일 확인':'구형 묶음 · 기준일/ID 일치만 확인')+' · 공식 패치 미인증'),table(['스킬','육성마','서포트','코스','대회'],[[...['skill','character','support','course','event'].map(k=>activeBundle.counts[k])]]),note('출처상 실장 '+activeBundle.availability.released+' / 미확인 '+activeBundle.availability.unknown+' / 미실장 '+activeBundle.availability.unreleased));}
  if(folderInfo?.missing?.length)p.append(note('없는 선택 파일: '+folderInfo.missing.join(', ')));
  if(folderInfo?.errors?.length)p.append(E('p',folderInfo.errors.join(' / '),'error'));
  p.append(note('PC에서 최초 실행: python tools/ingest/prepare_online.py C:/UmakingData · 이후 이 폴더 1회 연결. 한국 마신표 변환 JSON은 external 하위 폴더에 두면 자동 읽기. 원천 외부 전송 없음.'));
@@ -174,10 +185,10 @@ function renderRecords(){
  if(sub==='sessions')for(const s of archive.sessions){const z=M.sessionSummary(archive,s.id);main.append(panel(s.title+' · 실제 관측',note('완료 '+z.completedRaces+'경기 / 전원 착순 '+z.completeResults+'경기'),table(['육성마','착순 표본','승률','평균 착순'],z.builds.map(b=>[labelBuild(b.buildId),b.rankKnown,b.winRate===null?'—':(100*b.winRate).toFixed(1)+'%',fmt(b.meanRank)]))))}
 }
 function renderDex(){
- main.append(catalogPanel());const d=displayDataset(datasetServer);main.append(panel('데이터 도감',upload('P03 KR/JP dataset JSON',async x=>{const ds=M.assertDataset(x);datasets[ds.server]=ds;datasetServer=ds.server;search.offset=0;await persist('dataset:'+ds.server,ds)}),note('공개 도감은 자동 로딩. 전체 엔진 데이터는 로컬 연결 우선. 미확인 실장 상태 그대로 표시.')),toggle([['KR','한섭'],['JP','일섭 미래시']],datasetServer,v=>{datasetServer=v;search.offset=0;render()}));
+ main.append(catalogPanel());const d=displayDataset(datasetServer);main.append(panel('데이터 도감',upload('P03 KR/JP dataset JSON',async x=>{if(activeBundle)throw Error('연결된 데이터 묶음 보호: 전체 폴더를 갱신해야 함');const ds=M.assertDataset(x);datasets[ds.server]=ds;datasetServer=ds.server;search.offset=0;await persist('dataset:'+ds.server,ds)}),note('공개 도감은 자동 로딩. 전체 엔진 데이터는 로컬 연결 우선. 미확인 실장 상태 그대로 표시.')),toggle([['KR','한섭'],['JP','일섭 미래시']],datasetServer,v=>{datasetServer=v;search.offset=0;render()}));
  if(!d){main.append(panel('데이터 없음','데이터마스터의 정규화 JSON을 가져오면 검색 가능.'));return}
  if(!d.catalogOnly)main.append(coveragePanel(d));else main.append(panel('공개 도감 전용',note('표시 및 검색 전용. 연구 엔진·공식 패치·지원율 계산에 사용하지 않음.')));
- const box=panel(d.datasetId,note('패치: '+(d.patchId??'미확정')+' · '+d.records.length+'개 · '+(d.asOf??'기준일 미상')),d.catalogOnly?null:button('기기에서 이 데이터 제거',async()=>{if(!confirm('이 로컬 데이터만 삭제할까?'))return;await Store.remove('dataset:'+datasetServer);delete datasets[datasetServer];render()}));
+ const box=panel(d.datasetId,note('패치: '+(d.patchId??'미확정')+' · '+d.records.length+'개 · '+(d.asOf??'기준일 미상')),d.catalogOnly?null:button('기기에서 이 데이터 제거',async()=>{if(activeBundle)throw Error('연결된 데이터 묶음 보호: 개별 파일 제거 금지');if(!confirm('이 로컬 데이터만 삭제할까?'))return;await Store.remove('dataset:'+datasetServer);delete datasets[datasetServer];render()}));
  const q=field('이름 또는 ID','query',search.query),k=field('종류','kind',search.kind,'text',[['','전체'],...Object.entries(names)]),a=field('실장 상태','availability',search.availability,'text',[['','전체'],...Object.entries(avail)]);
  const results=E('div');function update(){const z=M.searchDataset(d,search);results.replaceChildren(note(z.total+'개 · '+(z.total?search.offset+1:0)+'~'+Math.min(z.total,search.offset+search.limit)),table(['이름','종류','실장 상태','상세'],z.rows.map(v=>[v.name+' ('+v.id+')',names[v.kind]??v.kind,avail[v.availability],button('보기',()=>{const detail=E('details');detail.open=true;detail.append(E('summary',v.name),E('pre',JSON.stringify({id:v.id,availability:v.availability,releasedAt:v.releasedAt,evidence:v.evidence,payload:v.payload},null,2)));results.prepend(detail)})])),row(button('이전',()=>{search.offset=Math.max(0,search.offset-search.limit);update()}),button('다음',()=>{if(search.offset+search.limit<z.total)search.offset+=search.limit;update()})))}
  for(const w of [q,k,a]){const input=w.querySelector('input,select');input.oninput=()=>{search[input.name]=input.value;search.offset=0;update()}}box.append(fgrid(q,k,a),results);update();main.append(box);
@@ -309,7 +320,7 @@ async function refreshCatalog(refresh=false){
 function catalogPanel(){
  const local=['KR','JP'].filter(s=>datasets[s]).map(s=>s+' '+datasets[s].records.length+'건');
  const remote=['KR','JP'].filter(s=>!datasets[s]&&publicCatalogs[s]).map(s=>s+' '+publicCatalogs[s].records.length+'건');
- return panel('데이터 연결 상태',grid(metric('정규화 엔진 데이터',local.join(' / ')||'미연결'),metric('자동 공개 도감',remote.join(' / ')||(catalogBusy?'로딩 중':'미연결'))),note('자동 공개 도감은 검색 및 선택 전용. 전체 엔진 데이터는 최초 1회 폴더 연결 후 자동 읽기.'),catalogError?note(catalogError):null,row(button('공개 데이터 다시 확인',()=>refreshCatalog(true)),button('엔진 데이터 설정',()=>go('데이터 설정'))));
+ return panel('데이터 연결 상태',grid(metric('정규화 엔진 데이터',local.join(' / ')||'미연결'),metric('자동 공개 도감',remote.join(' / ')||(catalogBusy?'로딩 중':'미연결'))),note('자동 공개 도감은 검색 및 선택 전용. 전체 엔진 데이터는 최초 1회 폴더 연결 후 자동 읽기. 공식 패치 인증과 원천 파일 검증은 별개.'),catalogError?note(catalogError):null,row(button('공개 데이터 다시 확인',()=>refreshCatalog(true)),button('엔진 데이터 설정',()=>go('데이터 설정'))));
 }
 
 const recommendEnv=()=>({dataset:datasets.KR,training:trainerFiles.training,externalReports,download,openSettings:()=>go('데이터 설정')});
@@ -340,10 +351,10 @@ function renderEvents(){
 function renderFuture(){
  main.append(panel('향후 대회 일정',table(['일정','대회','조건'],events.filter(e=>eventStatus(e)==='예정').map(e=>[e.dateLabel,button(e.label,()=>selectEvent(e.id)),e.condition])),scheduleLink()),panel('가챠·육성 투자 연구',note('한섭 예정 자료와 일섭 미래시를 구분. 미확정 일정·실장 정보는 확정하지 않음.'),row(button('미래시 타임라인 연구',()=>{plannerAction='P14.timeline';trainingAdvanced=true;go('육성')}),button('투자 예산 연구',()=>{plannerAction='P14.budget';trainingAdvanced=true;go('육성')}))));
 }
-function render(){nav.replaceChildren();for(const [t,i] of tabs){const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');nav.append(b)}main.replaceChildren(E('h2',active));({홈:renderHome,대회:renderEvents,미래시:renderFuture,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords,'데이터 설정':()=>{main.append(catalogPanel(),folderPanel());main.append(panel('고급 데이터 가져오기',upload('P03 정규화 데이터',async x=>{const ds=M.assertDataset(x);datasets[ds.server]=ds;await persist('dataset:'+ds.server,ds)}),upload('J02 연구 설정',async x=>{if(x?.purpose!=='benchmark'||x.patchId!==null||x.server!=='KR')throw Error('연구 설정만 허용');researchFiles.config=x;await persist('research-config',x)})))}}[active])()}
+function render(){nav.replaceChildren();for(const [t,i] of tabs){const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');nav.append(b)}main.replaceChildren(E('h2',active));({홈:renderHome,대회:renderEvents,미래시:renderFuture,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords,'데이터 설정':()=>{main.append(catalogPanel(),folderPanel());main.append(panel('고급 데이터 가져오기',upload('P03 정규화 데이터',async x=>{if(activeBundle)throw Error('연결된 데이터 묶음 보호: 전체 폴더를 갱신해야 함');const ds=M.assertDataset(x);datasets[ds.server]=ds;await persist('dataset:'+ds.server,ds)}),upload('J02 연구 설정',async x=>{if(x?.purpose!=='benchmark'||x.patchId!==null||x.server!=='KR')throw Error('연구 설정만 허용');researchFiles.config=x;await persist('research-config',x)})))}}[active])()}
 async function init(){
  try{const response=await fetch(new URL('../records/archive.schema.json',import.meta.url));if(!response.ok)throw Error('기록 스키마 로드 실패');schema=await response.json()}catch(e){status(e.message,true);return}
- try{const old=await Store.get('archive');archive=old?importArchive(JSON.stringify(old),schema):M.freshArchive();for(const server of ['KR','JP']){const d=await Store.get('dataset:'+server);if(d)datasets[server]=M.assertDataset(d)}const r=await Store.get('report');if(r)report=M.assertReport(r);for(const key of ['training','jpTraining','extra']){const v=await Store.get('training:'+key);if(v)trainerFiles[key]=v}researchFiles.config=await Store.get('research-config');folderHandle=await Store.get('data-folder');const ext=await Store.get('external-reports');if(Array.isArray(ext))externalReports=ext.map(validateExternal);status('로컬 저장 준비 완료 · 연구용');if(folderHandle){try{await reloadFolder(false)}catch(e){status('기존 캐시 사용 · '+e.message,true)}}}catch(e){storageOK=false;archive=archive??M.freshArchive();status('저장소 확인 필요: '+e.message+' · 기존 데이터 자동 덮어쓰기 금지',true)}
+ try{const old=await Store.get('archive');archive=old?importArchive(JSON.stringify(old),schema):M.freshArchive();for(const server of ['KR','JP']){const d=await Store.get('dataset:'+server);if(d)datasets[server]=M.assertDataset(d)}const r=await Store.get('report');if(r)report=M.assertReport(r);for(const key of ['training','jpTraining','extra']){const v=await Store.get('training:'+key);if(v)trainerFiles[key]=v}activeBundle=await Store.get('active-data-bundle');researchFiles.config=await Store.get('research-config');folderHandle=await Store.get('data-folder');const ext=await Store.get('external-reports');if(Array.isArray(ext))externalReports=ext.map(validateExternal);status('로컬 저장 준비 완료 · 연구용');if(folderHandle){try{await reloadFolder(false)}catch(e){status('기존 캐시 사용 · '+e.message,true)}}}catch(e){storageOK=false;archive=archive??M.freshArchive();status('저장소 확인 필요: '+e.message+' · 기존 데이터 자동 덮어쓰기 금지',true)}
  render();
  void refreshCatalog();
 }
