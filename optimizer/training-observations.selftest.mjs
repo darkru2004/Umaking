@@ -39,13 +39,14 @@ p=P.recordMainAttempt(p,'r',ds,result,{attemptId:'good-main',now});p=P.setMainEv
 const a=p.runners[0].observations.mainTrainingAttempts.at(-1),build=D.archiveBuild(p,p.runners[0],a);check('archive mapping',build.id==='good-main'&&build.skillsComplete&&build.stats.speed===1500&&build.supportIds.length===6);
 const changed2=P.setMainTargets(p,'r',{...rawTargets,stats:{...rawTargets.stats,speed:1600}},now);check('main target invalidation and history',changed2.runners[0].stages[11].status==='stale'&&changed2.runners[0].observations.mainTrainingAttempts.length===2);
 check('roundtrip B04',P.validateProject(JSON.parse(JSON.stringify(p))).runners[0].stages[11].status==='confirmed');
-const config={courseId:'course:10807',engineRevision:ENGINE_REVISION,cases:[{skillId:'skill:1'}]};
+const config={datasetId:ds.datasetId,courseId:'course:10807',engineRevision:ENGINE_REVISION,cases:[{skillId:'skill:1'}]};
 reject('B05 blocks incomplete team',()=>projectRaceInputs(p,ds,config));
 const team=JSON.parse(JSON.stringify(p));
 for(let i=1;i<3;i++){const r=JSON.parse(JSON.stringify(team.runners[0]));r.runnerPlanId='runner-'+i;r.stages[0].data.cardId=chars[i].id;r.stages[0].data.label=chars[i].name;for(const a of r.observations.mainTrainingAttempts){a.cardId=chars[i].id;a.characterLabel=chars[i].name}team.runners.push(r)}
 const x=projectRaceInputs(team,ds,config);
 check('B05 actual builds mapped',x.runners.length===3&&x.runners.every(r=>r.displayed.speed===1500&&r.buildId==='good-main'&&r.skillIds[0]==='skill:1'));
 check('B05 correct course',x.event.courseId==='10807'&&x.event.mode==='CM');
+reject('B06-5 wrong config dataset blocked',()=>projectRaceInputs(team,ds,{...config,datasetId:'other'}));
 reject('B05 wrong course blocked',()=>projectRaceInputs(team,ds,{...config,courseId:'course:999'}));
 reject('B05 changed data blocked',()=>projectRaceInputs(team,{...ds,datasetId:'other'},config));
 check('B05 missing skills not omitted',projectRaceInputs(team,ds,{...config,cases:[{skillId:'skill:2'}]}).limitations.length===3);
