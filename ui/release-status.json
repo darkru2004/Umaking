@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B06-5 stat planning and 64 reviewed skills; real data validation open",
+  "stage": "B06-6 responsive project workstation; browser validation pending",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -123,12 +123,11 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B06-5",
+    "current": "B06-6",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B06-6",
+    "next": "B06-7",
     "future": [
-      "B06-6",
       "B06-7",
       "B06-8"
     ],
@@ -261,6 +260,22 @@
       "strategyRegression": 13,
       "projectRegressionRerun": false,
       "browserE2E": false,
+      "actualP03": false
+    },
+    "b06_6": {
+      "workflowRail": true,
+      "runnerDashboard": true,
+      "resumeIncomplete": true,
+      "skillSplit": true,
+      "deckGrid": true,
+      "pedigreeGrid": true,
+      "validationInputPreservation": true,
+      "responsiveCSS": true,
+      "presentationTests": 8,
+      "syntaxChecks": 8,
+      "stubNavigation14": true,
+      "browserE2E": false,
+      "visualBrowserVerified": false,
       "actualP03": false
     }
   }
