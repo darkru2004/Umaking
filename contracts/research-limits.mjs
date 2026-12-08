@@ -1,0 +1,1 @@
+export const MAX_RESEARCH_SKILLS=64;
