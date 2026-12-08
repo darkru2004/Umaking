@@ -2,6 +2,9 @@ import * as P from '../records/training-project.mjs';
 import {renderB02} from './project-b02.mjs';
 import {renderB03} from './project-b03.mjs';
 import {renderB04} from './project-b04.mjs';
+import {projectRaceInputs} from '../optimizer/project-race.mjs';
+import {createProjectRaceState,renderRaceWorkspace} from './race-workspace.mjs';
+const raceStates=new Map();
 import * as Store from './storage.mjs';
 import {cachedReference} from './reference-cache.mjs';
 import {analyze} from '../apps/trainer.mjs';
@@ -43,7 +46,7 @@ function renderProjects(env){
   if(!env.dataset)summary.append(btn('한섭 데이터 연결',env.openSettings));
   summary.append(row(...p.runners.map((x,i)=>btn((i+1)+'. '+(x.stages[0].data?.label??'주자 미선택'),()=>{selectedRunner=x.runnerPlanId;selectedStep=2;resetReference();draw()},x.runnerPlanId===selectedRunner?'primary':'')),p.runners.length<3?btn('주자 추가',async()=>{const n=P.addRunner(p);await save(P.upsert(collection,n));selectedRunner=n.runners.at(-1).runnerPlanId;selectedStep=2;resetReference();draw()}):null));
   root.append(summary);
-  const nav=E('div',null,'project-steps');P.STEPS.forEach((name,i)=>{const s=i===0?p.event:r.stages[i-1];const b=btn((i+1)+'. '+name+' · '+labels[s.status],()=>{selectedStep=i+1;draw()});b.setAttribute('aria-current',selectedStep===i+1?'step':'false');b.disabled=i>=13;nav.append(b)});root.append(nav);
+  const nav=E('div',null,'project-steps');P.STEPS.forEach((name,i)=>{const s=i===0?p.event:r.stages[i-1];const b=btn((i+1)+'. '+name+' · '+labels[s.status],()=>{selectedStep=i+1;draw()});b.setAttribute('aria-current',selectedStep===i+1?'step':'false');b.disabled=false;nav.append(b)});root.append(nav);
   const detail=panel(P.STEPS[selectedStep-1]);
   if(selectedStep===1){detail.append(field('대회',choice(eventChoices,p.event.data.eventId,async v=>{const e=env.events.find(e=>e.id===v);if(!confirm('대회 변경 시 후속 설계가 재검토 상태가 된다. 변경할까?')){draw();return}resetReference();await update(P.changeEvent(p,e,env.scheduleSource))})),note(p.event.data.condition??'조건 미확정'));root.append(detail);return}
   if(selectedStep===2){const v=r.stages[0];detail.append(note(v.data?'현재: '+v.data.label+' · '+labels[v.status]:'육성할 캐릭터의 의상/카드까지 선택.'));if(!ds)detail.append(note('한섭 데이터가 없어 선택 불가. 데이터 설정에서 연결.'),btn('데이터 설정',env.openSettings));else detail.append(pick(ds.records.filter(x=>x.kind==='character'&&x.availability!=='unreleased'),'육성마 이름 또는 ID',async x=>{resetReference();await update(P.setCharacter(p,r.runnerPlanId,x,ds));selectedStep=3;draw()}));if(p.runners.length>1)detail.append(btn('이 주자 삭제',async()=>{if(!confirm('선택한 주자 계획을 삭제할까?'))return;const n=P.removeRunner(p,r.runnerPlanId);await save(P.upsert(collection,n));selectedRunner=n.runners[0].runnerPlanId;resetReference();draw()}));root.append(detail);return}
@@ -51,6 +54,13 @@ function renderProjects(env){
   if(selectedStep>=5&&selectedStep<=7){root.append(renderB02({p,r,env,step:selectedStep,update,btn,table,next:n=>{selectedStep=n;draw()}}));return}
   if(selectedStep>=8&&selectedStep<=9){root.append(renderB03({p,r,env,step:selectedStep,update,btn,table,next:n=>{selectedStep=n;draw()}}));return}
   if(selectedStep>=10&&selectedStep<=13){root.append(renderB04({p,r,env,step:selectedStep,update,btn,table,next:n=>{selectedStep=n;draw()}}));return}
+  if(selectedStep===14){
+   detail.append(note('3명 모두 13단계에서 채택하면 실제 기록을 자동 연결. 연구값은 인증 성능이 아니며 전체 스킬을 임의로 누락하지 않는다.'));
+   try{const input=projectRaceInputs(p,env.dataset,env.config);detail.append(table(['채택 주자','각질','기록','전체 스킬'],input.runners.map(x=>[x.name,styleLabel[x.strategy],x.buildId,x.skillIds.length])));if(input.limitations.length){detail.append(E('p','계산 차단: '+input.limitations.join(' / '),'error'),note('검토 스킬 및 엔진 제한 보완 전에는 전체 완성마 결과를 산출하지 않는다.'));root.append(detail);return}
+    let entry=raceStates.get(p.projectId);if(!entry||entry.revision!==p.revision||entry.config!==env.config||entry.dataset!==env.dataset){entry?.state.worker?.terminate();entry={revision:p.revision,config:env.config,dataset:env.dataset,state:createProjectRaceState(input)};raceStates.set(p.projectId,entry)}
+    detail.append(renderRaceWorkspace({...env,event:input.event,projectState:entry.state}));
+   }catch(e){detail.append(E('p',e.message,'error'),btn('데이터 설정',env.openSettings))}root.append(detail);return
+  }
   if(selectedStep!==4){root.append(detail,note('B05 이후 개발 예정'));return}
   const ss=r.stages[2],goals=ss.data?.goals??[],byId=new Map(P.skillRecords(ds).map(x=>[x.id,x]));
   detail.append(note((r.stages[0].data?.label??'주자 미선택')+' / '+(styleLabel[r.stages[1].data?.strategy]??'각질 미선택')+' · '+labels[ss.status]),note('스킬 구간과 우선순위를 직접 확정. 외부표는 연구 후보이며 필수 스킬로 자동 확정하지 않는다.'));
