@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B06-4 factor and lineage proposal baseline; actual source validation open",
+  "stage": "B06-5 stat planning and 64 reviewed skills; real data validation open",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -30,7 +30,7 @@
     "B02 actual P03/browser tests remain; deck path candidates only, manual factor evidence",
     "B03 actual data/browser verification open; planned factors and user-stated existing values not automatic observations",
     "B04 observation/evaluation uses user input, no browser E2E or actual P03 verification",
-    "B05 all three accepted builds and matching J02 required; unsupported or >16 skills block entire run; persistent result saving pending"
+    "All three accepted builds and matching J02 required; unsupported or >64 skills block entire run"
   ],
   "trainerPlanningPR": 10,
   "trainerPlanningActions": [
@@ -123,12 +123,11 @@
   },
   "activeRoadmap": {
     "owner": "supermaster",
-    "current": "B06-4",
+    "current": "B06-5",
     "designAudit": "complete",
     "dataRuntimeGate": "open",
-    "next": "B06-5",
+    "next": "B06-6",
     "future": [
-      "B06-5",
       "B06-6",
       "B06-7",
       "B06-8"
@@ -189,7 +188,7 @@
       "roomMatchComparison": "implemented; actual observations unverified",
       "futurePlanning": "timeline and user-input budget; tentative dates",
       "limitations": [
-        "16 reviewed skills max",
+        "64 reviewed skills max",
         "strategy reports not in project persistent history",
         "no real race certification"
       ]
@@ -252,6 +251,17 @@
       "actualP03": false,
       "actualMappingQuality": false,
       "browserE2E": false
+    },
+    "b06_5": {
+      "earlyStatResearch": true,
+      "jointRetest": true,
+      "sharedMaxReviewedSkills": 64,
+      "actualSynthetic64Activations": true,
+      "newTests": 13,
+      "strategyRegression": 13,
+      "projectRegressionRerun": false,
+      "browserE2E": false,
+      "actualP03": false
     }
   }
 }
