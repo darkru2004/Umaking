@@ -4,6 +4,9 @@ import {renderB03} from './project-b03.mjs';
 import {renderB04} from './project-b04.mjs';
 import {projectRaceInputs} from '../optimizer/project-race.mjs';
 import {createProjectRaceState,renderRaceWorkspace} from './race-workspace.mjs';
+import {renderHistory,renderFuturePlan} from './project-b05.mjs';
+import {createProjectStrategyState,renderStrategyWorkspace} from './strategy-workspace.mjs';
+import {archiveBuild} from '../optimizer/training-observations.mjs';
 const raceStates=new Map();
 import * as Store from './storage.mjs';
 import {cachedReference} from './reference-cache.mjs';
@@ -55,10 +58,16 @@ function renderProjects(env){
   if(selectedStep>=8&&selectedStep<=9){root.append(renderB03({p,r,env,step:selectedStep,update,btn,table,next:n=>{selectedStep=n;draw()}}));return}
   if(selectedStep>=10&&selectedStep<=13){root.append(renderB04({p,r,env,step:selectedStep,update,btn,table,next:n=>{selectedStep=n;draw()}}));return}
   if(selectedStep===14){
+   detail.append(renderHistory(p,env,update,btn,table));
+   const future=E('details');future.append(E('summary','대회 준비 및 미래시 투자'),renderFuturePlan(p,env,btn,table));detail.append(future);
    detail.append(note('3명 모두 13단계에서 채택하면 실제 기록을 자동 연결. 연구값은 인증 성능이 아니며 전체 스킬을 임의로 누락하지 않는다.'));
    try{const input=projectRaceInputs(p,env.dataset,env.config);detail.append(table(['채택 주자','각질','기록','전체 스킬'],input.runners.map(x=>[x.name,styleLabel[x.strategy],x.buildId,x.skillIds.length])));if(input.limitations.length){detail.append(E('p','계산 차단: '+input.limitations.join(' / '),'error'),note('검토 스킬 및 엔진 제한 보완 전에는 전체 완성마 결과를 산출하지 않는다.'));root.append(detail);return}
-    let entry=raceStates.get(p.projectId);if(!entry||entry.revision!==p.revision||entry.config!==env.config||entry.dataset!==env.dataset){entry?.state.worker?.terminate();entry={revision:p.revision,config:env.config,dataset:env.dataset,state:createProjectRaceState(input)};raceStates.set(p.projectId,entry)}
-    detail.append(renderRaceWorkspace({...env,event:input.event,projectState:entry.state}));
+    let entry=raceStates.get(p.projectId);if(!entry||entry.revision!==p.revision||entry.config!==env.config||entry.dataset!==env.dataset){entry?.state.worker?.terminate();entry?.strategy?.worker?.terminate();entry={revision:p.revision,config:env.config,dataset:env.dataset,state:createProjectRaceState(input)};raceStates.set(p.projectId,entry)}
+    detail.append(renderRaceWorkspace({...env,event:input.event,projectState:entry.state,saveProjectRace:(out,label)=>update(P.saveSimulation(p,out,label,{config:env.config}))}));
+    const builds=p.runners.map(x=>archiveBuild(p,x,x.observations.mainTrainingAttempts.find(a=>a.attemptId===x.stages[11].data.attemptId)));
+    const candidates=[...new Map([...(env.archive?.builds??[]),...builds].map(b=>[b.id,b])).values()].filter(b=>b.server==='KR'&&b.skillsComplete&&b.datasetId===p.dataSnapshot.datasetId);
+    if(!entry.strategy)entry.strategy=createProjectStrategyState(input.event,builds);
+    const advanced=E('details');advanced.append(E('summary','복수 상대 편성 · 3인 조합 · 스탯 및 SP 개선 연구'),note('채택한 3명이 기본 비교군. 같은 데이터의 보관 후보를 추가 선택 가능. 실제 부족 스킬이나 스탯의 개선 방향을 기존 전략 API로 시험하며 자동 확정하지 않음.'),renderStrategyWorkspace({...env,event:input.event,archive:{...env.archive,builds:candidates},projectStrategyState:entry.strategy}));detail.append(advanced);
    }catch(e){detail.append(E('p',e.message,'error'),btn('데이터 설정',env.openSettings))}root.append(detail);return
   }
   if(selectedStep!==4){root.append(detail,note('B05 이후 개발 예정'));return}
