@@ -147,3 +147,5 @@
  body[data-page=data] main .panel input[type=file]{font-size:16px;width:100%;margin:8px 0}body[data-page=data] main .panel>button.primary{width:100%;min-height:46px}
 }
 @media(max-width:360px){.project-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.project-mobile-quick button{font-size:10px}.project-stage-actions{grid-template-columns:1fr 1fr}.project-stage-actions .primary{grid-column:1/-1}}
+
+.project-step-toggle{display:none}@media(max-width:899px){.project-mobile-steps .project-step-toggle{display:flex;align-items:center;width:100%;min-height:44px;border:0;padding:0;text-align:left;background:transparent;color:var(--accent);font-size:13px;font-weight:700}.project-step-toggle::before{content:'▸';margin-right:6px}.project-step-toggle[aria-expanded=true]::before{content:'▾'}.project-mobile-steps[data-expanded=false]>.project-steps{display:none}.project-mobile-steps[data-expanded=true]{padding-bottom:9px}}
