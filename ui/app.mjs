@@ -15,7 +15,7 @@ import {renderProjects} from './project-workspace.mjs';
 import {events,eventStatus,nextEvent,source as scheduleSource} from './event-schedule.mjs';
 import {skillCoverage} from '../apps/skill-coverage.mjs';
 import {compareArchivedPrediction,compareResearchSession} from '../records/compare.mjs';
-import {readDirectory,chooseDirectory} from './data-folder.mjs';
+import {readDirectory,readSelectedFiles,chooseDirectory} from './data-folder.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['미래시','◷'],['기록','▣'],['데이터 설정','⚙']];
 let projectEventId=null,trainingAdvanced=false,selectedEventId=nextEvent()?.id??events[0].id,eventSection='reference',eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
@@ -54,7 +54,10 @@ async function reloadFolder(request=false){
  if(folderBusy||!folderHandle)return;
  folderBusy=true;
  try{
-  const info=await readDirectory(folderHandle,{request});
+  const info=await readDirectory(folderHandle,{request});await applyBundle(info);
+ }finally{folderBusy=false}
+}
+async function applyBundle(info,{filePicker=false}={}){
   if(!storageOK)throw Error('저장소 오류 · 기존 데이터 유지');
   const entries={},ds={...datasets},tf={...trainerFiles},rf={...researchFiles};let nextReport=report;
   for(const [key,value] of Object.entries(info.loaded)){
@@ -71,20 +74,22 @@ async function reloadFolder(request=false){
   if((info.bundle.sourceSetSha256&&activeBundle?.sourceSetSha256!==info.bundle.sourceSetSha256)||(activeBundle?.outputSetSha256&&activeBundle.outputSetSha256!==info.bundle.outputSetSha256)){if(rf.config){entries['research-config:previous']=rf.config;rf.config=null;entries['research-config']=null;info.errors.push('원천 또는 정규화 결과 변경 · J02 재검토 필요. 기존 설정 별도 보존')}}
   if(info.external?.present)entries['external-reports']=info.external.reports;
   entries['active-data-bundle']=info.bundle;
+  if(filePicker)entries['data-folder']=null;
   await Store.setMany(entries);
+  if(filePicker)folderHandle=null;
   datasets=ds;trainerFiles=tf;researchFiles=rf;report=nextReport;activeBundle=info.bundle;
   if(info.external?.present)externalReports=info.external.reports;
   folderInfo={name:info.folder,loaded:Object.keys(info.loaded),missing:info.missing,errors:info.errors};
   status(info.errors.length?'데이터 묶음 연결 · 선택 자료 검토 필요':'데이터 묶음 검증 및 캐시 저장 완료',!!info.errors.length);
- }finally{folderBusy=false}
 }
 function folderPanel(){
- const p=panel('데이터 폴더 · 최초 1회 연결',note(folderInfo?'연결: '+folderInfo.name+' / '+folderInfo.loaded.join(', '):folderHandle?'저장된 폴더 · 권한 확인 필요':'정규화된 데이터가 있는 PC 폴더 지정. 권한 유지 시 다음 접속부터 자동 로딩.'));
- p.append(row(button('폴더 연결',async()=>{folderHandle=await chooseDirectory();await persist('data-folder',folderHandle);await reloadFolder(true);render()},'primary'),button('새로고침',async()=>{if(!folderHandle)throw Error('폴더 먼저 연결');await reloadFolder(true);render()}),button('연결 해제',async()=>{folderHandle=null;folderInfo=null;await Store.remove('data-folder');render()})));
+ const p=panel('데이터 폴더 · 최초 1회 연결',note(folderInfo?'연결: '+folderInfo.name+' / '+folderInfo.loaded.join(', '):folderHandle?'저장된 폴더 · 권한 확인 필요':'PC 폴더 또는 모바일 JSON 파일을 연결하면 이 기기에 저장.'));
+ if(typeof showDirectoryPicker==='function')p.append(row(button('폴더 연결',async()=>{folderHandle=await chooseDirectory();await persist('data-folder',folderHandle);await reloadFolder(true);render()},'primary'),button('새로고침',async()=>{if(!folderHandle)throw Error('폴더 먼저 연결');await reloadFolder(true);render()}),button('연결 해제',async()=>{folderHandle=null;folderInfo=null;await Store.remove('data-folder');render()})));
+ const picker=E('input');picker.type='file';picker.accept='.json,application/json';picker.multiple=true;picker.setAttribute('aria-label','정규화 데이터 JSON 여러 파일 선택');const fileStatus=note('PC에서 생성한 data-bundle.json 및 KR·JP 데이터/육성 4개, training-extra.json을 같은 폴더에 둔 뒤 6개를 함께 선택. 선택 파일은 서버에 전송하지 않음.');const apply=button('선택 파일 검증·저장',async()=>{if(folderBusy)throw Error('데이터 처리 중');if(!picker.files?.length)throw Error('파일부터 선택해');folderBusy=true;try{await applyBundle(await readSelectedFiles(picker.files),{filePicker:true});render()}finally{folderBusy=false}},'primary');p.append(E('h3','모바일 · 파일 연결'),fileStatus,picker,apply);
  if(activeBundle){p.append(note('기준일 '+activeBundle.asOf+' · '+(activeBundle.verifiedBundle?'23개 원천 지문 및 출력 파일 확인':'구형 묶음 · 기준일/ID 일치만 확인')+' · 공식 패치 미인증'),table(['스킬','육성마','서포트','코스','대회'],[[...['skill','character','support','course','event'].map(k=>activeBundle.counts[k])]]),table(['분류','출처상 실장','미확인','미실장'],Object.entries(activeBundle.byKind??{}).map(([k,v])=>[({skill:'스킬',character:'육성마',support:'서포트'})[k],v.released,v.unknown,v.unreleased])));}
  if(folderInfo?.missing?.length)p.append(note('없는 선택 파일: '+folderInfo.missing.join(', ')));
  if(folderInfo?.errors?.length)p.append(E('p',folderInfo.errors.join(' / '),'error'));
- p.append(note('PC에서 최초 실행: python tools/ingest/prepare_online.py C:/UmakingData · 이후 이 폴더 1회 연결. 한국 마신표 변환 JSON은 external 하위 폴더에 두면 자동 읽기. 원천 외부 전송 없음.'));
+ p.append(note('원천 준비는 아직 PC 필요. PC에서 최초 실행: python tools/ingest/prepare_online.py C:/UmakingData · 이후 이 폴더 1회 연결. 한국 마신표 변환 JSON은 external 하위 폴더에 두면 자동 읽기. 원천 외부 전송 없음.'));
  return p;
 }
 
@@ -300,7 +305,7 @@ function renderVisualTools(){
 
 function renderTraining(){
  main.append(toggle([['project','육성 프로젝트'],['advanced','고급 연구 도구']],trainingAdvanced?'advanced':'project',v=>{trainingAdvanced=v==='advanced';render()}));
- if(!trainingAdvanced){main.append(renderProjects({events,nextEvent,scheduleSource,initialEventId:projectEventId,dataset:datasets.KR,config:researchFiles.config,archive,catalog:publicCatalogs.KR,training:trainerFiles.training,extra:trainerFiles.extra,externalReports,download,status,addBuild:async b=>{const old=archive.builds.find(x=>x.id===b.id);if(old){if(JSON.stringify(old)!==JSON.stringify(b))throw Error('동일 기록 ID 충돌');status('이미 기록됨');return}const next=M.changeArchive(archive,schema,'builds',b);if(!await persist('archive',next))throw Error('개인 기록 저장 실패');archive=next;status('개인 육성마 기록 추가 완료')},openSettings:()=>go('데이터 설정')}));return}
+ if(!trainingAdvanced){main.append(renderProjects({events,nextEvent,scheduleSource,initialEventId:projectEventId,dataset:datasets.KR,config:researchFiles.config,archive,catalog:publicCatalogs.KR,training:trainerFiles.training,extra:trainerFiles.extra,externalReports,download,status,addBuild:async b=>{const old=archive.builds.find(x=>x.id===b.id);if(old){if(JSON.stringify(old)!==JSON.stringify(b))throw Error('동일 기록 ID 충돌');status('이미 기록됨');return}const next=M.changeArchive(archive,schema,'builds',b);if(!await persist('archive',next))throw Error('개인 기록 저장 실패');archive=next;status('개인 육성마 기록 추가 완료')},openSettings:()=>go('데이터 설정')}));projectEventId=null;return}
  main.append(renderRecommendations(recommendEnv()));
  main.append(panel('육성 준비',note('도감에서 육성마·서포트를 검색하고, 마신표에서 SP 효율 후보를 확인한 뒤 대회 전략 연구실에서 내 편성을 평가한다. 신규 추천 API 연동 대기.'),row(button('육성마·서포트 도감',()=>go('도감')),button('스킬 효율표',()=>go('계산실')),button('자동 편성 연구',()=>{eventWorkspace='strategy';go('대회')}))));
  renderVisualTools();
@@ -351,7 +356,7 @@ function renderEvents(){
 function renderFuture(){
  main.append(panel('향후 대회 일정',table(['일정','대회','조건'],events.filter(e=>eventStatus(e)==='예정').map(e=>[e.dateLabel,button(e.label,()=>selectEvent(e.id)),e.condition])),scheduleLink()),panel('가챠·육성 투자 연구',note('한섭 예정 자료와 일섭 미래시를 구분. 미확정 일정·실장 정보는 확정하지 않음.'),row(button('미래시 타임라인 연구',()=>{plannerAction='P14.timeline';trainingAdvanced=true;go('육성')}),button('투자 예산 연구',()=>{plannerAction='P14.budget';trainingAdvanced=true;go('육성')}))));
 }
-function render(){nav.replaceChildren();for(const [t,i] of tabs){const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');nav.append(b)}main.replaceChildren(E('h2',active));({홈:renderHome,대회:renderEvents,미래시:renderFuture,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords,'데이터 설정':()=>{main.append(catalogPanel(),folderPanel());main.append(panel('고급 데이터 가져오기',upload('P03 정규화 데이터',async x=>{if(activeBundle)throw Error('연결된 데이터 묶음 보호: 전체 폴더를 갱신해야 함');const ds=M.assertDataset(x);datasets[ds.server]=ds;await persist('dataset:'+ds.server,ds)}),upload('J02 연구 설정',async x=>{if(x?.purpose!=='benchmark'||x.patchId!==null||x.server!=='KR')throw Error('연구 설정만 허용');researchFiles.config=x;await persist('research-config',x)})))}}[active])()}
+function render(){document.body.dataset.page=active==='육성'?'training':active==='데이터 설정'?'data':'other';nav.replaceChildren();const primaryMobile=new Set(['홈','대회','육성','기록','데이터 설정']),moreItems=E('div',null,'mobile-more-items');moreItems.hidden=true;for(const [t,i] of tabs){const make=()=>{const b=button('',()=>go(t));b.append(E('span',i),E('span',t));b.setAttribute('aria-current',t===active?'page':'false');return b};const b=make();b.classList.add(primaryMobile.has(t)?'mobile-main-tab':'desktop-extra-tab');nav.append(b);if(!primaryMobile.has(t))moreItems.append(make())}const more=button('',()=>{moreItems.hidden=!moreItems.hidden;more.setAttribute('aria-expanded',String(!moreItems.hidden))});more.classList.add('mobile-more-toggle');more.append(E('span','⋯'),E('span','더보기'));more.setAttribute('aria-expanded','false');if(!primaryMobile.has(active))more.setAttribute('aria-current','page');nav.append(more,moreItems);main.replaceChildren(E('h2',active,'page-title'));({홈:renderHome,대회:renderEvents,미래시:renderFuture,도감:renderDex,계산실:renderResearch,육성:renderTraining,기록:renderRecords,'데이터 설정':()=>{main.append(catalogPanel(),folderPanel());main.append(panel('고급 데이터 가져오기',upload('P03 정규화 데이터',async x=>{if(activeBundle)throw Error('연결된 데이터 묶음 보호: 전체 폴더를 갱신해야 함');const ds=M.assertDataset(x);datasets[ds.server]=ds;await persist('dataset:'+ds.server,ds)}),upload('J02 연구 설정',async x=>{if(x?.purpose!=='benchmark'||x.patchId!==null||x.server!=='KR')throw Error('연구 설정만 허용');researchFiles.config=x;await persist('research-config',x)})))}}[active])()}
 async function init(){
  try{const response=await fetch(new URL('../records/archive.schema.json',import.meta.url));if(!response.ok)throw Error('기록 스키마 로드 실패');schema=await response.json()}catch(e){status(e.message,true);return}
  try{const old=await Store.get('archive');archive=old?importArchive(JSON.stringify(old),schema):M.freshArchive();for(const server of ['KR','JP']){const d=await Store.get('dataset:'+server);if(d)datasets[server]=M.assertDataset(d)}const r=await Store.get('report');if(r)report=M.assertReport(r);for(const key of ['training','jpTraining','extra']){const v=await Store.get('training:'+key);if(v)trainerFiles[key]=v}activeBundle=await Store.get('active-data-bundle');researchFiles.config=await Store.get('research-config');folderHandle=await Store.get('data-folder');const ext=await Store.get('external-reports');if(Array.isArray(ext))externalReports=ext.map(validateExternal);status('로컬 저장 준비 완료 · 연구용');if(folderHandle){try{await reloadFolder(false)}catch(e){status('기존 캐시 사용 · '+e.message,true)}}}catch(e){storageOK=false;archive=archive??M.freshArchive();status('저장소 확인 필요: '+e.message+' · 기존 데이터 자동 덮어쓰기 금지',true)}

@@ -289,6 +289,23 @@
       "actualP03": false,
       "actualUserBuilds": false,
       "browserE2E": false
+    },
+    "b06_6m": {
+      "mobilePriority": true,
+      "uidImportResearch": "deferred",
+      "primaryNav": true,
+      "collapsibleStageIndex": true,
+      "factorQuickNav": true,
+      "skillTabs": true,
+      "mobileCards": true,
+      "pedigreeSingleSlot": true,
+      "factorRecordQuickInput": true,
+      "selectedFilesImport": true,
+      "atomicBundleValidationReused": true,
+      "syntaxChecks": 7,
+      "adapterSyntheticPassed": 6,
+      "actualMobileBrowser": false,
+      "actualP03": false
     }
   }
 }
