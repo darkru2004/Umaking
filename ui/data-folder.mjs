@@ -53,4 +53,18 @@ async function readDirectory(dir,{request=false}={}){
  const ext=await readExternalDirectory(dir);errors.push(...ext.errors);return {loaded,missing,errors,folder:dir.name,external:ext,bundle,manifest};
 }
 async function chooseDirectory(){if(typeof showDirectoryPicker!=='function')throw Error('Chrome/Edge PC에서 폴더 연결을 지원함');return showDirectoryPicker({mode:'read',id:'umaking-private-data'})}
-export {readDirectory,chooseDirectory,validateBundle};
+
+/** Mobile and desktop file picker adapter. Reuses exactly the directory validation path. */
+async function readSelectedFiles(selected){
+ const names=new Map(),external=new Map(),known=new Set([...Object.keys(files),'data-bundle.json']);
+ for(const f of Array.from(selected??[])){
+  const name=f.name;if(known.has(name)){if(names.has(name))throw Error('중복 파일: '+name);names.set(name,f)}
+  else if(/^(kr-emu-|utools-).+\.json$/.test(name)&&name!=='utools-summary.json'){if(external.has(name))throw Error('중복 외부 파일: '+name);external.set(name,f)}
+ }
+ if(!names.size)throw Error('정규화 JSON 파일을 선택해');
+ const missing=()=>Object.assign(new Error('파일 없음'),{name:'NotFoundError'});
+ const handle=f=>({kind:'file',getFile:async()=>f});
+ const dir={name:'선택한 JSON 파일',queryPermission:async()=> 'granted',getFileHandle:async name=>{if(!names.has(name))throw missing();return handle(names.get(name))},getDirectoryHandle:async name=>{if(name!=='external'||!external.size)throw missing();return {async *entries(){for(const [n,f] of external)yield [n,handle(f)]}}}};
+ return readDirectory(dir);
+}
+export {readDirectory,readSelectedFiles,chooseDirectory,validateBundle};
