@@ -25,7 +25,7 @@ let selectedProject=null,selectedRunner=null,selectedStep=2,collection=null,load
 function table(h,rows){const t=E('table',null,'project-data-table'),th=E('tr'),b=E('tbody');h.forEach(x=>{const cell=E('th',x);cell.scope='col';th.append(cell)});t.append(add(E('thead'),th));rows.forEach(x=>{const tr=E('tr');x.forEach((v,i)=>{const td=add(E('td'),v instanceof Node?v:E('span',v??'—'));td.dataset.label=h[i]??'';tr.append(td)});b.append(tr)});t.append(b);const wrap=add(E('div',null,'scroll project-table-scroll'),t);if(h.length<=8)wrap.classList.add('project-mobile-cards');return wrap}
 async function load(){if(collection)return collection;if(!pendingLoad)pendingLoad=Store.get(KEY).then(x=>{collection=x?P.validateCollection(x):P.emptyCollection();if(!selectedProject&&collection.projects.length){const last=[...collection.projects].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];selectedProject=last.projectId;selectedRunner=last.runners[0].runnerPlanId;selectedStep=workflowProgress(last,last.runners[0]).next}return collection}).catch(e=>{loadError=e.message;throw e}).finally(()=>{pendingLoad=null});return pendingLoad}
 function renderProjects(env){
- const root=E('div',null,'training-project-workspace project-shell');let localError='',skillPane='candidates';
+ const root=E('div',null,'training-project-workspace project-shell');let localError='',skillPane='candidates',requestedEvent=env.initialEventId??null;
  function draw(){if(!root.isConnected&&collection&&root.childNodes.length) return;const scroll=window.scrollY;root.replaceChildren();render();window.scrollTo(0,scroll)}
  function jump(n){selectedStep=n;draw();root.querySelector('.project-stage-title')?.scrollIntoView({block:'start'});}
  function displayError(message){localError=message;const box=root.querySelector('.project-error');if(box){box.hidden=!message;box.textContent=message;if(message)box.scrollIntoView({block:'nearest'})}}
@@ -40,6 +40,7 @@ function renderProjects(env){
  function render(){
   const error=E('p',localError||loadError||'','error project-error');error.hidden=!(localError||loadError);error.setAttribute('role','alert');root.append(error);
   if(!collection){root.append(panel('육성 프로젝트',note(loadError?'저장 데이터 오류. 자동 덮어쓰기 금지.':'보관함 불러오는 중'),btn('다시 불러오기',async()=>{loadError=null;await load();draw()})));return}
+  if(requestedEvent){const matching=collection.projects.filter(p=>p.event.data.eventId===requestedEvent).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];if(matching?.projectId!==selectedProject){selectedProject=matching?.projectId??null;selectedRunner=matching?.runners[0]?.runnerPlanId??null;selectedStep=matching?workflowProgress(matching,matching.runners[0]).next:2;resetReference()}requestedEvent=null}
   const eventChoices=env.events.map(e=>[e.id,e.dateLabel+' · '+e.label]),initial=env.initialEventId??env.nextEvent()?.id??env.events[0].id;
   const create=select(eventChoices,initial),projects=collection.projects;
   const head=panel('육성 프로젝트 보관함',note('대회별로 주자 1~3명. 모든 확정 결과를 기기 안에 저장한다.'),row(field('새 프로젝트 대회',create),btn('새 프로젝트 만들기',async()=>{const event=env.events.find(e=>e.id===create.value);const p=P.newProject(event,env.scheduleSource,env.dataset);await save(P.upsert(collection,p));selectedProject=p.projectId;selectedRunner=p.runners[0].runnerPlanId;selectedStep=2;resetReference();draw()},'primary')));
