@@ -4,7 +4,7 @@
  */
 @media (min-width:600px) and (max-width:899px),
        (min-width:520px) and (max-width:599px) and (min-height:720px) and (any-pointer:coarse),
-       (min-width:900px) and (max-width:1399px) and (min-height:500px) and (any-pointer:coarse) {
+       (min-width:900px) and (max-width:1699px) and (min-height:500px) and (any-pointer:coarse) {
  :root{--mobile-nav-h:64px;--tablet-gutter:14px;--tablet-rail:76px}
  body{padding:0 env(safe-area-inset-right) calc(var(--mobile-nav-h) + 12px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
  header.top,main,.notice{width:100%;max-width:none;padding-inline:var(--tablet-gutter)}
@@ -94,7 +94,7 @@
  .project-job-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 /* Compact side rail in landscape, freeing vertical room while keeping all eight destinations. */
-@media (orientation:landscape) and (min-width:900px) and (max-width:1399px) and (min-height:500px) and (any-pointer:coarse){
+@media (orientation:landscape) and (min-width:900px) and (max-width:1699px) and (min-height:500px) and (any-pointer:coarse){
  :root{--mobile-nav-h:0px}
  body{padding:0 env(safe-area-inset-right) calc(12px + env(safe-area-inset-bottom)) calc(var(--tablet-rail) + env(safe-area-inset-left))}
  nav{top:0;bottom:0;left:0;right:auto;width:calc(var(--tablet-rail) + env(safe-area-inset-left));height:100dvh;flex-direction:column;justify-content:flex-start;gap:4px;overflow:auto;border:0;border-right:1px solid var(--line);padding:9px 5px calc(9px + env(safe-area-inset-bottom)) calc(5px + env(safe-area-inset-left))}
@@ -104,7 +104,7 @@
  .project-shell .project-content .picker-list{max-height:44dvh}.project-content .project-mobile-cards{max-height:58dvh}
 }
 /* Only introduce the second rail when there is enough landscape space left for the editor. */
-@media (orientation:landscape) and (min-width:1100px) and (max-width:1399px) and (min-height:500px) and (any-pointer:coarse){
+@media (orientation:landscape) and (min-width:1100px) and (max-width:1699px) and (min-height:500px) and (any-pointer:coarse){
  .project-layout{grid-template-columns:166px minmax(0,1fr)}
  .project-mobile-steps{position:sticky;top:8px;max-height:calc(100dvh - 16px);overflow:auto;padding:9px}
  .project-mobile-steps .project-step-toggle{display:none}
