@@ -1,0 +1,113 @@
+/* B06-6T: adaptive compact tablet workspace.
+ * CSS viewport width, height and touch capabilities, not device model or UA.
+ * No navigation or form rebuild on resize/rotation. Phones and mouse-first desktop remain unchanged.
+ */
+@media (min-width:600px) and (max-width:899px),
+       (min-width:520px) and (max-width:599px) and (min-height:720px) and (any-pointer:coarse),
+       (min-width:900px) and (max-width:1699px) and (min-height:500px) and (any-pointer:coarse) {
+ :root{--mobile-nav-h:64px;--tablet-gutter:14px;--tablet-rail:76px}
+ body{padding:0 env(safe-area-inset-right) calc(var(--mobile-nav-h) + 12px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+ header.top,main,.notice{width:100%;max-width:none;padding-inline:var(--tablet-gutter)}
+ header.top{padding-block:9px}header.top h1{font-size:23px}.brand-icon{width:42px;height:42px}.brand{gap:9px}
+ .notice{padding-block:5px;min-height:0;font-size:12px}main{padding-block:9px}.page-title{font-size:22px;margin:0 0 9px}
+ body[data-page=training] .page-title{display:none}body[data-page=training] main>.tabs{margin-bottom:9px}
+ nav{top:auto;bottom:0;left:0;right:0;width:auto;height:calc(var(--mobile-nav-h) + env(safe-area-inset-bottom));flex-direction:row;align-items:stretch;justify-content:space-between;gap:3px;padding:4px 8px calc(4px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);overflow:visible}
+ nav::before{display:none}nav>.mobile-main-tab,nav>.desktop-extra-tab{display:grid;flex:1 1 0;min-width:0;width:auto;max-width:none;min-height:48px;gap:2px;font-size:12px;text-align:center;padding:4px}
+ nav>.mobile-main-tab span:first-child,nav>.desktop-extra-tab span:first-child{font-size:21px;width:auto}
+ nav>.mobile-more-toggle,nav>.mobile-more-items,nav>.mobile-more-items:not([hidden]){display:none}
+ main button,main input:not([type=checkbox]):not([type=radio]),main select,main textarea{min-height:44px}
+ main input:not([type=checkbox]):not([type=radio]),main select,main textarea{font-size:16px}
+ main button{white-space:normal}main input[type=checkbox],main input[type=radio]{width:22px;height:22px;min-width:22px;accent-color:var(--accent);margin:4px;vertical-align:middle}
+ main label:has(>input[type=checkbox]),main label:has(>input[type=radio]){display:flex;align-items:center;min-height:44px;gap:5px}
+ .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+ .formgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+ .panel{padding:14px}.project-shell,.project-layout,.project-content,.training-project-workspace{gap:10px;min-width:0}
+ .project-shell .panel{padding:13px;min-width:0}.project-shell .panel h3{font-size:16px;overflow-wrap:anywhere}.project-shell .panel p{overflow-wrap:anywhere}
+ .project-overview{padding:12px}.project-headline{gap:8px;margin-bottom:8px}.project-headline h2{font-size:21px}.project-connectivity{justify-content:flex-start}.project-connectivity .muted{display:none}
+ .project-roster{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.project-roster .project-runner{padding:10px;min-height:80px;gap:5px}.project-runner strong{font-size:15px}.project-runner-meta{font-size:12px}.project-runner-top{flex-wrap:wrap}.project-runner-top .project-status{font-size:11px;white-space:normal}
+ .project-manager{padding:4px 12px}.project-manager>summary{display:flex;align-items:center;min-height:44px;font-size:14px}
+ .project-layout{grid-template-columns:minmax(0,1fr)}
+ .project-mobile-steps{display:block;min-width:0;background:var(--project-subtle);border:1px solid var(--line);border-radius:9px;padding:0 11px}
+ .project-mobile-steps .project-step-toggle{display:flex;align-items:center;width:100%;min-height:44px;background:transparent;border:0;color:var(--accent);font-size:14px;font-weight:700;text-align:left;padding:0}
+ .project-step-toggle::before{content:'▸';margin-right:8px}.project-step-toggle[aria-expanded=true]::before{content:'▾'}
+ .project-mobile-steps[data-expanded=false]>.project-steps{display:none}.project-mobile-steps[data-expanded=true]{padding-bottom:9px}
+ .project-shell .project-steps{display:grid;position:static;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;border:0;max-height:none;overflow:visible;gap:6px}
+ .project-nav-heading{grid-column:1/-1}.project-step-group{align-content:start}
+ .project-step-group .project-step{grid-template-columns:20px minmax(0,1fr);gap:3px;min-height:44px;font-size:13px}.project-step .project-status{grid-column:2;justify-self:start;font-size:10px}
+ .project-content{container:uma-tablet / inline-size}
+ .project-content .project-stage-title{position:static;box-shadow:none;padding:11px;gap:8px}.project-stage-title h2{font-size:21px}
+ .project-stage-actions{display:flex;width:auto;gap:6px}.project-stage-actions button{min-height:44px;font-size:13px;padding:7px 12px}
+ .project-mobile-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.project-mobile-quick button{min-height:44px;font-size:13px;padding:6px}
+ .project-mobile-quick button[aria-current=step]{background:#305f4a;border-color:var(--gold);color:var(--gold)}
+ .project-shell .project-content .race-field{min-width:0;flex:1 1 135px}.project-shell .race-field>span{font-size:13px;overflow-wrap:anywhere}
+ .project-shell .project-content .row>select,.project-shell .project-content .row>input:not([type=checkbox]){min-width:0;flex:1 1 125px}
+ .project-shell .project-content details>summary{min-height:44px;align-content:center;font-size:14px}
+ .project-shell .project-content .picker-list{max-height:320px;overscroll-behavior:contain}
+ .project-shell .picker-list .row{padding:6px 0}.project-shell .picker-list .row>span{flex:1 1 130px;overflow-wrap:anywhere}
+ .project-skill-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.project-skill-metrics>div{padding:8px}.project-skill-metrics strong{font-size:21px}.project-skill-metrics .muted{font-size:12px}
+ .project-skill-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.project-skill-switch button[aria-pressed=true]{background:#305f4a;color:var(--gold);border-color:var(--gold)}
+ .project-content .project-skill-grid{grid-template-columns:minmax(0,1fr)}
+ .project-content .project-skill-grid[data-pane=candidates]>.project-skill-column:nth-child(2),.project-content .project-skill-grid[data-pane=goals]>.project-skill-column:first-child{display:none}
+ .project-content .project-mobile-cards{max-height:56dvh;overflow:auto;overscroll-behavior:contain;border:0}
+ .project-mobile-cards .project-data-table{display:block;min-width:0!important;width:100%}
+ .project-mobile-cards .project-data-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .project-mobile-cards .project-data-table tbody{display:grid;gap:7px}
+ .project-mobile-cards .project-data-table tr{display:grid;gap:4px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--project-subtle)}
+ .project-mobile-cards .project-data-table td{display:grid;grid-template-columns:minmax(60px,28%) minmax(0,1fr);gap:6px;padding:3px!important;border:0;font-size:13px;align-items:start}
+ .project-mobile-cards .project-data-table td::before{content:attr(data-label);font-size:11px;color:var(--muted);padding-top:2px}
+ .project-mobile-cards .project-data-table td:first-child{font-weight:750;color:var(--accent)}.project-mobile-cards .project-data-table td>button{justify-self:start}.project-mobile-cards .project-data-table td>input[type=checkbox]{margin:0}
+ .project-deck-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .project-slot-nav,.project-job-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+ .project-slot-nav button[aria-pressed=true]{background:#305f4a;color:var(--gold);border-color:var(--gold)}
+ .project-pedigree-grid{grid-template-columns:minmax(0,1fr)}.project-pedigree-grid>.project-pedigree-card{grid-column:1}.project-pedigree-grid>.project-pedigree-card[data-active=false]{display:none}
+ .project-target-factor-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.project-target-factor-quick button{text-align:left;font-size:13px}
+ .project-savebar{position:sticky;bottom:calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 3px);z-index:5;display:grid;grid-template-columns:1fr 1fr;padding:7px;margin:10px -4px -4px;background:#14221d;box-shadow:0 -3px 15px #101b18a0;border:1px solid var(--line);border-radius:9px}.project-savebar button{width:100%;min-height:44px}
+ .project-shell .project-error:not([hidden]){position:sticky;top:0;z-index:7;background:#49332d;padding:9px;border-radius:8px;color:#ffcfb6}
+ .project-shell .project-content .project-factor-picked>.row>select{flex:0 0 80px!important}
+ body[data-page=data] main .panel input[type=file]{width:100%;margin:8px 0}
+}
+/* Use the available editor width, not the full screen including both navigation rails. */
+@container uma-tablet (min-width:620px){
+ .project-factor-goals{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .project-slot-nav{display:none}
+ .project-pedigree-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .project-pedigree-grid>.project-pedigree-card[data-active]{display:block;grid-column:auto}
+ .project-pedigree-grid>.project-pedigree-card[data-slot="GP_L1"],.project-pedigree-grid>.project-pedigree-card[data-slot="GP_R1"],.project-pedigree-grid>.project-pedigree-card[data-slot="P_L"]{grid-column:1}
+ .project-pedigree-grid>.project-pedigree-card[data-slot="GP_L2"],.project-pedigree-grid>.project-pedigree-card[data-slot="GP_R2"],.project-pedigree-grid>.project-pedigree-card[data-slot="P_R"]{grid-column:2}
+ .project-target-factor-quick{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container uma-tablet (min-width:690px){
+ .project-skill-switch{display:none}
+ .project-content .project-skill-grid[data-pane]{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:10px}
+ .project-content .project-skill-grid[data-pane]>.project-skill-column:nth-child(n){display:flex}
+ /* Keep skill columns as compact vertical cards; restore wide non-skill comparisons. */
+ .project-content .project-mobile-cards:not(.project-skill-column *){border:1px solid var(--line)}
+ .project-mobile-cards:not(.project-skill-column *) .project-data-table{display:table;min-width:0!important}
+ .project-mobile-cards:not(.project-skill-column *) .project-data-table thead{position:static;width:auto;height:auto;overflow:visible;clip-path:none;display:table-header-group}
+ .project-mobile-cards:not(.project-skill-column *) .project-data-table tbody{display:table-row-group}
+ .project-mobile-cards:not(.project-skill-column *) .project-data-table tr{display:table-row;border:0;padding:0;background:transparent}
+ .project-mobile-cards:not(.project-skill-column *) .project-data-table td{display:table-cell;border-bottom:1px solid var(--line);padding:8px 6px!important}
+ .project-mobile-cards:not(.project-skill-column *) .project-data-table td::before{content:none}
+}
+@container uma-tablet (min-width:740px){
+ .project-deck-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .project-job-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Compact side rail in landscape, freeing vertical room while keeping all eight destinations. */
+@media (orientation:landscape) and (min-width:900px) and (max-width:1699px) and (min-height:500px) and (any-pointer:coarse){
+ :root{--mobile-nav-h:0px}
+ body{padding:0 env(safe-area-inset-right) calc(12px + env(safe-area-inset-bottom)) calc(var(--tablet-rail) + env(safe-area-inset-left))}
+ nav{top:0;bottom:0;left:0;right:auto;width:calc(var(--tablet-rail) + env(safe-area-inset-left));height:100dvh;flex-direction:column;justify-content:flex-start;gap:4px;overflow:auto;border:0;border-right:1px solid var(--line);padding:9px 5px calc(9px + env(safe-area-inset-bottom)) calc(5px + env(safe-area-inset-left))}
+ nav>.mobile-main-tab,nav>.desktop-extra-tab{flex:0 0 auto;width:100%;min-height:49px;font-size:11px;padding:5px 2px;gap:2px}
+ header.top{padding-block:6px}.brand-icon{width:36px;height:36px}.project-overview{padding:10px}
+ .project-roster .project-runner{min-height:64px;padding:8px}.project-headline{margin-bottom:6px}
+ .project-shell .project-content .picker-list{max-height:44dvh}.project-content .project-mobile-cards{max-height:58dvh}
+}
+/* Only introduce the second rail when there is enough landscape space left for the editor. */
+@media (orientation:landscape) and (min-width:1100px) and (max-width:1699px) and (min-height:500px) and (any-pointer:coarse){
+ .project-layout{grid-template-columns:166px minmax(0,1fr)}
+ .project-mobile-steps{position:sticky;top:8px;max-height:calc(100dvh - 16px);overflow:auto;padding:9px}
+ .project-mobile-steps .project-step-toggle{display:none}
+ .project-mobile-steps[data-expanded=false]>.project-steps,.project-mobile-steps[data-expanded=true]>.project-steps{display:flex;flex-direction:column;gap:5px}
+ .project-shell .project-steps{display:flex;flex-direction:column}.project-step-group .project-step{min-height:44px}
+}

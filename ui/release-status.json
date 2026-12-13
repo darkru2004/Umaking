@@ -306,6 +306,20 @@
       "adapterSyntheticPassed": 6,
       "actualMobileBrowser": false,
       "actualP03": false
+    },
+    "b06_6t": {
+      "adaptiveTabletCSS": true,
+      "viewportAndTouchDetection": true,
+      "portraitBottomNav": true,
+      "landscapeCompactRail": true,
+      "contentWidthResponsive": true,
+      "rotationWithoutDOMRebuild": true,
+      "touchTargets44": true,
+      "viewportFixturePassed": 10,
+      "rotationFixturePassed": 1,
+      "actualFullBrowser": false,
+      "actualTabletDevice": false,
+      "actualP03": false
     }
   }
 }
