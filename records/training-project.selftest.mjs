@@ -27,4 +27,13 @@ check('ambiguous disjunction unknown',P.skillPhaseHint({...skill,payload:{candid
 check('mixed groups multiple',P.skillPhaseHint({...skill,payload:{candidate:{condition_groups:[{condition:'phase==1'},{condition:'phase==2'}]}}})==='multiple');
 reject('self prerequisite blocked',()=>P.makeGoal(skill,{tier:'required',phase:'late',reason:'fixture',prerequisites:['skill:1']}));
 const bad=JSON.parse(JSON.stringify(p));bad.runners[0].stages[2].data.goals[0].phase='unknown';reject('restored invalid confirmed goal blocked',()=>P.validateProject(bad));
+const many=Array.from({length:100},(_,i)=>({...skill,id:'skill:'+(100+i),name:'계획 후보 '+i,availability:'unknown',payload:{candidate:{cost:100}}})),largeDS={...ds,records:[...ds.records,...many]};
+const plans=many.map((x,i)=>P.makeGoal(x,{tier:i===0?'required':'recommended',phase:i===0?'middle':'unknown',reason:'fixture'}));
+reject('strict confirmation still blocks unknown required',()=>P.setGoals(p,'r1',plans,largeDS,{confirm:true,now:time}));
+const planned=P.setGoals(p,'r1',plans,largeDS,{confirm:true,acceptUnverified:true,now:time});
+check('100 candidate planning confirmation',planned.runners[0].stages[2].status==='confirmed'&&planned.runners[0].stages[2].data.goals.length===100);
+check('planning acceptance does not certify actual availability',planned.runners[0].stages[2].data.goals.every(g=>g.availability==='unknown'&&g.evidence.planningAccepted===true&&g.evidence.availabilityReviewed!==true));
+check('confirmed draft survives restore',P.validateProject(JSON.parse(JSON.stringify(planned))).runners[0].stages[2].status==='confirmed');
+reject('planning acceptance cannot override explicit unreleased',()=>P.setGoals(p,'r1',plans,{...largeDS,records:largeDS.records.map(r=>r.id===many[0].id?{...r,availability:'unreleased'}:r)},{confirm:true,acceptUnverified:true,now:time}));
+reject('planning acceptance cannot override condition conflict',()=>P.setGoals(p,'r1',plans,{...largeDS,records:largeDS.records.map(r=>r.id===many[0].id?{...r,payload:{...r.payload,conditionConflict:true}}:r)},{confirm:true,acceptUnverified:true,now:time}));
 console.log(JSON.stringify({passed:tests.length,tests}));

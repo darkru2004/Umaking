@@ -20,7 +20,8 @@ function newProject(e,source,ds,{projectId=uid(),runnerId=uid(),now=clock()}={})
 function validStage(s){return s&&STATUSES.includes(s.status)&&Number.isInteger(s.revision)&&s.revision>=0&&(s.updatedAt===null||date(s.updatedAt))&&(s.data===null||typeof s.data==='object'&&!Array.isArray(s.data))&&(s.status!=='confirmed'||s.data!==null)}
 // Unverified auto-generated non-essential goals may remain research candidates in a confirmed plan.
 // Required goals still require explicit availability/phase review; no skill is marked acquired.
-const reviewGoal=g=>g.availability!=='unreleased'&&!g.conditionConflict&&((g.phase!=='unknown'&&(g.availability==='released'||g.evidence?.availabilityReviewed===true))||(g.tier!=='required'&&g.evidence?.planningCandidate===true));
+const hardGoalBlock=g=>g.availability==='unreleased'||g.conditionConflict===true;
+const reviewGoal=g=>!hardGoalBlock(g)&&((g.phase!=='unknown'&&(g.availability==='released'||g.evidence?.availabilityReviewed===true))||(g.tier!=='required'&&g.evidence?.planningCandidate===true)||g.evidence?.planningAccepted===true);
 function validateGoal(g){ok(g&&/^skill:[1-9]\d*$/.test(g.skillId??'')&&str(g.label)&&TIERS.includes(g.tier)&&PHASES.includes(g.phase)&&str(g.reason)&&['user','external-research'].includes(g.origin)&&['released','unknown','unreleased'].includes(g.availability)&&(g.sp===null||Number.isSafeInteger(g.sp)&&g.sp>=0)&&Array.isArray(g.prerequisites)&&g.prerequisites.every(x=>/^skill:[1-9]\d*$/.test(x))&&new Set(g.prerequisites).size===g.prerequisites.length&&!g.prerequisites.includes(g.skillId),'스킬 목표 형식 오류');if(g.origin==='external-research')ok(g.evidence&&str(g.evidence.source)&&str(g.evidence.metric)&&Number.isFinite(g.evidence.sourceEffect)&&g.evidence.comparisonEligible===false,'외부 연구 근거 오류');return g}
 function teamBasis(p){return JSON.stringify([p.event.revision,p.dataSnapshot,p.runners.map(r=>[r.runnerPlanId,r.stages[11].status,r.stages[11].revision,r.stages[11].data?.attemptId])])}
 function validateStoredReport(r){
@@ -88,10 +89,10 @@ function skillPhaseHint(rec){const gs=rec?.payload?.candidate?.condition_groups;
 function makeGoal(rec,{tier='required',phase='unknown',reason,origin='user',evidence=null,prerequisites=[]}={}){
  const cost=rec.payload?.candidate?.cost??rec.payload?.cost;return validateGoal({skillId:rec.id,label:rec.name,tier,phase,reason,origin,evidence,availability:rec.availability,sp:Number.isSafeInteger(cost)&&cost>=0?cost:null,prerequisites:[...prerequisites],conditionConflict:rec.payload?.conditionConflict===true,inheritedFrom:rec.payload?.inheritedFrom??null})
 }
-function setGoals(p,rid,goals,ds,{confirm=false,now=clock()}={}){
+function setGoals(p,rid,goals,ds,{confirm=false,acceptUnverified=false,now=clock()}={}){
  ok(Array.isArray(goals)&&goals.length<=250,'스킬 목표 최대 250개');const byId=new Map(skillRecords(ds).map(x=>[x.id,x]));
- const checked=goals.map(g=>{validateGoal(g);const rec=byId.get(g.skillId);ok(rec,'한섭 데이터의 스킬 필요: '+g.label);return makeGoal(rec,g)});
- if(confirm){ok(currentData(p,ds)&&ds.type==='dataset'&&p.event.data.courseId!==null,'대회 코스 및 일치하는 P03 한섭 데이터 필요');ok(checked.length&&checked.some(g=>g.tier==='required')&&checked.every(reviewGoal),'필수 스킬 1개 이상 지정 및 실장·구간 확인 필요. 미실장·조건 충돌은 제외. 미검토 권장/선택 자동 후보는 계획에 유지 가능')}
+ const checked=goals.map(g=>{validateGoal(g);const rec=byId.get(g.skillId);ok(rec,'한섭 데이터의 스킬 필요: '+g.label);const next=makeGoal(rec,g);if(confirm&&acceptUnverified&&!hardGoalBlock(next)&&!(next.phase!=='unknown'&&(next.availability==='released'||next.evidence?.availabilityReviewed===true)))next.evidence={...(next.evidence??{}),planningAccepted:true};return next});
+ if(confirm){ok(currentData(p,ds)&&ds.type==='dataset'&&p.event.data.courseId!==null,'대회 코스 및 일치하는 P03 한섭 데이터 필요');ok(checked.length,'목표 스킬을 먼저 추가해');const blocked=checked.filter(hardGoalBlock);ok(!blocked.length,'제외 필요: '+blocked.map(g=>g.label).join(' / '));ok(checked.some(g=>g.tier==='required'),'필수 목표를 1개 이상 지정해');const pending=checked.filter(g=>!reviewGoal(g));ok(!pending.length,'계획 검토 필요: '+pending.map(g=>g.label).join(' / '))}
  return mutate(p,now,n=>{const r=runner(n,rid);ok(r.stages[1].data,'각질 선택 필요');if(confirm)ok(r.stages[1].status==='confirmed','주자와 각질 먼저 확정');r.stages[2]=stage(confirm?'confirmed':'draft',{goals:checked},n.revision,now);invalidate(r,4)})
 }
 function setDeck(p,rid,deck,scenarioId,ds,t,e,{confirm=false,now=clock()}={}){
