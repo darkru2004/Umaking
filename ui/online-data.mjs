@@ -22,8 +22,8 @@ async function prepareBrowserBundle({onProgress=()=>{},fetcher=fetch,store=Store
  onProgress('한섭·일섭 데이터 및 인자 인덱스 변환 중');
  const outputs=normalizeOnline(raw,pins,day),sources=Object.fromEntries(list.map(p=>[p.key,p.sha256])),manifestPins=Object.fromEntries(list.map(p=>[p.key,p.hash])),files={},selected=[];
  for(const [name,value] of Object.entries(outputs)){const bytes=enc.encode(JSON.stringify(value));files[name]={sha256:await digest(bytes),bytes:bytes.byteLength};selected.push(new File([bytes],name,{type:'application/json'}))}
- const manifest={type:'umakingDataBundle',version:1,asOf:day,manifestSha256:await digest(enc.encode(canonical(manifestPins))),sourceSetSha256:await digest(enc.encode(canonical(sources))),sources,files,patchCertified:false};
+ const manifest={type:'umakingDataBundle',version:1,asOf:outputs['kr-dataset.json'].asOf.slice(0,10),manifestSha256:await digest(enc.encode(canonical(manifestPins))),sourceSetSha256:await digest(enc.encode(canonical(sources))),sources,files,patchCertified:false};
  selected.push(new File([JSON.stringify(manifest)],'data-bundle.json',{type:'application/json'}));onProgress('파일 지문·기준일·ID 검증 중');
- const info=await readSelectedFiles(selected);info.folder='기기 자동 연결 · '+day;return info;
+ const info=await readSelectedFiles(selected);info.folder='기기 자동 연결 · '+info.bundle.asOf;return info;
 }
 export {prepareBrowserBundle};
