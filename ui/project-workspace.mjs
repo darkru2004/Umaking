@@ -28,13 +28,13 @@ async function load(){if(collection)return collection;if(!pendingLoad)pendingLoa
 // Never auto-reconfirm any later design stage or a previously bound snapshot.
 function attachFirstDataset(p,ds){
  if(p.dataSnapshot||ds?.type!=='dataset'||ds.server!=='KR')return p;
- let n=P.changeSnapshot(p,ds);
+ let n=P.changeSnapshot(p,ds);const used=new Set();
  for(const r of p.runners){
   const ch=r.stages[0].data?.cardId,style=r.stages[1].data?.strategy;
   if(r.stages.slice(2).some(s=>s.data!=null))continue;
   const rec=ds.records.find(x=>x.kind==='character'&&x.id===ch&&x.availability==='released');
-  if(!rec)continue;
-  n=P.setCharacter(n,r.runnerPlanId,rec,ds);
+  if(!rec||used.has(rec.id))continue;
+  used.add(rec.id);n=P.setCharacter(n,r.runnerPlanId,rec,ds);
   if(style)n=P.setStrategy(n,r.runnerPlanId,style);
  }
  return n;
