@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B06-6D online data preparation; actual sources normalized, browser validation pending",
+  "stage": "B06-6S broader skill planning pool; actual recommendation verification pending",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -344,6 +344,24 @@
       "actualBrowserNetwork": false,
       "browserE2E": false,
       "patchCertified": false
+    },
+    "b06_6s": {
+      "targetDefault": 60,
+      "targetChoices": [
+        50,
+        60,
+        80,
+        100
+      ],
+      "preserveExisting": true,
+      "sourceHintAndFactorCandidates": true,
+      "categoryFilters": true,
+      "automaticFamilyDedup": true,
+      "unverifiedNonRequiredPlanningOnly": true,
+      "requiredReviewUnchanged": true,
+      "syntheticPassed": 23,
+      "actualKyotoFullRecommendation": false,
+      "browserE2E": false
     }
   }
 }
