@@ -1,4 +1,4 @@
-import {inspectGroup,recommendProjectSkills} from './project-skills.mjs';
+import {inspectGroup,recommendProjectSkills,planSkillPool} from './project-skills.mjs';
 const geo={id:10807,length:2000,distance:3,straights:[{start:1600,end:2000}]};
 const group=(condition,type=31)=>({condition,base_time:10000,effects:[{type,value:1000}]});
 const skill=(n,condition,type=31,availability='released',extra={})=>({id:'skill:'+n,kind:'skill',name:'스킬 '+n,availability,payload:{candidate:{id:n,activation:1,cost:100,condition_groups:[group(condition,type)]},...extra}});
@@ -23,7 +23,20 @@ check('availability stays unknown',find(11).availability==='unknown');
 check('inherited parent indexed',find(12).parents.includes('character:2'));
 check('foreign evolution blocked',blocked(13));
 check('no external no required',!recommendProjectSkills({...args,reference:null}).rows.some(x=>x.tier==='required'));
-check('OR conservatively unclassified',inspectGroup(group('phase==2@phase==1'),geo,'late').phase==='unknown');
+check('OR compatible phases',inspectGroup(group('phase==2@phase==1'),geo,'late').phase==='multiple');
+check('OR all branches incompatible',inspectGroup(group('running_style==1@distance_type==1'),geo,'late').excluded);
+check('OR one branch compatible',!inspectGroup(group('distance_type==1@distance_type==3'),geo,'late').excluded);
+check('green condition matches course',!inspectGroup(group('rotation==1',1),{...geo,turn:1},'late').excluded&&inspectGroup(group('rotation==2',1),{...geo,turn:1},'late').excluded);
 check('last straight not automatically early acceleration',!inspectGroup(group('is_last_straight==1'),geo,'late').earlyAcceleration);
 reject('wrong reference course',()=>recommendProjectSkills({...args,reference:{...reference,provenance:{...reference.provenance,courseId:'course:1'}}}));
+const broadRecords=Array.from({length:90},(_,i)=>skill(100+i,i<12?'rotation==1':'running_style==3&phase_random==1',i<12?1:27));
+for(const [i,r] of broadRecords.entries()){r.payload.candidate.activation=i<12?0:1;r.payload.candidate.rarity=i>=12&&i<30?2:1;if(i===30)r.payload.candidate.versions=[131];if(i===31)r.payload.candidate.versions=[130]}
+const broadTraining={...training,skillSources:{...training.skillSources,...Object.fromEntries(broadRecords.map(r=>[r.id.split(':')[1],[{owner:'support:3',via:'hint'}]]))}};
+const broad=recommendProjectSkills({...args,dataset:{...dataset,records:[{...records[0],payload:{...records[0].payload,geometry:{...geo,turn:1}}},...records.slice(1),...broadRecords]},training:broadTraining,reference:null});
+const pool=planSkillPool(broad.rows,[],60),kept=planSkillPool(broad.rows,pool.slice(0,10),60);
+check('60 candidate target without external table',pool.length===60&&broad.rows.length>80);
+check('green gold white represented',['green','gold','white'].every(k=>pool.some(x=>x.category===k)));
+check('family duplicates excluded',!pool.some(x=>x.skillId==='skill:130')||!pool.some(x=>x.skillId==='skill:131'));
+check('existing targets retained and only fill remainder',kept.length===50&&!kept.some(x=>pool.slice(0,10).some(y=>x.skillId===y.skillId)));
+check('small pool never padded',planSkillPool(broad.rows.slice(0,3),[],60).length<=3);
 console.log(JSON.stringify({passed:tests.length,tests}));
