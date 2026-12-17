@@ -24,8 +24,23 @@ const KEY='training-projects-v1';
 let selectedProject=null,selectedRunner=null,selectedStep=2,collection=null,loadError=null,pendingLoad=null,saveBusy=false,reference=null,referenceKey=null,referenceError=null,referenceBusy=false,autoRankKey=null;
 function table(h,rows){const t=E('table',null,'project-data-table'),th=E('tr'),b=E('tbody');h.forEach(x=>{const cell=E('th',x);cell.scope='col';th.append(cell)});t.append(add(E('thead'),th));rows.forEach(x=>{const tr=E('tr');x.forEach((v,i)=>{const td=add(E('td'),v instanceof Node?v:E('span',v??'—'));td.dataset.label=h[i]??'';tr.append(td)});b.append(tr)});t.append(b);const wrap=add(E('div',null,'scroll project-table-scroll'),t);if(h.length<=8)wrap.classList.add('project-mobile-cards');return wrap}
 async function load(){if(collection)return collection;if(!pendingLoad)pendingLoad=Store.get(KEY).then(x=>{collection=x?P.validateCollection(x):P.emptyCollection();if(!selectedProject&&collection.projects.length){const last=[...collection.projects].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];selectedProject=last.projectId;selectedRunner=last.runners[0].runnerPlanId;selectedStep=workflowProgress(last,last.runners[0]).next}return collection}).catch(e=>{loadError=e.message;throw e}).finally(()=>{pendingLoad=null});return pendingLoad}
+// Preserve a catalog-only draft's character/style when the first full dataset arrives.
+// Never auto-reconfirm any later design stage or a previously bound snapshot.
+function attachFirstDataset(p,ds){
+ if(p.dataSnapshot||ds?.type!=='dataset'||ds.server!=='KR')return p;
+ let n=P.changeSnapshot(p,ds);const used=new Set();
+ for(const r of p.runners){
+  const ch=r.stages[0].data?.cardId,style=r.stages[1].data?.strategy;
+  if(r.stages.slice(2).some(s=>s.data!=null))continue;
+  const rec=ds.records.find(x=>x.kind==='character'&&x.id===ch&&x.availability==='released');
+  if(!rec||used.has(rec.id))continue;
+  used.add(rec.id);n=P.setCharacter(n,r.runnerPlanId,rec,ds);
+  if(style)n=P.setStrategy(n,r.runnerPlanId,style);
+ }
+ return n;
+}
 function renderProjects(env){
- const root=E('div',null,'training-project-workspace project-shell');let localError='',skillPane='candidates',requestedEvent=env.initialEventId??null;
+ const root=E('div',null,'training-project-workspace project-shell');let localError='',skillPane='candidates',requestedEvent=env.initialEventId??null,autoAttachKey=null;
  function draw(){if(!root.isConnected&&collection&&root.childNodes.length) return;const scroll=window.scrollY;root.replaceChildren();render();window.scrollTo(0,scroll)}
  function jump(n){selectedStep=n;draw();root.querySelector('.project-stage-title')?.scrollIntoView({block:'start'});}
  function displayError(message){localError=message;const box=root.querySelector('.project-error');if(box){box.hidden=!message;box.textContent=message;if(message)box.scrollIntoView({block:'nearest'})}}
@@ -49,11 +64,14 @@ function renderProjects(env){
   const p=active();if(!p)return;
   if(!p.runners.some(x=>x.runnerPlanId===selectedRunner))selectedRunner=p.runners[0].runnerPlanId;
   const r=P.runner(p,selectedRunner),ds=env.dataset??env.catalog,matched=P.currentData(p,env.dataset);
+  const initialBinding=!matched&&!p.dataSnapshot&&env.dataset?.type==='dataset';
+  async function bindInitial(){const current=active();if(!current||current.projectId!==p.projectId||current.revision!==p.revision)return;const n=attachFirstDataset(current,env.dataset);if(n===current)return;await save(P.upsert(collection,n));selectedStep=workflowProgress(n,P.runner(n,selectedRunner)).next;resetReference();draw()}
+  if(initialBinding&&!saveBusy&&autoAttachKey!==p.projectId+':'+p.revision){autoAttachKey=p.projectId+':'+p.revision;queueMicrotask(()=>{if(root.isConnected&&!saveBusy)void bindInitial().catch(e=>displayError(e.message))})}
   const summary=E('section',null,'project-overview'),headline=E('div',null,'project-headline'),title=E('div');
   title.append(E('div',p.event.data.mode==='LOH'?'LEAGUE OF HEROES':'CHAMPIONS MEETING','project-kicker'),E('h2',p.event.data.label),note(p.event.data.dateLabel+' · '+(p.event.data.condition??'조건 미확정')));
-  const connectivity=E('div',null,'project-connectivity');connectivity.append(E('span',matched?'한섭 P03 연결':'데이터 확인 필요',matched?'project-status confirmed':'project-status stale'),E('span',env.config?.datasetId===env.dataset?.datasetId&&env.config?.courseId===p.event.data.courseId&&env.config?'코스 검토 설정 연결':'코스 검토 설정 필요','project-status '+(env.config?.datasetId===env.dataset?.datasetId&&env.config?.courseId===p.event.data.courseId&&env.config?'confirmed':'stale')),note('연구용 · 실제 정확도 미인증'));
-  if(env.dataset&&!matched)connectivity.append(btn('현재 한섭 데이터로 재검토',()=>update(P.changeSnapshot(p,env.dataset)),'primary'));
-  if(!env.dataset||!env.config||env.config.courseId!==p.event.data.courseId||env.config.datasetId!==env.dataset?.datasetId)connectivity.append(btn('데이터 설정',env.openSettings));
+  const connectivity=E('div',null,'project-connectivity');connectivity.append(E('span',matched?'한섭 분석 데이터 연결':initialBinding?'기존 프로젝트 연결 중':'분석 데이터 연결 필요',matched?'project-status confirmed':'project-status stale'),E('span',env.config?.datasetId===env.dataset?.datasetId&&env.config?.courseId===p.event.data.courseId&&env.config?'코스 검토 설정 연결':'시뮬레이션 설정 미연결 (인자작 가능)','project-status '+(env.config?.datasetId===env.dataset?.datasetId&&env.config?.courseId===p.event.data.courseId&&env.config?'confirmed':'stale')),note('연구용 · 실제 정확도 미인증'));
+  if(env.dataset&&!matched)connectivity.append(btn(initialBinding?'기존 프로젝트 연결':'현재 한섭 데이터로 재검토',()=>initialBinding?bindInitial():update(P.changeSnapshot(p,env.dataset)),'primary'));
+  if(!env.dataset||!env.training||!env.extra){connectivity.append(btn('분석 데이터 자동 연결',env.connectData??env.openSettings,'primary'),E('p',env.dataMessage||'육성·인자 데이터 최초 연결 필요','online-data-status'));}else if(!env.config||env.config.courseId!==p.event.data.courseId||env.config.datasetId!==env.dataset?.datasetId)connectivity.append(btn('시뮬레이션 설정',env.openSettings));
   headline.append(title,connectivity);summary.append(headline);
   const roster=E('div',null,'project-roster');
   for(const [i,x] of p.runners.entries()){const v=runnerOverview(p,x),b=btn('',()=>{selectedRunner=x.runnerPlanId;selectedStep=workflowProgress(p,x).next;resetReference();draw()},'project-runner');b.setAttribute('aria-pressed',String(x.runnerPlanId===selectedRunner));const top=E('div',null,'project-runner-top'),bar=E('div',null,'bar'),fill=E('span');fill.style.width=(100*v.confirmed/v.total)+'%';bar.append(fill);top.append(E('span','주자 '+(i+1),'project-kicker'),E('span',v.ready?'채택 완료':v.stale?'재검토 '+v.stale:v.confirmed+'/'+v.total+' 확정','project-status '+(v.ready?'confirmed':v.stale?'stale':'draft')));b.append(top,E('strong',v.name),E('span',v.style+' · 필수 '+v.required+' · 덱 '+v.deck+'/6','project-runner-meta'),bar);roster.append(b)}
@@ -70,6 +88,7 @@ function renderProjects(env){
   if(selectedStep===1){detail.append(field('대회',choice(eventChoices,p.event.data.eventId,async v=>{const e=env.events.find(e=>e.id===v);if(!confirm('대회 변경 시 후속 설계가 재검토 상태가 된다. 변경할까?')){draw();return}resetReference();await update(P.changeEvent(p,e,env.scheduleSource))})),note(p.event.data.condition??'조건 미확정'));content.append(detail);return}
   if(selectedStep===2){const v=r.stages[0];detail.append(note(v.data?'현재: '+v.data.label+' · '+labels[v.status]:'육성할 캐릭터의 의상/카드까지 선택.'));if(!ds)detail.append(note('한섭 데이터가 없어 선택 불가. 데이터 설정에서 연결.'),btn('데이터 설정',env.openSettings));else detail.append(pick(ds.records.filter(x=>x.kind==='character'&&x.availability!=='unreleased'),'육성마 이름 또는 ID',async x=>{resetReference();await update(P.setCharacter(p,r.runnerPlanId,x,ds));selectedStep=3;draw()}));if(p.runners.length>1)detail.append(btn('이 주자 삭제',async()=>{if(!confirm('선택한 주자 계획을 삭제할까?'))return;const n=P.removeRunner(p,r.runnerPlanId);await save(P.upsert(collection,n));selectedRunner=n.runners[0].runnerPlanId;resetReference();draw()}));content.append(detail);return}
   if(selectedStep===3){const v=r.stages[1],ch=r.stages[0];detail.append(note(ch.data?.label??'먼저 주자 선택'),row(...Object.entries(styleLabel).map(([k,t])=>btn(t,async()=>{resetReference();await update(P.setStrategy(p,r.runnerPlanId,k));selectedStep=4;draw()},v.data?.strategy===k?'primary':''))));const card=ds?.records?.find(x=>x.id===ch.data?.cardId);if(card?.payload?.candidate?.aptitude)detail.append(note('원천 적성: '+JSON.stringify(card.payload.candidate.aptitude)));content.append(detail);return}
+  if(selectedStep>=4&&selectedStep<=13&&(!matched||!env.training||!env.extra)){detail.append(note(initialBinding?'저장된 주자와 각질을 새 데이터에 연결 중.':env.dataset&&env.training&&env.extra?'이 프로젝트를 현재 분석 데이터에 연결해야 해.':'분석 데이터 최초 연결이 필요해. PC 없이 이 기기에 내려받을 수 있어.'),E('p',env.dataMessage??'','online-data-status'),btn(initialBinding?'프로젝트 연결':env.dataset&&env.training&&env.extra?'프로젝트 재검토':'분석 데이터 자동 연결',initialBinding?bindInitial:env.dataset&&env.training&&env.extra?()=>update(P.changeSnapshot(p,env.dataset)):env.connectData??env.openSettings,'primary'));content.append(detail);return}
   if(selectedStep>=5&&selectedStep<=7){content.append(renderB02({p,r,env,step:selectedStep,update,btn,table,next:n=>jump(n)}));return}
   if(selectedStep>=8&&selectedStep<=9){content.append(renderB03({p,r,env,step:selectedStep,update,btn,table,next:n=>jump(n)}));return}
   if(selectedStep>=10&&selectedStep<=13){content.append(renderB04({p,r,env,step:selectedStep,update,btn,table,next:n=>jump(n)}));return}
@@ -124,4 +143,4 @@ function renderProjects(env){
  }
  render();if(!collection)void load().then(draw).catch(draw);return root
 }
-export {renderProjects};
+export {renderProjects,attachFirstDataset};

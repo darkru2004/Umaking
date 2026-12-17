@@ -56,6 +56,14 @@ async function chooseDirectory(){if(typeof showDirectoryPicker!=='function')thro
 
 /** Mobile and desktop file picker adapter. Reuses exactly the directory validation path. */
 async function readSelectedFiles(selected){
+ const picked=Array.from(selected??[]);
+ const portable=picked.find(f=>/^umaking-data-bundle(?: ?\(\d+\))?\.json$/i.test(f.name));
+ if(portable){
+  if(picked.length!==1||portable.size>80_000_000)throw Error('단일 데이터 묶음 파일 하나만 선택 (80MB 이하)');
+  const pack=JSON.parse(await portable.text()),expected=['data-bundle.json',...Object.keys(complete)];
+  if(pack?.type!=='umakingPortableBundle'||pack.version!==1||!pack.files||Object.keys(pack.files).length!==expected.length||expected.some(n=>typeof pack.files[n]!=='string'))throw Error('단일 데이터 묶음 형식 오류');
+  return readSelectedFiles(expected.map(n=>new File([pack.files[n]],n,{type:'application/json'})));
+ }
  const names=new Map(),external=new Map(),known=new Set([...Object.keys(files),'data-bundle.json']);
  for(const f of Array.from(selected??[])){
   const name=f.name;if(known.has(name)){if(names.has(name))throw Error('중복 파일: '+name);names.set(name,f)}

@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "stage": "B06-6 responsive project workstation; browser validation pending",
+  "stage": "B06-6D online data preparation; actual sources normalized, browser validation pending",
   "engineAuditPR": 9,
   "reportedRealResearchPairs": 192,
   "externalComparison": {
@@ -320,6 +320,30 @@
       "actualFullBrowser": false,
       "actualTabletDevice": false,
       "actualP03": false
+    },
+    "b06_6d": {
+      "autoConnect": true,
+      "rawSourcesRecovered": 23,
+      "rawSourceAsOf": "2026-12-07",
+      "reviewedAsOf": "2026-12-17",
+      "officialReleaseReview": [
+        "character:109701",
+        "support:30264",
+        "support:30265",
+        "support:30266"
+      ],
+      "actualNormalizerNode": true,
+      "actualKRRecords": 3022,
+      "actualJPRecords": 2965,
+      "actualFactors": 899,
+      "actualEvolutions": 700,
+      "outputHashesVerified": 5,
+      "portableBundle": true,
+      "initialDraftRebind": true,
+      "syntaxChecks": 6,
+      "actualBrowserNetwork": false,
+      "browserE2E": false,
+      "patchCertified": false
     }
   }
 }
