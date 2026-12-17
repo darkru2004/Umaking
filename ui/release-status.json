@@ -362,6 +362,14 @@
       "syntheticPassed": 23,
       "actualKyotoFullRecommendation": false,
       "browserE2E": false
+    },
+    "b06_6s1": {
+      "planningAcceptance": true,
+      "actualAvailabilityNotCertified": true,
+      "hardBlockPreserved": true,
+      "requiredMinimum": 1,
+      "syntheticPassed": 29,
+      "actualBrowser": false
     }
   }
 }
