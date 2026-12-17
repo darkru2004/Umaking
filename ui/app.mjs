@@ -16,6 +16,7 @@ import {events,eventStatus,nextEvent,source as scheduleSource} from './event-sch
 import {skillCoverage} from '../apps/skill-coverage.mjs';
 import {compareArchivedPrediction,compareResearchSession} from '../records/compare.mjs';
 import {readDirectory,readSelectedFiles,chooseDirectory} from './data-folder.mjs';
+import {prepareBrowserBundle} from './online-data.mjs';
 const $=id=>document.getElementById(id),main=$('main'),nav=$('nav'),notice=$('notice');
 const tabs=[['홈','⌂'],['대회','♜'],['도감','▤'],['계산실','∑'],['육성','♧'],['미래시','◷'],['기록','▣'],['데이터 설정','⚙']];
 let projectEventId=null,trainingAdvanced=false,selectedEventId=nextEvent()?.id??events[0].id,eventSection='reference',eventWorkspace='race',publicCatalogs={},catalogBusy=false,catalogError=null,externalReports=[];
@@ -82,14 +83,26 @@ async function applyBundle(info,{filePicker=false}={}){
   folderInfo={name:info.folder,loaded:Object.keys(info.loaded),missing:info.missing,errors:info.errors};
   status(info.errors.length?'데이터 묶음 연결 · 선택 자료 검토 필요':'데이터 묶음 검증 및 캐시 저장 완료',!!info.errors.length);
 }
+let onlineAttempted=false,onlineBusy=false,onlineMessage='';
+function hasTrainingData(){return datasets.KR?.type==='dataset'&&trainerFiles.training?.asOf===datasets.KR.asOf?.slice(0,10)&&trainerFiles.extra?.asOf===trainerFiles.training.asOf}
+async function connectOnlineData(){
+ if(folderBusy||onlineBusy)return;
+ if(hasTrainingData()){status('육성 분석 데이터 연결됨');return}
+ onlineAttempted=true;onlineBusy=true;folderBusy=true;
+ const progress=t=>{onlineMessage=t;status(t);for(const el of document.querySelectorAll('.online-data-status'))el.textContent=t};
+ try{progress('한섭 분석 데이터 자동 연결 시작');const info=await prepareBrowserBundle({onProgress:progress});await applyBundle(info,{filePicker:true});onlineMessage='분석 데이터 연결 완료';}
+ catch(e){onlineMessage='자동 연결 실패: '+e.message;status(onlineMessage,true)}
+ finally{onlineBusy=false;folderBusy=false;if(active==='육성'||active==='데이터 설정'||active==='홈')render()}
+}
+function autoConnectTraining(){if(!hasTrainingData()&&!onlineAttempted&&!folderBusy&&storageOK){onlineAttempted=true;queueMicrotask(()=>void connectOnlineData())}}
 function folderPanel(){
- const p=panel('데이터 폴더 · 최초 1회 연결',note(folderInfo?'연결: '+folderInfo.name+' / '+folderInfo.loaded.join(', '):folderHandle?'저장된 폴더 · 권한 확인 필요':'PC 폴더 또는 모바일 JSON 파일을 연결하면 이 기기에 저장.'));
- if(typeof showDirectoryPicker==='function')p.append(row(button('폴더 연결',async()=>{folderHandle=await chooseDirectory();await persist('data-folder',folderHandle);await reloadFolder(true);render()},'primary'),button('새로고침',async()=>{if(!folderHandle)throw Error('폴더 먼저 연결');await reloadFolder(true);render()}),button('연결 해제',async()=>{folderHandle=null;folderInfo=null;await Store.remove('data-folder');render()})));
+ const p=panel('데이터 연결 · 최초 1회',note(folderInfo?'연결: '+folderInfo.name+' / '+folderInfo.loaded.join(', '):folderHandle?'저장된 폴더 · 권한 확인 필요':'PC 폴더 또는 모바일 JSON 파일을 연결하면 이 기기에 저장.'));
+ const auto=button(onlineBusy?'연결 중…':'분석 데이터 자동 연결',connectOnlineData,'primary');auto.disabled=onlineBusy||!!hasTrainingData();p.append(auto,E('p',hasTrainingData()?'육성 분석 데이터 연결 완료':onlineMessage||'모바일에서 원천 데이터를 직접 받아 검증하고 기기에 저장. PC 불필요.','muted online-data-status'));if(typeof showDirectoryPicker==='function')p.append(row(button('폴더 연결',async()=>{folderHandle=await chooseDirectory();await persist('data-folder',folderHandle);await reloadFolder(true);render()},'primary'),button('새로고침',async()=>{if(!folderHandle)throw Error('폴더 먼저 연결');await reloadFolder(true);render()}),button('연결 해제',async()=>{folderHandle=null;folderInfo=null;await Store.remove('data-folder');render()})));
  const picker=E('input');picker.type='file';picker.accept='.json,application/json';picker.multiple=true;picker.setAttribute('aria-label','정규화 데이터 JSON 여러 파일 선택');const fileStatus=note('PC에서 생성한 data-bundle.json 및 KR·JP 데이터/육성 4개, training-extra.json을 같은 폴더에 둔 뒤 6개를 함께 선택. 선택 파일은 서버에 전송하지 않음.');const apply=button('선택 파일 검증·저장',async()=>{if(folderBusy)throw Error('데이터 처리 중');if(!picker.files?.length)throw Error('파일부터 선택해');folderBusy=true;try{await applyBundle(await readSelectedFiles(picker.files),{filePicker:true});render()}finally{folderBusy=false}},'primary');p.append(E('h3','모바일 · 파일 연결'),fileStatus,picker,apply);
  if(activeBundle){p.append(note('기준일 '+activeBundle.asOf+' · '+(activeBundle.verifiedBundle?'23개 원천 지문 및 출력 파일 확인':'구형 묶음 · 기준일/ID 일치만 확인')+' · 공식 패치 미인증'),table(['스킬','육성마','서포트','코스','대회'],[[...['skill','character','support','course','event'].map(k=>activeBundle.counts[k])]]),table(['분류','출처상 실장','미확인','미실장'],Object.entries(activeBundle.byKind??{}).map(([k,v])=>[({skill:'스킬',character:'육성마',support:'서포트'})[k],v.released,v.unknown,v.unreleased])));}
  if(folderInfo?.missing?.length)p.append(note('없는 선택 파일: '+folderInfo.missing.join(', ')));
  if(folderInfo?.errors?.length)p.append(E('p',folderInfo.errors.join(' / '),'error'));
- p.append(note('원천 준비는 아직 PC 필요. PC에서 최초 실행: python tools/ingest/prepare_online.py C:/UmakingData · 이후 이 폴더 1회 연결. 한국 마신표 변환 JSON은 external 하위 폴더에 두면 자동 읽기. 원천 외부 전송 없음.'));
+ p.append(note('자동 연결 실패 시 수동 대안: PC에서 최초 실행: python tools/ingest/prepare_online.py C:/UmakingData · 이후 이 폴더 1회 연결. 한국 마신표 변환 JSON은 external 하위 폴더에 두면 자동 읽기. 원천 외부 전송 없음.'));
  return p;
 }
 
@@ -305,7 +318,7 @@ function renderVisualTools(){
 
 function renderTraining(){
  main.append(toggle([['project','육성 프로젝트'],['advanced','고급 연구 도구']],trainingAdvanced?'advanced':'project',v=>{trainingAdvanced=v==='advanced';render()}));
- if(!trainingAdvanced){main.append(renderProjects({events,nextEvent,scheduleSource,initialEventId:projectEventId,dataset:datasets.KR,config:researchFiles.config,archive,catalog:publicCatalogs.KR,training:trainerFiles.training,extra:trainerFiles.extra,externalReports,download,status,addBuild:async b=>{const old=archive.builds.find(x=>x.id===b.id);if(old){if(JSON.stringify(old)!==JSON.stringify(b))throw Error('동일 기록 ID 충돌');status('이미 기록됨');return}const next=M.changeArchive(archive,schema,'builds',b);if(!await persist('archive',next))throw Error('개인 기록 저장 실패');archive=next;status('개인 육성마 기록 추가 완료')},openSettings:()=>go('데이터 설정')}));projectEventId=null;return}
+ if(!trainingAdvanced){autoConnectTraining();main.append(renderProjects({connectData:connectOnlineData,dataMessage:onlineMessage,dataBusy:onlineBusy,events,nextEvent,scheduleSource,initialEventId:projectEventId,dataset:datasets.KR,config:researchFiles.config,archive,catalog:publicCatalogs.KR,training:trainerFiles.training,extra:trainerFiles.extra,externalReports,download,status,addBuild:async b=>{const old=archive.builds.find(x=>x.id===b.id);if(old){if(JSON.stringify(old)!==JSON.stringify(b))throw Error('동일 기록 ID 충돌');status('이미 기록됨');return}const next=M.changeArchive(archive,schema,'builds',b);if(!await persist('archive',next))throw Error('개인 기록 저장 실패');archive=next;status('개인 육성마 기록 추가 완료')},openSettings:()=>go('데이터 설정')}));projectEventId=null;return}
  main.append(renderRecommendations(recommendEnv()));
  main.append(panel('육성 준비',note('도감에서 육성마·서포트를 검색하고, 마신표에서 SP 효율 후보를 확인한 뒤 대회 전략 연구실에서 내 편성을 평가한다. 신규 추천 API 연동 대기.'),row(button('육성마·서포트 도감',()=>go('도감')),button('스킬 효율표',()=>go('계산실')),button('자동 편성 연구',()=>{eventWorkspace='strategy';go('대회')}))));
  renderVisualTools();
