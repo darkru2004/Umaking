@@ -57,7 +57,7 @@ async function chooseDirectory(){if(typeof showDirectoryPicker!=='function')thro
 /** Mobile and desktop file picker adapter. Reuses exactly the directory validation path. */
 async function readSelectedFiles(selected){
  const picked=Array.from(selected??[]);
- const portable=picked.find(f=>f.name==='umaking-data-bundle.json');
+ const portable=picked.find(f=>/^umaking-data-bundle(?: ?\(\d+\))?\.json$/i.test(f.name));
  if(portable){
   if(picked.length!==1||portable.size>80_000_000)throw Error('단일 데이터 묶음 파일 하나만 선택 (80MB 이하)');
   const pack=JSON.parse(await portable.text()),expected=['data-bundle.json',...Object.keys(complete)];
